@@ -10,6 +10,7 @@ class CustomerForm(forms.ModelForm):
 
 
 from apps.core.models import PlateStyle
+from django.utils.translation import gettext_lazy as _
 
 
 class VehicleForm(forms.ModelForm):
@@ -20,4 +21,4 @@ class VehicleForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['plate_style'].queryset = PlateStyle.objects.filter(is_active=True)
-        self.fields['plate_style'].empty_label = 'خصوصي (الافتراضي)'
+        self.fields['plate_style'].empty_label = _('خصوصي (الافتراضي)')

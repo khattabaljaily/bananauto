@@ -1,0 +1,11 @@
+{% load i18n %}{% autoescape off %}{% translate "مرحباً" %} {{ user.get_username }}{% translate "،" %}
+
+{% translate "وصلنا طلب لتعيين كلمة مرور جديدة لحسابك في بنان أوتو." %}
+{% translate "لتعيينها افتح الرابط التالي (صالح لمرة واحدة):" %}
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+{% translate "إذا لم تطلب ذلك فتجاهل هذه الرسالة، ولن يتغير شيء في حسابك." %}
+
+{% translate "فريق بنان أوتو" %}
+{% endautoescape %}

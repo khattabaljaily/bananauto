@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% block content %}
-<div class="pagehead"><div><h1>{{ customer.name }}</h1><div class="sub" dir="ltr" style="text-align:end">{{ customer.phone }}</div></div></div>
-<div class="grid2"><div class="card"><div class="row"><h2>السيارات</h2><a class="btn sm" href="{% url 'customers:vehicle_create' customer.pk %}"><svg class="ico"><use href="#i-plus"/></svg>سيارة</a></div>
+{% extends "base.html" %}{% load i18n %}{% block content %}
+<div class="pagehead"><div><h1>{{ customer.name }}</h1><div class="sub" dir="ltr" style="text-align:end"><bdi dir="ltr">{{ customer.phone }}</bdi></div></div></div>
+<div class="grid2"><div class="card"><div class="row"><h2>{% translate "السيارات" %}</h2><a class="btn sm" href="{% url 'customers:vehicle_create' customer.pk %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "سيارة" %}</a></div>
 {% for v in vehicles %}<div class="row" style="padding:12px 0;border-top:1px solid var(--line)"><div>{% include "_plate.html" with p=v.plate s=v.plate_style size="" %}<div class="muted" style="margin-top:6px">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</div></div>
-<div class="inline" style="flex:0"><a class="btn sm sec" href="{% url 'customers:sticker' v.pk %}" style="flex:0">ملصق QR</a><a class="btn sm" href="{% url 'orders:create' %}?vehicle={{ v.pk }}" style="flex:0">أمر شغل</a></div></div>
-{% empty %}<div class="empty"><svg class="ico"><use href="#i-car"/></svg>أضف سيارة للعميل أولاً.</div>{% endfor %}</div>
-<div class="card"><h2>آخر الأوامر</h2>{% for o in orders %}<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><a href="{% url 'orders:detail' o.pk %}"><b>#{{ o.number }}</b> · {{ o.vehicle.plate }}</a><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
-{% empty %}<div class="empty">لا توجد أوامر.</div>{% endfor %}</div></div>{% endblock %}
+<div class="inline" style="flex:0"><a class="btn sm sec" href="{% url 'customers:sticker' v.pk %}" style="flex:0">{% translate "ملصق QR" %}</a><a class="btn sm" href="{% url 'orders:create' %}?vehicle={{ v.pk }}" style="flex:0">{% translate "أمر شغل" %}</a></div></div>
+{% empty %}<div class="empty"><svg class="ico"><use href="#i-car"/></svg>{% translate "أضف سيارة للعميل أولاً." %}</div>{% endfor %}</div>
+<div class="card"><h2>{% translate "آخر الأوامر" %}</h2>{% for o in orders %}<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><a href="{% url 'orders:detail' o.pk %}"><b>#{{ o.number }}</b> · {{ o.vehicle.plate }}</a><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
+{% empty %}<div class="empty">{% translate "لا توجد أوامر." %}</div>{% endfor %}</div></div>{% endblock %}

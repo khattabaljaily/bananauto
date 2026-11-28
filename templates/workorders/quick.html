@@ -1,22 +1,22 @@
-{% extends "base.html" %}{% block title %}استقبال سريع{% endblock %}
-{% block content %}<div class="pagehead"><div><h1>استقبال في 30 ثانية</h1><div class="sub">صوّر اللوحة، قل الشكوى، حدّد مكان العطل — والباقي علينا</div></div></div>
-<form method="post" id="quick" class="split" style="max-width:1000px">{% csrf_token %}
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "استقبال سريع" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "استقبال في 30 ثانية" %}</h1><div class="sub">{% translate "صوّر اللوحة، قل الشكوى، حدّد مكان العطل — والباقي علينا" %}</div></div></div>
+<form method="post" id="quick" class="split">{% csrf_token %}
 <div>
-<div class="card"><h2><span class="qn">1</span> اللوحة</h2>
-<div class="inline" style="margin-bottom:10px"><label class="btn ai" style="flex:0 0 auto;margin:0;cursor:pointer"><svg class="ico"><use href="#i-camera"/></svg> صوّر اللوحة
+<div class="card"><h2><span class="qn">1</span> {% translate "اللوحة" %}</h2>
+<div class="inline" style="margin-bottom:10px"><label class="btn ai" style="flex:0 0 auto;margin:0;cursor:pointer"><svg class="ico"><use href="#i-camera"/></svg> {% translate "صوّر اللوحة" %}
 <input type="file" id="plateShot" accept="image/*" capture="environment" hidden></label>
-<select name="plate_style" id="f_style" style="flex:0 0 150px" title="نوع اللوحة">{% for st in plate_styles %}<option value="{{ st.pk }}" data-code="{{ st.code }}" {% if post.plate_style == st.pk|stringformat:"s" %}selected{% endif %}>{{ st.name_ar }}</option>{% endfor %}</select>
-<input name="plate" id="f_plate" placeholder="أو اكتب الرقم" value="{{ post.plate }}" style="font-weight:800;letter-spacing:.12em;font-size:1.1rem" autocomplete="off"></div>
+<select name="plate_style" id="f_style" style="flex:0 0 150px" title="{% translate "نوع اللوحة" %}">{% for st in plate_styles %}<option value="{{ st.pk }}" data-code="{{ st.code }}" {% if post.plate_style == st.pk|stringformat:"s" %}selected{% endif %}>{{ st.name_ar }}</option>{% endfor %}</select>
+<input name="plate" id="f_plate" placeholder="{% translate "أو اكتب الرقم" %}" value="{{ post.plate }}" style="font-weight:800;letter-spacing:.12em;font-size:1.1rem" autocomplete="off"></div>
 <div id="plateStatus" class="muted" style="font-size:.86rem;min-height:1.4em"></div>
-<div class="inline"><input name="make" id="f_make" placeholder="الماركة" value="{{ post.make }}"><input name="model" id="f_model" placeholder="الموديل" value="{{ post.model }}"><input name="year" id="f_year" type="number" placeholder="السنة" value="{{ post.year }}" style="max-width:100px"></div></div>
-<div class="card"><h2><span class="qn">2</span> العميل <span id="known" class="badge ready" style="display:none">عميل مسجّل</span></h2>
-<div class="inline"><input name="customer_name" id="f_cname" placeholder="الاسم" value="{{ post.customer_name }}"><input name="customer_phone" id="f_cphone" placeholder="الهاتف / واتساب" value="{{ post.customer_phone }}"><input name="odometer" type="number" placeholder="العداد (كم)" value="{{ post.odometer }}"></div>
+<div class="inline"><input name="make" id="f_make" placeholder="{% translate "الماركة" %}" value="{{ post.make }}"><input name="model" id="f_model" placeholder="{% translate "الموديل" %}" value="{{ post.model }}"><input name="year" id="f_year" type="number" placeholder="{% translate "السنة" %}" value="{{ post.year }}" style="max-width:100px"></div></div>
+<div class="card"><h2><span class="qn">2</span> {% translate "العميل" %} <span id="known" class="badge ready" style="display:none">{% translate "عميل مسجّل" %}</span></h2>
+<div class="inline"><input name="customer_name" id="f_cname" placeholder="{% translate "الاسم" %}" value="{{ post.customer_name }}"><input name="customer_phone" id="f_cphone" placeholder="{% translate "الهاتف / واتساب" %}" value="{{ post.customer_phone }}"><input name="odometer" type="number" placeholder="{% translate "العداد (كم)" %}" value="{{ post.odometer }}"></div>
 <div id="history" class="muted" style="font-size:.84rem;margin-top:8px"></div></div>
-<div class="card"><h2><span class="qn">3</span> الشكوى</h2><textarea name="complaint" rows="4" data-voice="1" placeholder="تكلم أو اكتب: وش المشكلة؟">{{ post.complaint }}</textarea></div>
+<div class="card"><h2><span class="qn">3</span> {% translate "الشكوى" %}</h2><textarea name="complaint" rows="4" data-voice="1" placeholder="{% translate "تكلم أو اكتب: وش المشكلة؟" %}">{{ post.complaint }}</textarea></div>
 </div>
-<div><div class="card"><h2><span class="qn">4</span> أين العطل؟</h2>{% include "_carmap.html" with selected="" interactive=True field_id="zones_quick" %}</div>
-<div class="card"><label style="display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink)"><input type="checkbox" name="diagnose" value="1" {% if ai_enabled %}checked{% else %}disabled{% endif %}> شخّص العطل بالذكاء الاصطناعي فوراً</label>
-<button class="btn amber block" style="margin-top:14px;padding:13px"><svg class="ico"><use href="#i-check"/></svg>افتح أمر الشغل</button></div></div>
+<div><div class="card"><h2><span class="qn">4</span> {% translate "أين العطل؟" %}</h2>{% include "_carmap.html" with selected="" interactive=True field_id="zones_quick" %}</div>
+<div class="card"><label style="display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink)"><input type="checkbox" name="diagnose" value="1" {% if ai_enabled %}checked{% else %}disabled{% endif %}> {% translate "شخّص العطل بالذكاء الاصطناعي فوراً" %}</label>
+<button class="btn amber block" style="margin-top:14px;padding:13px"><svg class="ico"><use href="#i-check"/></svg>{% translate "افتح أمر الشغل" %}</button></div></div>
 </form>
 <style>.qn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:.8rem;margin-inline-end:6px}</style>
 <script>
@@ -28,20 +28,20 @@
     $('known').style.display='';
     $('f_make').value=d.make||$('f_make').value;$('f_model').value=d.model||$('f_model').value;$('f_year').value=d.year||$('f_year').value;
     $('f_cname').value=d.customer_name;$('f_cphone').value=d.customer_phone;
-    $('history').textContent=d.last_visit?('آخر زيارة: '+d.last_visit+(d.last_odometer?(' — العداد '+d.last_odometer+' كم'):'')):'سيارة مسجّلة بدون زيارات سابقة';
+    $('history').textContent=d.last_visit?('{% translate "آخر زيارة:" %} '+d.last_visit+(d.last_odometer?(' — {% translate "العداد" %} '+d.last_odometer+' {% translate "كم" %}'):'')):'{% translate "سيارة مسجّلة بدون زيارات سابقة" %}';
   }
   var t;$('f_plate').addEventListener('input',function(){clearTimeout(t);var v=this.value;if(v.length<3)return;
     t=setTimeout(function(){fetch('{% url "orders:quick_lookup" %}?plate='+encodeURIComponent(v)).then(function(r){return r.json()}).then(fillExisting);},350);});
   $('plateShot').addEventListener('change',function(){
-    var f=this.files[0];if(!f)return;var s=$('plateStatus');s.textContent='جارٍ قراءة اللوحة…';
+    var f=this.files[0];if(!f)return;var s=$('plateStatus');s.textContent='{% translate "جارٍ قراءة اللوحة" %}…';
     var fd=new FormData();fd.append('image',f);fd.append('csrfmiddlewaretoken',token);
     fetch('{% url "orders:quick_plate" %}',{method:'POST',body:fd}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
-      if(!x.ok){s.textContent=x.j.error||'تعذرت القراءة';return;}
+      if(!x.ok){s.textContent=x.j.error||'{% translate "تعذرت القراءة" %}';return;}
       var j=x.j;if(j.plate){$('f_plate').value=j.plate;if(j.type){var o=document.querySelector('#f_style option[data-code="'+j.type+'"]');if(o)$('f_style').value=o.value;}}
       if(j.make&&!$('f_make').value)$('f_make').value=j.make;if(j.model&&!$('f_model').value)$('f_model').value=j.model;
-      s.textContent=(j.plate?('تمت القراءة: '+j.plate):'لم تُقرأ اللوحة، اكتبها يدوياً')+(j.confidence==='low'?' — تأكد من الرقم':'');
+      s.textContent=(j.plate?('{% translate "تمت القراءة:" %} '+j.plate):'{% translate "لم تُقرأ اللوحة، اكتبها يدوياً" %}')+(j.confidence==='low'?' — {% translate "تأكد من الرقم" %}':'');
       fillExisting(j.existing);
-    }).catch(function(){s.textContent='تعذر الاتصال'});
+    }).catch(function(){s.textContent='{% translate "تعذر الاتصال" %}'});
   });
 })();
 </script>{% endblock %}

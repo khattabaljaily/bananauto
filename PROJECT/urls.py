@@ -11,6 +11,7 @@ urlpatterns = [
     path('v/<str:token>/', customers_views.passport, name='passport'),
     path('t/<str:token>/', order_views.track, name='track'),
     path('admin/', admin.site.urls),
+    path('i18n/', include('django.conf.urls.i18n')),
     path('', include('apps.accounts.urls')),
     path('', include('apps.core.urls')),
     path('customers/', include('apps.customers.urls')),

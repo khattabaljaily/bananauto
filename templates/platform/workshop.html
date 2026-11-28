@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% block title %}{{ w.name }}{% endblock %}
-{% block content %}<div class="pagehead"><div><h1>{{ w.name }}</h1><div class="sub">{% if w.is_active %}نشطة{% else %}موقوفة{% endif %} · مسجلة منذ {{ w.created_at|date:"Y-m-d" }}</div></div><a class="btn" href="{% url 'platform:home' %}">كل الورش</a></div>
+{% extends "base.html" %}{% load i18n %}{% block title %}{{ w.name }}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{{ w.name }}</h1><div class="sub">{% if w.is_active %}{% translate "نشطة" %}{% else %}{% translate "موقوفة" %}{% endif %} · {% translate "مسجلة منذ" %} {{ w.created_at|date:"Y-m-d" }}</div></div><a class="btn" href="{% url 'platform:home' %}">{% translate "كل الورش" %}</a></div>
 <div class="split"><div>
-<div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><b>{{ n_orders }}</b><span>أوامر شغل</span></div><div class="kpi"><b>{{ users|length }}</b><span>مستخدمون</span></div>
-<div class="kpi"><b>{{ ai_used }}/{{ w.ai_monthly_limit }}</b><span>ذكاء اصطناعي · ≈ <bdi dir="ltr">${{ ai_cost|money }}</bdi></span></div></div>
-<div class="card"><h2>المستخدمون</h2><table><tr><th>الاسم</th><th>الدور</th><th>الحالة</th></tr>{% for u in users %}<tr><td>{{ u.display_name }}</td><td>{{ u.get_role_display }}</td><td>{% if u.is_active %}نشط{% else %}موقوف{% endif %}</td></tr>{% endfor %}</table></div></div>
-<form method="post" class="card">{% csrf_token %}<h2>الاشتراك والحدود</h2>
+<div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><b>{{ n_orders }}</b><span>{% translate "أوامر شغل" %}</span></div><div class="kpi"><b>{{ users|length }}</b><span>{% translate "مستخدمون" %}</span></div>
+<div class="kpi"><b>{{ ai_used }}/{{ w.ai_monthly_limit }}</b><span>{% translate "ذكاء اصطناعي" %} · ≈ <bdi dir="ltr">${{ ai_cost|money }}</bdi></span></div></div>
+<div class="card"><h2>{% translate "المستخدمون" %}</h2><table><tr><th>{% translate "الاسم" %}</th><th>{% translate "الدور" %}</th><th>{% translate "الحالة" %}</th></tr>{% for u in users %}<tr><td>{{ u.display_name }}</td><td>{{ u.get_role_display }}</td><td>{% if u.is_active %}{% translate "نشط" %}{% else %}{% translate "موقوف" %}{% endif %}</td></tr>{% endfor %}</table></div></div>
+<form method="post" class="card">{% csrf_token %}<h2>{% translate "الاشتراك والحدود" %}</h2>
 {% for f in form %}<p>{% if f.name == 'is_active' %}<label style="display:flex;gap:8px;align-items:center;color:var(--ink)">{{ f }} {{ f.label }}</label>{% else %}{{ f.label_tag }}{{ f }}{% endif %}{{ f.errors }}</p>{% endfor %}
-<button class="btn amber block">حفظ</button></form></div>{% endblock %}
+<button class="btn amber block">{% translate "حفظ" %}</button></form></div>{% endblock %}

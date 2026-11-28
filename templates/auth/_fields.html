@@ -1,0 +1,7 @@
+{% load i18n %}{% for e in form.non_field_errors %}<div class="auth-err"><svg class="ico"><use href="#i-alert"/></svg>{{ e }}</div>{% endfor %}
+{% for f in form %}{% if f.is_hidden %}{{ f }}{% else %}
+<div class="af{% if f.errors %} bad{% endif %}">
+  <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+  <div class="afi"><svg class="ico"><use href="#i-{% if 'password' in f.name %}lock{% elif f.name == 'workshop_name' %}store{% elif f.name == 'phone' %}phone{% elif 'email' in f.name %}mail{% else %}user{% endif %}"/></svg>{{ f }}{% if 'password' in f.name %}<button type="button" class="eye" data-eye aria-label="{% translate "إظهار كلمة المرور" %}"><svg class="ico"><use href="#i-eye"/></svg></button>{% endif %}</div>
+  {% for e in f.errors %}<small class="fe">{{ e }}</small>{% empty %}{% if f.help_text %}<small class="fh">{{ f.help_text|striptags }}</small>{% endif %}{% endfor %}
+</div>{% endif %}{% endfor %}

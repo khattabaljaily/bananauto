@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 
 def vehicle_health(vehicle):
@@ -10,24 +11,24 @@ def vehicle_health(vehicle):
     score, reasons = 100, []
     if vehicle.next_service_date and vehicle.next_service_date < today:
         score -= 25
-        reasons.append('الصيانة الدورية متأخرة')
+        reasons.append(_('الصيانة الدورية متأخرة'))
     last = vehicle.orders.filter(status='delivered').order_by('-created_at').first()
     if not last:
         score -= 10
-        reasons.append('لا يوجد سجل صيانة بعد')
+        reasons.append(_('لا يوجد سجل صيانة بعد'))
     elif today - last.created_at.date() > timedelta(days=365):
         score -= 15
-        reasons.append('آخر صيانة قبل أكثر من سنة')
+        reasons.append(_('آخر صيانة قبل أكثر من سنة'))
     open_order = vehicle.orders.exclude(status__in=('delivered', 'cancelled')).order_by('-created_at').first()
     d = open_order.diagnoses.first() if open_order else None
     if d:
         sev = d.result.get('severity')
         if sev == 'stop_driving':
             score -= 40
-            reasons.append('عطل يمس السلامة قيد المعالجة')
+            reasons.append(_('عطل يمس السلامة قيد المعالجة'))
         elif sev == 'caution':
             score -= 15
-            reasons.append('عطل يحتاج إصلاحاً قريباً قيد المعالجة')
+            reasons.append(_('عطل يحتاج إصلاحاً قريباً قيد المعالجة'))
     score = max(5, score)
-    label = 'ممتازة' if score >= 85 else 'جيدة' if score >= 65 else 'تحتاج انتباهاً' if score >= 40 else 'حرجة'
+    label = _('ممتازة') if score >= 85 else _('جيدة') if score >= 65 else _('تحتاج انتباهاً') if score >= 40 else _('حرجة')
     return score, label, reasons

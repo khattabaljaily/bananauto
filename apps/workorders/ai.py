@@ -9,6 +9,8 @@ import json
 import anthropic
 from django.conf import settings
 
+from django.utils import translation
+
 from .zones import ZONE_CODES, ZONE_LABELS
 
 SYSTEM_PROMPT = """أنت مساعد تشخيص أعطال سيارات داخل نظام إدارة ورشة في الخليج العربي.
@@ -102,12 +104,18 @@ def _history_text(order, limit=5):
     return text
 
 
+def _zone_names(zones):
+    """Zone labels in Arabic (the prompt is Arabic whatever the user's interface language)."""
+    with translation.override('ar'):
+        return '، '.join(str(ZONE_LABELS[z]) for z in zones if z in ZONE_LABELS)
+
+
 def build_user_message(order):
     v = order.vehicle
     return (
         f'السيارة: {v.make} {v.model} {v.year or ""} — اللون: {v.color or "-"}\n'
         f'قراءة العداد: {order.odometer or "غير مسجلة"} كم\n'
-        f'المناطق التي حددها المستقبِل على الخريطة: {"، ".join(ZONE_LABELS[z] for z in order.zones if z in ZONE_LABELS) or "لم يحدد"}\n\n'
+        f'المناطق التي حددها المستقبِل على الخريطة: {_zone_names(order.zones) or "لم يحدد"}\n\n'
         f'شكوى العميل:\n{order.complaint}\n\n'
         f'تاريخ الصيانة السابق لهذه السيارة:\n{_history_text(order)}'
     )

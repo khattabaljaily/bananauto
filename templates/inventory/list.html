@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% block content %}
-<div class="pagehead"><div><h1>المخزن</h1><div class="sub">{{ parts|length }} قطعة</div></div><a class="btn" href="{% url 'inventory:create' %}"><svg class="ico"><use href="#i-plus"/></svg>قطعة جديدة</a></div>
-<form method="get" class="card tight inline"><input name="q" value="{{ q }}" placeholder="بحث بالاسم أو الكود"><label style="flex:0;white-space:nowrap;font-weight:500;margin:0"><input type="checkbox" name="low" value="1" {% if low %}checked{% endif %}> المنخفض فقط</label><button class="btn sec" style="flex:0">بحث</button></form>
-<div class="card"><table><tr><th>القطعة</th><th>الكود</th><th>الكمية</th><th>الشراء</th><th>البيع</th><th>استلام / تعديل</th><th></th></tr>
+{% extends "base.html" %}{% load i18n %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "المخزن" %}</h1><div class="sub">{{ parts|length }} {% translate "قطعة" %}</div></div><a class="btn" href="{% url 'inventory:create' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "قطعة جديدة" %}</a></div>
+<form method="get" class="card tight inline"><input name="q" value="{{ q }}" placeholder="{% translate "بحث بالاسم أو الكود" %}"><label style="flex:0;white-space:nowrap;font-weight:500;margin:0"><input type="checkbox" name="low" value="1" {% if low %}checked{% endif %}> {% translate "المنخفض فقط" %}</label><button class="btn sec" style="flex:0">{% translate "بحث" %}</button></form>
+<div class="card"><table><tr><th>{% translate "القطعة" %}</th><th>{% translate "الكود" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "الشراء" %}</th><th>{% translate "البيع" %}</th><th>{% translate "استلام / تعديل" %}</th><th></th></tr>
 {% for p in parts %}<tr><td><b>{{ p.name }}</b></td><td class="muted">{{ p.sku }}</td>
-<td>{{ p.quantity|floatformat:"-2" }} {% if p.is_low %}<span class="badge cancelled">منخفض</span>{% endif %}</td><td>{{ p.cost|money }}</td><td>{{ p.price|money }}</td>
-<td><form method="post" action="{% url 'inventory:adjust' p.pk %}" class="inline" style="flex-wrap:nowrap">{% csrf_token %}<input name="delta" type="number" step="0.01" placeholder="+10 أو -1" style="min-width:80px"><button class="btn sm sec" style="flex:0">تطبيق</button></form></td>
-<td><a class="btn sm sec" href="{% url 'inventory:edit' p.pk %}">تعديل</a></td></tr>
-{% empty %}<tr><td colspan="7" class="empty"><svg class="ico"><use href="#i-box"/></svg>لا توجد قطع.</td></tr>{% endfor %}</table></div>{% endblock %}
+<td>{{ p.quantity|floatformat:"-2" }} {% if p.is_low %}<span class="badge cancelled">{% translate "منخفض" %}</span>{% endif %}</td><td>{{ p.cost|money }}</td><td>{{ p.price|money }}</td>
+<td><form method="post" action="{% url 'inventory:adjust' p.pk %}" class="inline" style="flex-wrap:nowrap">{% csrf_token %}<input name="delta" type="number" step="0.01" placeholder="+10 {% translate "أو -1" %}" style="min-width:80px"><button class="btn sm sec" style="flex:0">{% translate "تطبيق" %}</button></form></td>
+<td><a class="btn sm sec" href="{% url 'inventory:edit' p.pk %}">{% translate "تعديل" %}</a></td></tr>
+{% empty %}<tr><td colspan="7" class="empty"><svg class="ico"><use href="#i-box"/></svg>{% translate "لا توجد قطع." %}</td></tr>{% endfor %}</table></div>{% endblock %}

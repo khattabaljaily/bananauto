@@ -13,6 +13,7 @@ from apps.core.decorators import STAFF, workshop_required
 from apps.workorders.models import WorkOrder
 from .forms import PaymentForm
 from .models import Invoice
+from django.utils.translation import gettext as _
 
 
 @workshop_required(roles=STAFF)
@@ -28,7 +29,7 @@ def invoice_create(request, order_pk):
     if hasattr(o, 'invoice'):
         return redirect('invoices:detail', pk=o.invoice.pk)
     if not o.items.exists():
-        messages.error(request, 'أضف بنوداً للأمر قبل إصدار الفاتورة.')
+        messages.error(request, _('أضف بنوداً للأمر قبل إصدار الفاتورة.'))
         return redirect('orders:detail', pk=o.pk)
     inv = Invoice.objects.create(workshop=request.workshop, order=o)
     return redirect('invoices:detail', pk=inv.pk)
@@ -55,7 +56,7 @@ def payment_add(request, pk):
     if form.is_valid():
         amount = form.cleaned_data['amount']
         if amount <= 0 or amount > inv.balance:
-            messages.error(request, 'المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المتبقي.')
+            messages.error(request, _('المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المتبقي.'))
         else:
             p = form.save(commit=False)
             p.invoice = inv

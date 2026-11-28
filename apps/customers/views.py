@@ -16,6 +16,7 @@ from apps.core.decorators import STAFF, workshop_required
 from .forms import CustomerForm, VehicleForm
 from .health import vehicle_health
 from .models import BookingRequest, Customer, Vehicle
+from django.utils.translation import gettext as _
 
 
 @workshop_required(roles=STAFF)
@@ -36,7 +37,7 @@ def customer_create(request):
         c.workshop = request.workshop
         c.save()
         return redirect('customers:detail', pk=c.pk)
-    return render(request, 'form.html', {'form': form, 'title': 'عميل جديد'})
+    return render(request, 'form.html', {'form': form, 'title': _('عميل جديد')})
 
 
 @workshop_required(roles=STAFF)
@@ -58,7 +59,7 @@ def vehicle_create(request, customer_pk):
         v.workshop, v.customer = request.workshop, c
         v.save()
         return redirect('customers:detail', pk=c.pk)
-    return render(request, 'form.html', {'form': form, 'title': f'سيارة جديدة — {c.name}'})
+    return render(request, 'form.html', {'form': form, 'title': _('سيارة جديدة — %(name)s') % {'name': c.name}})
 
 
 @workshop_required(roles=STAFF)

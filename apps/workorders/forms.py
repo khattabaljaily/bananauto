@@ -5,10 +5,11 @@ from apps.customers.models import Vehicle
 from apps.inventory.models import Part
 from .models import WorkOrder, WorkOrderItem
 from .zones import clean_zones
+from django.utils.translation import gettext_lazy as _
 
 
 class WorkOrderForm(forms.ModelForm):
-    vehicle = forms.ModelChoiceField(Vehicle.objects.none(), label='السيارة')
+    vehicle = forms.ModelChoiceField(Vehicle.objects.none(), label=_('السيارة'))
     zones = forms.CharField(required=False, widget=forms.HiddenInput(attrs={'id': 'zones_input'}))
 
     class Meta:
@@ -36,7 +37,7 @@ class WorkOrderForm(forms.ModelForm):
 
 class ItemForm(forms.ModelForm):
     """Quote line. Picking a stock part fills description/price/cost from it unless typed."""
-    part = forms.ModelChoiceField(Part.objects.none(), required=False, label='من المخزن')
+    part = forms.ModelChoiceField(Part.objects.none(), required=False, label=_('من المخزن'))
 
     class Meta:
         model = WorkOrderItem
@@ -58,7 +59,7 @@ class ItemForm(forms.ModelForm):
                 data['unit_price'] = part.price
             data['kind'] = 'part'
         elif not data.get('description') or data.get('unit_price') in (None, ''):
-            raise forms.ValidationError('اكتب البند والسعر أو اختر قطعة من المخزن.')
+            raise forms.ValidationError(_('اكتب البند والسعر أو اختر قطعة من المخزن.'))
         return data
 
     def save(self, commit=True):
@@ -73,5 +74,6 @@ class ItemForm(forms.ModelForm):
 
 
 class PhotoForm(forms.Form):
-    image = forms.ImageField(label='صورة')
-    note = forms.CharField(label='ملاحظة', max_length=200, required=False)
+    image = forms.ImageField(label=_('صورة'))
+    note = forms.CharField(label=_('ملاحظة'), max_length=200, required=False,
+                           widget=forms.TextInput(attrs={'placeholder': _('ملاحظة على الصورة (اختياري)')}))

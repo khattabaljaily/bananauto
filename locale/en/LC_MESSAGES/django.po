@@ -1,0 +1,2357 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-28 23:01+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/accounts/forms.py:14 apps/core/models.py:13
+msgid "اسم الورشة"
+msgstr "Workshop name"
+
+#: apps/accounts/forms.py:15 apps/accounts/models.py:11 apps/core/models.py:14
+#: templates/customers/list.html:4 templates/workorders/detail.html:62
+msgid "الهاتف"
+msgstr "Phone"
+
+#: apps/accounts/forms.py:16
+msgid "البريد الإلكتروني"
+msgstr "Email"
+
+#: apps/accounts/forms.py:17
+msgid "اختياري، لاستعادة كلمة المرور إذا نسيتها."
+msgstr "Optional, to recover your password if you forget it."
+
+#: apps/accounts/forms.py:25
+msgid "بالإنجليزية، بدون مسافات."
+msgstr "English letters, no spaces."
+
+#: apps/accounts/forms.py:26
+msgid "٦ أحرف على الأقل."
+msgstr "At least 6 characters."
+
+#: apps/accounts/forms.py:49
+msgid "اسم المستخدم أو البريد الإلكتروني"
+msgstr "Username or email"
+
+#: apps/accounts/models.py:7
+msgid "مالك"
+msgstr "Owner"
+
+#: apps/accounts/models.py:7
+msgid "مستقبِل"
+msgstr "Service advisor"
+
+#: apps/accounts/models.py:7
+msgid "فني"
+msgstr "Technician"
+
+#: apps/accounts/models.py:10 templates/platform/workshop.html:6
+#: templates/team/list.html:3
+msgid "الدور"
+msgstr "Role"
+
+#: apps/accounts/views.py:38 templates/team/list.html:2
+msgid "مستخدم جديد"
+msgstr "New user"
+
+#: apps/billing/models.py:12
+msgid "رقم الفاتورة"
+msgstr "Invoice number"
+
+#: apps/billing/models.py:14 templates/billing/detail.html:8
+msgid "الخصم"
+msgstr "Discount"
+
+#: apps/billing/models.py:45
+msgid "نقداً"
+msgstr "Cash"
+
+#: apps/billing/models.py:45
+msgid "بطاقة"
+msgstr "Card"
+
+#: apps/billing/models.py:45
+msgid "تحويل"
+msgstr "Transfer"
+
+#: apps/billing/models.py:47
+msgid "المبلغ"
+msgstr "Amount"
+
+#: apps/billing/models.py:48
+msgid "الطريقة"
+msgstr "Method"
+
+#: apps/billing/views.py:32
+msgid "أضف بنوداً للأمر قبل إصدار الفاتورة."
+msgstr "Add items to the order before issuing the invoice."
+
+#: apps/billing/views.py:59
+msgid "المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المتبقي."
+msgstr "The amount must be greater than zero and not exceed the balance."
+
+#: apps/core/models.py:5
+msgid "ريال قطري QAR"
+msgstr "Qatari Riyal QAR"
+
+#: apps/core/models.py:5
+msgid "ريال سعودي SAR"
+msgstr "Saudi Riyal SAR"
+
+#: apps/core/models.py:5
+msgid "درهم إماراتي AED"
+msgstr "UAE Dirham AED"
+
+#: apps/core/models.py:5
+msgid "دينار كويتي KWD"
+msgstr "Kuwaiti Dinar KWD"
+
+#: apps/core/models.py:6
+msgid "دينار بحريني BHD"
+msgstr "Bahraini Dinar BHD"
+
+#: apps/core/models.py:6
+msgid "ريال عماني OMR"
+msgstr "Omani Rial OMR"
+
+#: apps/core/models.py:6
+msgid "دولار USD"
+msgstr "US Dollar USD"
+
+#: apps/core/models.py:7
+msgid "قطر"
+msgstr "Qatar"
+
+#: apps/core/models.py:7
+msgid "السعودية"
+msgstr "Saudi Arabia"
+
+#: apps/core/models.py:7
+msgid "الإمارات"
+msgstr "UAE"
+
+#: apps/core/models.py:7
+msgid "الكويت"
+msgstr "Kuwait"
+
+#: apps/core/models.py:8
+msgid "البحرين"
+msgstr "Bahrain"
+
+#: apps/core/models.py:8
+msgid "عُمان"
+msgstr "Oman"
+
+#: apps/core/models.py:8
+msgid "مصر"
+msgstr "Egypt"
+
+#: apps/core/models.py:8
+msgid "السودان"
+msgstr "Sudan"
+
+#: apps/core/models.py:15
+msgid "العنوان"
+msgstr "Address"
+
+#: apps/core/models.py:16
+msgid "العملة"
+msgstr "Currency"
+
+#: apps/core/models.py:17
+msgid "المنطقة الزمنية"
+msgstr "Time zone"
+
+#: apps/core/models.py:18
+msgid "شعار الورشة"
+msgstr "Workshop logo"
+
+#: apps/core/models.py:19
+msgid "الرقم الضريبي / السجل التجاري"
+msgstr "Tax / Commercial registration no."
+
+#: apps/core/models.py:20
+msgid "ملاحظة أسفل الفاتورة"
+msgstr "Invoice footer note"
+
+#: apps/core/models.py:21 templates/platform/home.html:8
+#: templates/settings.html:9
+msgid "الباقة"
+msgstr "Plan"
+
+#: apps/core/models.py:21
+msgid "تجريبي"
+msgstr "Trial"
+
+#: apps/core/models.py:21
+msgid "أساسي"
+msgstr "Basic"
+
+#: apps/core/models.py:21
+msgid "متقدم"
+msgstr "Pro"
+
+#: apps/core/models.py:22
+msgid "نهاية الاشتراك"
+msgstr "Subscription ends"
+
+#: apps/core/models.py:23
+msgid "ملاحظات داخلية"
+msgstr "Internal notes"
+
+#: apps/core/models.py:24
+msgid "رمز الدولة للواتساب"
+msgstr "WhatsApp country code"
+
+#: apps/core/models.py:25
+msgid "فترة الصيانة الدورية (كم)"
+msgstr "Service interval (km)"
+
+#: apps/core/models.py:26
+msgid "فترة الصيانة الدورية (أشهر)"
+msgstr "Service interval (months)"
+
+#: apps/core/models.py:27
+msgid "حد التشخيصات الذكية شهرياً"
+msgstr "Monthly AI diagnosis limit"
+
+#: apps/core/models.py:28 templates/platform/home.html:13
+#: templates/platform/workshop.html:2
+msgid "نشطة"
+msgstr "Active"
+
+#: apps/core/models.py:32
+msgid "ورشة"
+msgstr "Workshop"
+
+#: apps/core/models.py:33
+msgid "الورش"
+msgstr "Workshops"
+
+#: apps/core/models.py:63
+msgid "صف واحد: شريط العلم + «قطر» + الرقم"
+msgstr "Single row: flag band + Qatar + number"
+
+#: apps/core/models.py:64
+msgid "لوحة جانبية (أجرة / تصدير): خانتان على الجانب + الرقم"
+msgstr "Side panel (taxi / export): two side boxes + number"
+
+#: apps/core/models.py:65
+msgid "الرقم فوق وخانتان تحته (شرطة)"
+msgstr "Number on top, two boxes below (police)"
+
+#: apps/core/models.py:66
+msgid "رأس + أرقام عربية فوق لاتينية (الجيش)"
+msgstr "Header + Arabic digits over Latin (army)"
+
+#: apps/core/models.py:67
+msgid "ثلاثة أعمدة: قطر | رقم فوق خط | هيئة سياسية CD (دبلوماسي)"
+msgstr "Three columns: Qatar | number over line | CD (diplomatic)"
+
+#: apps/core/models.py:68
+msgid "شبه مربعة: QATAR عمودي + «قطر» فوق الرقم (نقل عام / شاحنة)"
+msgstr "Squarish: vertical QATAR + Qatar above number (transport / truck)"
+
+#: apps/core/models.py:70
+msgid "الرمز"
+msgstr "Code"
+
+#: apps/core/models.py:71 apps/customers/models.py:8
+#: templates/customers/list.html:4 templates/platform/workshop.html:6
+#: templates/team/list.html:3 templates/workorders/detail.html:62
+#: templates/workorders/quick.html:13
+msgid "الاسم"
+msgstr "Name"
+
+#: apps/core/models.py:72
+msgid "التخطيط"
+msgstr "Layout"
+
+#: apps/core/models.py:73
+msgid "لون الخلفية"
+msgstr "Background color"
+
+#: apps/core/models.py:74
+msgid "لون الكتابة"
+msgstr "Text color"
+
+#: apps/core/models.py:75
+msgid "لون الإطار"
+msgstr "Border color"
+
+#: apps/core/models.py:76
+msgid "شريط العلم (يسار اللوحة)"
+msgstr "Flag band (left side of plate)"
+
+#: apps/core/models.py:77
+msgid "لون الشريط"
+msgstr "Band color"
+
+#: apps/core/models.py:78
+msgid "حافة مسنّنة للشريط"
+msgstr "Zigzag band edge"
+
+#: apps/core/models.py:79
+msgid "كتابة الشريط"
+msgstr "Band text"
+
+#: apps/core/models.py:80
+msgid "الكلمة العربية (قطر)"
+msgstr "Arabic word (Qatar)"
+
+#: apps/core/models.py:81
+msgid "الكلمة الإنجليزية"
+msgstr "English word"
+
+#: apps/core/models.py:82
+msgid "الخانة الجانبية — عربي"
+msgstr "Side box, Arabic"
+
+#: apps/core/models.py:83
+msgid "الخانة الجانبية — إنجليزي"
+msgstr "Side box, English"
+
+#: apps/core/models.py:84
+msgid "صورة وجه اللوحة (اختياري)"
+msgstr "Plate face image (optional)"
+
+#: apps/core/models.py:85
+msgid "إن رفعتها تحل محل لون الخلفية"
+msgstr "If uploaded, it replaces the background color"
+
+#: apps/core/models.py:86
+msgid "مفعّلة"
+msgstr "Enabled"
+
+#: apps/core/models.py:87
+msgid "تم التحقق من الشكل"
+msgstr "Shape verified"
+
+#: apps/core/models.py:88
+msgid "الترتيب"
+msgstr "Order"
+
+#: apps/core/platform_views.py:75
+msgid "تم حفظ بيانات الورشة."
+msgstr "Workshop details saved."
+
+#: apps/core/platform_views.py:100
+#, python-format
+msgid "تم التمديد حتى %(d)s."
+msgstr "Extended until %(d)s."
+
+#: apps/core/platform_views.py:129
+msgid "تم حفظ شكل اللوحة."
+msgstr "Plate style saved."
+
+#: apps/core/views.py:128
+msgid "تم حفظ إعدادات الورشة."
+msgstr "Workshop settings saved."
+
+#: apps/core/views.py:159 templates/base.html:19 templates/base.html:65
+#: templates/dashboard.html:10 templates/workorders/list.html:2
+msgid "أوامر الشغل"
+msgstr "Work orders"
+
+#: apps/core/views.py:164 templates/base.html:23 templates/base.html:67
+#: templates/customers/list.html:2 templates/dashboard.html:11
+msgid "العملاء"
+msgstr "Customers"
+
+#: apps/customers/forms.py:24
+msgid "خصوصي (الافتراضي)"
+msgstr "Private (default)"
+
+#: apps/customers/health.py:14
+msgid "الصيانة الدورية متأخرة"
+msgstr "Periodic service is overdue"
+
+#: apps/customers/health.py:18
+msgid "لا يوجد سجل صيانة بعد"
+msgstr "No service history yet"
+
+#: apps/customers/health.py:21
+msgid "آخر صيانة قبل أكثر من سنة"
+msgstr "Last service was over a year ago"
+
+#: apps/customers/health.py:28
+msgid "عطل يمس السلامة قيد المعالجة"
+msgstr "A safety-related fault is being handled"
+
+#: apps/customers/health.py:31
+msgid "عطل يحتاج إصلاحاً قريباً قيد المعالجة"
+msgstr "A fault needing repair soon is being handled"
+
+#: apps/customers/health.py:33
+msgid "ممتازة"
+msgstr "Excellent"
+
+#: apps/customers/health.py:33
+msgid "جيدة"
+msgstr "Good"
+
+#: apps/customers/health.py:33
+msgid "تحتاج انتباهاً"
+msgstr "Needs attention"
+
+#: apps/customers/health.py:33
+msgid "حرجة"
+msgstr "Critical"
+
+#: apps/customers/models.py:9 templates/workorders/quick.html:13
+msgid "الهاتف / واتساب"
+msgstr "Phone / WhatsApp"
+
+#: apps/customers/models.py:10
+msgid "ملاحظات"
+msgstr "Notes"
+
+#: apps/customers/models.py:22
+msgid "رقم اللوحة"
+msgstr "Plate number"
+
+#: apps/customers/models.py:23 templates/workorders/quick.html:8
+msgid "نوع اللوحة"
+msgstr "Plate type"
+
+#: apps/customers/models.py:24 templates/workorders/quick.html:11
+msgid "الماركة"
+msgstr "Make"
+
+#: apps/customers/models.py:25 templates/workorders/quick.html:11
+msgid "الموديل"
+msgstr "Model"
+
+#: apps/customers/models.py:26
+msgid "سنة الصنع"
+msgstr "Year"
+
+#: apps/customers/models.py:27
+msgid "اللون"
+msgstr "Color"
+
+#: apps/customers/models.py:28
+msgid "رقم الشاسيه"
+msgstr "VIN"
+
+#: apps/customers/models.py:30
+msgid "الصيانة القادمة (كم)"
+msgstr "Next service (km)"
+
+#: apps/customers/models.py:31
+msgid "موعد الصيانة القادمة"
+msgstr "Next service date"
+
+#: apps/customers/models.py:43 templates/customers/passport.html:17
+msgid "التاريخ المفضل"
+msgstr "Preferred date"
+
+#: apps/customers/models.py:44 apps/workorders/forms.py:78
+#: apps/workorders/models.py:118 templates/customers/bookings.html:3
+msgid "ملاحظة"
+msgstr "Note"
+
+#: apps/customers/views.py:40 templates/customers/list.html:2
+msgid "عميل جديد"
+msgstr "New customer"
+
+#: apps/customers/views.py:62
+#, python-format
+msgid "سيارة جديدة — %(name)s"
+msgstr "New vehicle — %(name)s"
+
+#: apps/inventory/models.py:7
+msgid "اسم القطعة"
+msgstr "Part name"
+
+#: apps/inventory/models.py:8 templates/inventory/list.html:4
+msgid "الكود"
+msgstr "Code"
+
+#: apps/inventory/models.py:9
+msgid "الكمية بالمخزن"
+msgstr "Quantity in stock"
+
+#: apps/inventory/models.py:10
+msgid "حد التنبيه"
+msgstr "Alert level"
+
+#: apps/inventory/models.py:11
+msgid "سعر الشراء"
+msgstr "Purchase price"
+
+#: apps/inventory/models.py:12
+msgid "سعر البيع"
+msgstr "Selling price"
+
+#: apps/inventory/views.py:34
+msgid "تعديل قطعة"
+msgstr "Edit part"
+
+#: apps/inventory/views.py:34 templates/inventory/list.html:2
+msgid "قطعة جديدة"
+msgstr "New part"
+
+#: apps/inventory/views.py:45
+msgid "كمية غير صحيحة."
+msgstr "Invalid quantity."
+
+#: apps/reports/views.py:43
+msgid "بدون فني"
+msgstr "No technician"
+
+#: apps/workorders/forms.py:12 templates/billing/list.html:3
+#: templates/customers/bookings.html:3 templates/customers/reminders.html:3
+#: templates/reports/overview.html:12
+msgid "السيارة"
+msgstr "Vehicle"
+
+#: apps/workorders/forms.py:40
+msgid "من المخزن"
+msgstr "From stock"
+
+#: apps/workorders/forms.py:62
+msgid "اكتب البند والسعر أو اختر قطعة من المخزن."
+msgstr "Enter the item and price, or pick a part from stock."
+
+#: apps/workorders/forms.py:77
+msgid "صورة"
+msgstr "Photo"
+
+#: apps/workorders/forms.py:79
+msgid "ملاحظة على الصورة (اختياري)"
+msgstr "Photo note (optional)"
+
+#: apps/workorders/models.py:17
+msgid "اسم المنصة"
+msgstr "Bay name"
+
+#: apps/workorders/models.py:29
+msgid "تم الاستلام"
+msgstr "Received"
+
+#: apps/workorders/models.py:30
+msgid "بانتظار موافقة العميل"
+msgstr "Awaiting customer approval"
+
+#: apps/workorders/models.py:31
+msgid "تمت الموافقة"
+msgstr "Approved"
+
+#: apps/workorders/models.py:32 templates/dashboard.html:5
+#: templates/dashboard.html:18
+msgid "قيد الإصلاح"
+msgstr "In progress"
+
+#: apps/workorders/models.py:33 templates/auth/base.html:32
+#: templates/dashboard.html:5 templates/dashboard.html:19
+#: templates/workorders/bays.html:22
+msgid "جاهزة للتسليم"
+msgstr "Ready for pickup"
+
+#: apps/workorders/models.py:34
+msgid "تم التسليم"
+msgstr "Delivered"
+
+#: apps/workorders/models.py:35
+msgid "ملغي"
+msgstr "Cancelled"
+
+#: apps/workorders/models.py:37
+msgid "رقم الأمر"
+msgstr "Order number"
+
+#: apps/workorders/models.py:40
+msgid "قراءة العداد (كم)"
+msgstr "Odometer (km)"
+
+#: apps/workorders/models.py:41
+msgid "شكوى العميل"
+msgstr "Customer complaint"
+
+#: apps/workorders/models.py:42 templates/platform/home.html:8
+#: templates/platform/workshop.html:6 templates/team/list.html:3
+msgid "الحالة"
+msgstr "Status"
+
+#: apps/workorders/models.py:44 templates/reports/overview.html:9
+#: templates/workorders/detail.html:63
+msgid "الفني"
+msgstr "Technician"
+
+#: apps/workorders/models.py:47
+msgid "مناطق العطل"
+msgstr "Fault areas"
+
+#: apps/workorders/models.py:50
+msgid "الوقت المقدّر (دقيقة)"
+msgstr "Estimated time (minutes)"
+
+#: apps/workorders/models.py:88 templates/workorders/detail.html:27
+msgid "أجور"
+msgstr "Labor"
+
+#: apps/workorders/models.py:88
+msgid "قطع غيار"
+msgstr "Parts"
+
+#: apps/workorders/models.py:90
+msgid "النوع"
+msgstr "Type"
+
+#: apps/workorders/models.py:91 templates/billing/detail.html:5
+#: templates/workorders/track.html:9
+msgid "البند"
+msgstr "Item"
+
+#: apps/workorders/models.py:92 templates/billing/detail.html:5
+#: templates/inventory/list.html:4 templates/workorders/track.html:9
+msgid "الكمية"
+msgstr "Quantity"
+
+#: apps/workorders/models.py:93
+msgid "سعر الوحدة"
+msgstr "Unit price"
+
+#: apps/workorders/models.py:94
+msgid "تكلفة الوحدة"
+msgstr "Unit cost"
+
+#: apps/workorders/models.py:127
+msgid "كود OBD"
+msgstr "OBD code"
+
+#: apps/workorders/models.py:127
+msgid "شرح للعميل"
+msgstr "Customer explanation"
+
+#: apps/workorders/models.py:127
+msgid "تحليل صورة"
+msgstr "Photo analysis"
+
+#: apps/workorders/models.py:127
+msgid "قراءة لوحة"
+msgstr "Plate reading"
+
+#: apps/workorders/views.py:106 apps/workorders/views.py:225
+msgid "لا يمكن تعديل البنود بعد موافقة العميل."
+msgstr "Items cannot be changed after the customer approves."
+
+#: apps/workorders/views.py:114
+msgid "بيانات البند غير صحيحة: "
+msgstr "Invalid item details:"
+
+#: apps/workorders/views.py:207
+msgid "شخّص العطل أولاً ثم اطلب الشرح للعميل."
+msgstr "Diagnose the fault first, then ask for the customer explanation."
+
+#: apps/workorders/views.py:241
+#, python-format
+msgid "تمت إضافة %(n)s بند للعرض."
+msgstr "%(n)s items added to the quote."
+
+#: apps/workorders/views.py:253
+msgid "الصورة كبيرة (الحد 5 ميجابايت)."
+msgstr "The photo is too large (5 MB max)."
+
+#: apps/workorders/views.py:257
+msgid "ارفع صورة صحيحة."
+msgstr "Upload a valid image."
+
+#: apps/workorders/views.py:303
+msgid "تم حفظ مناطق العطل."
+msgstr "Fault areas saved."
+
+#: apps/workorders/views.py:336
+msgid "لم تصل صورة."
+msgstr "No photo received."
+
+#: apps/workorders/views.py:359
+msgid "اكتب رقم اللوحة أو صوّرها."
+msgstr "Enter the plate number or take a photo of it."
+
+#: apps/workorders/views.py:361
+msgid "اكتب شكوى العميل (يمكنك الإملاء بالصوت)."
+msgstr "Enter the customer complaint (you can dictate it)."
+
+#: apps/workorders/views.py:363
+msgid "سيارة جديدة: أدخل اسم العميل وهاتفه."
+msgstr "New vehicle: enter the customer name and phone."
+
+#: apps/workorders/views.py:391
+#, python-format
+msgid "تم فتح الأمر، لكن التشخيص تعذّر: %(e)s"
+msgstr "The order was opened, but the diagnosis failed: %(e)s"
+
+#: apps/workorders/views.py:432
+msgid "المنصة مشغولة، أخلِها أولاً."
+msgstr "The bay is occupied, clear it first."
+
+#: apps/workorders/views.py:457
+msgid "المنصة مشغولة بسيارة أخرى."
+msgstr "The bay is occupied by another vehicle."
+
+#: apps/workorders/views.py:459
+msgid "لا يمكن وضع أمر منتهٍ على منصة."
+msgstr "A finished order cannot be placed on a bay."
+
+#: apps/workorders/zones.py:4 templates/_carmap.html:8
+msgid "المحرك"
+msgstr "Engine"
+
+#: apps/workorders/zones.py:5
+msgid "المحور الأمامي (فرامل / تعليق / توجيه)"
+msgstr "Front axle (brakes / suspension / steering)"
+
+#: apps/workorders/zones.py:6 templates/_carmap.html:10
+msgid "الكهرباء واللوحة"
+msgstr "Electrical and dashboard"
+
+#: apps/workorders/zones.py:7 templates/_carmap.html:11
+msgid "المكيف"
+msgstr "A/C"
+
+#: apps/workorders/zones.py:8
+msgid "ناقل الحركة (القير)"
+msgstr "Transmission"
+
+#: apps/workorders/zones.py:9 templates/_carmap.html:13
+msgid "الوقود"
+msgstr "Fuel"
+
+#: apps/workorders/zones.py:10 templates/_carmap.html:14
+msgid "المحور الخلفي"
+msgstr "Rear axle"
+
+#: apps/workorders/zones.py:11 templates/_carmap.html:15
+msgid "العادم"
+msgstr "Exhaust"
+
+#: apps/workorders/zones.py:12 templates/_carmap.html:6
+msgid "الإطارات"
+msgstr "Tires"
+
+#: apps/workorders/zones.py:13 templates/_carmap.html:16
+msgid "الهيكل والزجاج"
+msgstr "Body and glass"
+
+#: templates/_carmap.html:3
+msgid "خريطة السيارة"
+msgstr "Car map"
+
+#: templates/_carmap.html:9
+msgid "المحور الأمامي"
+msgstr "Front axle"
+
+#: templates/_carmap.html:10
+msgid "الكهرباء"
+msgstr "Electrical"
+
+#: templates/_carmap.html:12
+msgid "ناقل الحركة"
+msgstr "Transmission"
+
+#: templates/_carmap.html:12
+msgid "القير"
+msgstr "Gearbox"
+
+#: templates/_hero.html:3
+msgid "ورشتك تعمل"
+msgstr "Your workshop works"
+
+#: templates/_hero.html:3
+msgid "أسرع"
+msgstr "faster"
+
+#: templates/_hero.html:3 templates/auth/reset_email.txt:1
+#: templates/dashboard.html:5
+msgid "،"
+msgstr ","
+
+#: templates/_hero.html:3
+msgid "وعميلك يعرف كل شيء."
+msgstr "and your customer knows everything."
+
+#: templates/_hero.html:3
+msgid ""
+"تشخيص مبدئي بالذكاء الاصطناعي، وعرض سعر بموافقة العميل، وفاتورة موثقة برمز "
+"QR."
+msgstr ""
+"AI pre-diagnosis, quotes approved by the customer, and invoices verified by "
+"QR code."
+
+#: templates/_hero.html:4
+msgid "تشخيص ذكي لأعطال السيارة"
+msgstr "Smart car fault diagnosis"
+
+#: templates/_hero.html:4
+msgid "تحديثات واتساب لكل مرحلة"
+msgstr "WhatsApp updates at every stage"
+
+#: templates/_hero.html:4
+msgid "أرباح كل أمر وكل فني"
+msgstr "Profit per order and per technician"
+
+#: templates/_hero.html:5
+msgid "بنان لتقنية المعلومات"
+msgstr "Banan Information Technology"
+
+#: templates/_scripts.html:3
+msgid "طيّ القائمة"
+msgstr "Collapse menu"
+
+#: templates/_scripts.html:3 templates/base.html:37
+msgid "تثبيت القائمة مفتوحة"
+msgstr "Keep menu open"
+
+#: templates/_scripts.html:10 templates/_scripts.html:16
+msgid "إملاء بالصوت"
+msgstr "Dictate"
+
+#: templates/_scripts.html:17 templates/platform/home.html:15
+#: templates/team/list.html:5
+msgid "إيقاف"
+msgstr "Stop"
+
+#: templates/auth/_fields.html:5 templates/auth/base.html:43
+msgid "إظهار كلمة المرور"
+msgstr "Show password"
+
+#: templates/auth/base.html:3 templates/auth/base.html:8 templates/base.html:3
+#: templates/base.html:10 templates/base_public.html:3
+#: templates/suspended.html:2
+msgid "بنان أوتو"
+msgstr "Banan Auto"
+
+#: templates/auth/base.html:8
+msgid "نظام إدارة ورش السيارات"
+msgstr "Auto workshop management system"
+
+#: templates/auth/base.html:10 templates/base.html:47
+msgid "الوضع النهاري / الليلي"
+msgstr "Light / dark mode"
+
+#: templates/auth/base.html:10 templates/base.html:47
+msgid "تبديل وضع العرض"
+msgstr "Toggle display mode"
+
+#: templates/auth/base.html:24
+msgid "الورشة الآن"
+msgstr "Live workshop"
+
+#: templates/auth/base.html:25
+msgid "ورشتك كلها"
+msgstr "Your whole workshop"
+
+#: templates/auth/base.html:25
+msgid "في شاشة واحدة."
+msgstr "on one screen."
+
+#: templates/auth/base.html:26
+msgid ""
+"من لحظة استلام السيارة حتى تسليمها: المنصات، الفنيين، موافقة العميل، "
+"والفاتورة."
+msgstr ""
+"From the moment a car arrives until it is handed over: bays, technicians, "
+"customer approval and the invoice."
+
+#: templates/auth/base.html:28 templates/workorders/bays.html:2
+msgid "منصة"
+msgstr "Bay"
+
+#: templates/auth/base.html:31
+msgid "بدأ الإصلاح"
+msgstr "Repair started"
+
+#: templates/auth/base.html:31
+msgid "مرسيدس C200 — منصة 2"
+msgstr "Mercedes C200 — Bay 2"
+
+#: templates/auth/base.html:32
+msgid "أُرسل إشعار واتساب للعميل"
+msgstr "WhatsApp notification sent to the customer"
+
+#: templates/auth/base.html:33
+msgid "تم تحصيل 450 ر.ق"
+msgstr "450 QAR collected"
+
+#: templates/auth/base.html:33 templates/billing/detail.html:2
+#: templates/reports/overview.html:12
+msgid "فاتورة"
+msgstr "Invoice"
+
+#: templates/auth/base.html:33
+msgid "موثّقة برمز QR"
+msgstr "verified by QR code"
+
+#: templates/auth/base.html:35
+msgid "تشخيص بالذكاء الاصطناعي"
+msgstr "AI diagnosis"
+
+#: templates/auth/base.html:35
+msgid "تحديثات واتساب"
+msgstr "WhatsApp updates"
+
+#: templates/auth/base.html:35
+msgid "أرباح كل أمر"
+msgstr "Profit per order"
+
+#: templates/auth/base.html:43
+msgid "إخفاء كلمة المرور"
+msgstr "Hide password"
+
+#: templates/auth/reset.html:1 templates/auth/reset_subject.txt:1
+msgid "استعادة كلمة المرور — بنان أوتو"
+msgstr "Password recovery — Banan Auto"
+
+#: templates/auth/reset.html:3 templates/login.html:4
+msgid "نسيت كلمة المرور؟"
+msgstr "Forgot your password?"
+
+#: templates/auth/reset.html:3
+msgid ""
+"اكتب اسم المستخدم أو بريدك، ونرسل رابط تعيين كلمة مرور جديدة إلى البريد "
+"المسجّل في حسابك."
+msgstr ""
+"Enter your username or email, and we will send a link to set a new password "
+"to the email saved on your account."
+
+#: templates/auth/reset.html:5
+msgid "إرسال الرابط"
+msgstr "Send link"
+
+#: templates/auth/reset.html:6
+msgid "تذكّرتها؟"
+msgstr "Remembered it?"
+
+#: templates/auth/reset.html:6 templates/auth/reset_confirm.html:8
+#: templates/auth/reset_done.html:5
+msgid "العودة لتسجيل الدخول"
+msgstr "Back to sign in"
+
+#: templates/auth/reset_complete.html:1
+msgid "تم — بنان أوتو"
+msgstr "Done — Banan Auto"
+
+#: templates/auth/reset_complete.html:3
+msgid "تم تغيير كلمة المرور"
+msgstr "Password changed"
+
+#: templates/auth/reset_complete.html:3
+msgid "تقدر الآن تسجّل الدخول بكلمة المرور الجديدة."
+msgstr "You can now sign in with your new password."
+
+#: templates/auth/reset_complete.html:4 templates/register.html:5
+msgid "تسجيل الدخول"
+msgstr "Sign in"
+
+#: templates/auth/reset_confirm.html:1
+msgid "كلمة مرور جديدة — بنان أوتو"
+msgstr "New password — Banan Auto"
+
+#: templates/auth/reset_confirm.html:3
+msgid "كلمة مرور جديدة"
+msgstr "New password"
+
+#: templates/auth/reset_confirm.html:3
+msgid "الرابط غير صالح"
+msgstr "Invalid link"
+
+#: templates/auth/reset_confirm.html:4
+msgid "اختر كلمة مرور جديدة لحسابك."
+msgstr "Choose a new password for your account."
+
+#: templates/auth/reset_confirm.html:4
+msgid "انتهت صلاحية الرابط أو استُخدم من قبل. اطلب رابطاً جديداً."
+msgstr "The link has expired or was already used. Request a new one."
+
+#: templates/auth/reset_confirm.html:6
+msgid "حفظ كلمة المرور"
+msgstr "Save password"
+
+#: templates/auth/reset_confirm.html:7
+msgid "طلب رابط جديد"
+msgstr "Request a new link"
+
+#: templates/auth/reset_done.html:1
+msgid "تحقق من بريدك — بنان أوتو"
+msgstr "Check your email — Banan Auto"
+
+#: templates/auth/reset_done.html:3
+msgid "تحقق من بريدك"
+msgstr "Check your email"
+
+#: templates/auth/reset_done.html:3
+msgid ""
+"إذا كان الحساب موجوداً وله بريد مسجّل، فستصلك رسالة خلال دقائق فيها رابط تعيين "
+"كلمة المرور."
+msgstr ""
+"If the account exists and has an email on file, you will receive a message "
+"within minutes with a link to set your password."
+
+#: templates/auth/reset_done.html:4
+msgid ""
+"لم تصلك الرسالة؟ راجع مجلد الرسائل غير المرغوبة. وإن لم يكن لحسابك بريد "
+"مسجّل، اطلب من مالك الورشة تعيين كلمة مرور جديدة لك من صفحة «الفريق»."
+msgstr ""
+"No email? Check your spam folder. If your account has no email on file, ask "
+"the workshop owner to set a new password for you from the Team page."
+
+#: templates/auth/reset_email.txt:1
+msgid "مرحباً"
+msgstr "Hello"
+
+#: templates/auth/reset_email.txt:3
+msgid "وصلنا طلب لتعيين كلمة مرور جديدة لحسابك في بنان أوتو."
+msgstr ""
+"We received a request to set a new password for your Banan Auto account."
+
+#: templates/auth/reset_email.txt:4
+msgid "لتعيينها افتح الرابط التالي (صالح لمرة واحدة):"
+msgstr "To set it, open the following link (single use):"
+
+#: templates/auth/reset_email.txt:8
+msgid "إذا لم تطلب ذلك فتجاهل هذه الرسالة، ولن يتغير شيء في حسابك."
+msgstr ""
+"If you did not request this, ignore this message and nothing will change on "
+"your account."
+
+#: templates/auth/reset_email.txt:10
+msgid "فريق بنان أوتو"
+msgstr "The Banan Auto team"
+
+#: templates/base.html:12 templates/base.html:43
+msgid "منصة بنان أوتو"
+msgstr "Banan Auto Platform"
+
+#: templates/base.html:12
+msgid "لوحة المالك"
+msgstr "Owner console"
+
+#: templates/base.html:15
+msgid "الورش المشتركة"
+msgstr "Subscribed workshops"
+
+#: templates/base.html:16 templates/platform/plates.html:1
+#: templates/platform/plates.html:2
+msgid "أشكال اللوحات"
+msgstr "Plate styles"
+
+#: templates/base.html:18 templates/dashboard.html:1
+msgid "الرئيسية"
+msgstr "Home"
+
+#: templates/base.html:20 templates/dashboard.html:9
+#: templates/workorders/bays.html:1
+msgid "لوحة الورشة"
+msgstr "Workshop floor"
+
+#: templates/base.html:21
+msgid "أكواد OBD"
+msgstr "OBD codes"
+
+#: templates/base.html:24 templates/base.html:68 templates/billing/list.html:2
+msgid "الفواتير"
+msgstr "Invoices"
+
+#: templates/base.html:25 templates/inventory/list.html:2
+msgid "المخزن"
+msgstr "Inventory"
+
+#: templates/base.html:26 templates/base.html:48
+msgid "التذكيرات"
+msgstr "Reminders"
+
+#: templates/base.html:27 templates/customers/bookings.html:2
+msgid "طلبات الحجز"
+msgstr "Booking requests"
+
+#: templates/base.html:30 templates/reports/overview.html:2
+msgid "التقارير"
+msgstr "Reports"
+
+#: templates/base.html:31 templates/team/list.html:2
+msgid "الفريق"
+msgstr "Team"
+
+#: templates/base.html:32 templates/settings.html:1
+msgid "إعدادات الورشة"
+msgstr "Workshop settings"
+
+#: templates/base.html:38 templates/suspended.html:5
+msgid "تسجيل الخروج"
+msgstr "Sign out"
+
+#: templates/base.html:42
+msgid "القائمة"
+msgstr "Menu"
+
+#: templates/base.html:44
+msgid "ابحث عن لوحة أو عميل أو أمر شغل"
+msgstr "Search plate, customer or work order"
+
+#: templates/base.html:49 templates/base.html:64 templates/dashboard.html:8
+msgid "استقبال سيارة"
+msgstr "Receive a car"
+
+#: templates/base.html:54
+msgid "انتهى اشتراك الورشة في"
+msgstr "The workshop subscription ended on"
+
+#: templates/base.html:54
+msgid "تواصل مع بنان للتجديد."
+msgstr "Contact Banan to renew."
+
+#: templates/base.html:60 templates/inventory/list.html:3
+msgid "بحث"
+msgstr "Search"
+
+#: templates/base.html:61
+msgid "ابحث برقم اللوحة أو اسم العميل أو رقم الأمر"
+msgstr "Search by plate number, customer name or order number"
+
+#: templates/base.html:63
+msgid "اختصارات"
+msgstr "Shortcuts"
+
+#: templates/base.html:64
+msgid "أمر شغل جديد في 30 ثانية"
+msgstr "New work order in 30 seconds"
+
+#: templates/base.html:66 templates/workorders/bays.html:2
+msgid "لوحة الورشة الحية"
+msgstr "Live workshop floor"
+
+#: templates/base.html:70
+msgid "للتنقل"
+msgstr "to navigate"
+
+#: templates/base.html:70
+msgid "للفتح"
+msgstr "to open"
+
+#: templates/base.html:70
+msgid "للإغلاق"
+msgstr "to close"
+
+#: templates/base.html:84
+msgid "لا نتائج"
+msgstr "No results"
+
+#: templates/billing/detail.html:2 templates/customers/sticker.html:2
+msgid "طباعة"
+msgstr "Print"
+
+#: templates/billing/detail.html:3
+msgid "الرقم الضريبي:"
+msgstr "Tax no.:"
+
+#: templates/billing/detail.html:4
+msgid "العميل:"
+msgstr "Customer:"
+
+#: templates/billing/detail.html:5 templates/workorders/detail.html:28
+msgid "السعر"
+msgstr "Price"
+
+#: templates/billing/detail.html:5 templates/billing/detail.html:9
+#: templates/billing/list.html:3 templates/reports/overview.html:12
+#: templates/workorders/detail.html:41 templates/workorders/track.html:9
+#: templates/workorders/track.html:11
+msgid "الإجمالي"
+msgstr "Total"
+
+#: templates/billing/detail.html:7
+msgid "الإجمالي الفرعي"
+msgstr "Subtotal"
+
+#: templates/billing/detail.html:10
+msgid "المدفوع"
+msgstr "Paid"
+
+#: templates/billing/detail.html:11 templates/billing/list.html:3
+msgid "المتبقي"
+msgstr "Balance"
+
+#: templates/billing/detail.html:12
+msgid "امسح الرمز للتحقق من صحة الفاتورة"
+msgstr "Scan the code to verify this invoice"
+
+#: templates/billing/detail.html:12
+msgid "وبدلاً من الأختام والتواقيع."
+msgstr "instead of stamps and signatures."
+
+#: templates/billing/detail.html:13
+msgid "الدفعات"
+msgstr "Payments"
+
+#: templates/billing/detail.html:14
+msgid "لا توجد دفعات."
+msgstr "No payments."
+
+#: templates/billing/detail.html:15
+msgid "تسجيل دفعة"
+msgstr "Record payment"
+
+#: templates/billing/list.html:3 templates/customers/bookings.html:3
+#: templates/customers/reminders.html:3 templates/workorders/detail.html:62
+#: templates/workorders/quick.html:12
+msgid "العميل"
+msgstr "Customer"
+
+#: templates/billing/list.html:5
+msgid "مدفوعة"
+msgstr "Paid"
+
+#: templates/billing/list.html:6 templates/customers/list.html:5
+msgid "فتح"
+msgstr "Open"
+
+#: templates/billing/list.html:7
+msgid "لا توجد فواتير."
+msgstr "No invoices."
+
+#: templates/billing/verify.html:1 templates/billing/verify.html:2
+msgid "التحقق من الفاتورة"
+msgstr "Invoice verification"
+
+#: templates/billing/verify.html:4
+msgid "فاتورة صحيحة"
+msgstr "Valid invoice"
+
+#: templates/billing/verify.html:4
+msgid "صادرة عن"
+msgstr "Issued by"
+
+#: templates/billing/verify.html:5
+msgid "فاتورة رقم"
+msgstr "Invoice no."
+
+#: templates/billing/verify.html:8
+msgid "مدفوعة بالكامل"
+msgstr "Fully paid"
+
+#: templates/billing/verify.html:8
+msgid "متبقي"
+msgstr "Balance due"
+
+#: templates/customers/bookings.html:2
+msgid "مواعيد طلبها العملاء من جواز السيارة"
+msgstr "Appointments customers requested from the car passport"
+
+#: templates/customers/bookings.html:3
+msgid "الموعد المفضل"
+msgstr "Preferred time"
+
+#: templates/customers/bookings.html:4 templates/customers/bookings.html:7
+msgid "تم"
+msgstr "Done"
+
+#: templates/customers/bookings.html:4
+msgid "جديد"
+msgstr "New"
+
+#: templates/customers/bookings.html:6
+msgid "تأكيد واتساب"
+msgstr "WhatsApp confirmation"
+
+#: templates/customers/bookings.html:8
+msgid "لا توجد طلبات."
+msgstr "No requests."
+
+#: templates/customers/detail.html:3
+msgid "السيارات"
+msgstr "Vehicles"
+
+#: templates/customers/detail.html:3 templates/dashboard.html:5
+msgid "سيارة"
+msgstr "Vehicle"
+
+#: templates/customers/detail.html:5
+msgid "ملصق QR"
+msgstr "QR sticker"
+
+#: templates/customers/detail.html:5 templates/workorders/detail.html:3
+msgid "أمر شغل"
+msgstr "Work order"
+
+#: templates/customers/detail.html:6
+msgid "أضف سيارة للعميل أولاً."
+msgstr "Add a vehicle for the customer first."
+
+#: templates/customers/detail.html:7
+msgid "آخر الأوامر"
+msgstr "Latest orders"
+
+#: templates/customers/detail.html:8 templates/workorders/list.html:9
+msgid "لا توجد أوامر."
+msgstr "No orders."
+
+#: templates/customers/list.html:2
+msgid "عميل"
+msgstr "Customer"
+
+#: templates/customers/list.html:3
+msgid "بحث بالاسم أو الهاتف أو رقم اللوحة"
+msgstr "Search by name, phone or plate number"
+
+#: templates/customers/list.html:6
+msgid "لا يوجد عملاء."
+msgstr "No customers."
+
+#: templates/customers/passport.html:1
+msgid "جواز سيارة"
+msgstr "Car passport"
+
+#: templates/customers/passport.html:2
+msgid "جواز السيارة الرقمي"
+msgstr "Digital car passport"
+
+#: templates/customers/passport.html:8
+msgid "من 100"
+msgstr "out of 100"
+
+#: templates/customers/passport.html:9
+msgid "صحة السيارة:"
+msgstr "Car health:"
+
+#: templates/customers/passport.html:10
+msgid "لا توجد ملاحظات، استمر على الصيانة الدورية."
+msgstr "No notes, keep up with periodic service."
+
+#: templates/customers/passport.html:11
+msgid "الصيانة القادمة"
+msgstr "Next service"
+
+#: templates/customers/passport.html:11
+msgid "أو عند"
+msgstr "or at"
+
+#: templates/customers/passport.html:11 templates/customers/passport.html:12
+#: templates/workorders/detail.html:63 templates/workorders/quick.html:31
+msgid "كم"
+msgstr "km"
+
+#: templates/customers/passport.html:12
+msgid "سجل الصيانة"
+msgstr "Service history"
+
+#: templates/customers/passport.html:14
+msgid "لا يوجد سجل بعد."
+msgstr "No history yet."
+
+#: templates/customers/passport.html:15
+msgid "احجز موعداً"
+msgstr "Book an appointment"
+
+#: templates/customers/passport.html:16
+msgid "وصل طلبك، سنتواصل معك لتأكيد الموعد."
+msgstr "Request received, we will contact you to confirm the appointment."
+
+#: templates/customers/passport.html:18
+msgid "ملاحظة (اختياري)"
+msgstr "Note (optional)"
+
+#: templates/customers/passport.html:18
+msgid "مثال: تغيير زيت وفحص فرامل"
+msgstr "Example: oil change and brake check"
+
+#: templates/customers/passport.html:18
+msgid "إرسال الطلب"
+msgstr "Send request"
+
+#: templates/customers/passport.html:19
+msgid "أو تواصل مباشرة:"
+msgstr "Or contact us directly:"
+
+#: templates/customers/reminders.html:2
+msgid "تذكيرات الصيانة الدورية"
+msgstr "Periodic service reminders"
+
+#: templates/customers/reminders.html:2
+msgid "سيارات يحين موعد صيانتها خلال 30 يوماً — تُحسب تلقائياً عند التسليم"
+msgstr ""
+"Cars due for service within 30 days, calculated automatically at delivery"
+
+#: templates/customers/reminders.html:3
+msgid "الموعد"
+msgstr "Date"
+
+#: templates/customers/reminders.html:3
+msgid "العداد المتوقع"
+msgstr "Expected odometer"
+
+#: templates/customers/reminders.html:5
+msgid "متأخرة"
+msgstr "Overdue"
+
+#: templates/customers/reminders.html:6
+msgid "تذكير واتساب"
+msgstr "WhatsApp reminder"
+
+#: templates/customers/reminders.html:7
+msgid "لا توجد سيارات تستحق الصيانة قريباً."
+msgstr "No cars are due for service soon."
+
+#: templates/customers/sticker.html:2
+msgid "ملصق جواز السيارة"
+msgstr "Car passport sticker"
+
+#: templates/customers/sticker.html:2
+msgid "اطبعه والصقه على الزجاج الأمامي — العميل يمسحه ليرى سجله ويحجز"
+msgstr ""
+"Print it and stick it on the windshield. The customer scans it to see the "
+"history and book"
+
+#: templates/customers/sticker.html:7
+msgid "امسح لمتابعة صيانة سيارتك"
+msgstr "Scan to follow your car service"
+
+#: templates/customers/sticker.html:7
+msgid "وللحجز بدون اتصال"
+msgstr "and to book without calling"
+
+#: templates/dashboard.html:4
+msgid "أهلاً"
+msgstr "Welcome"
+
+#: templates/dashboard.html:5
+msgid "سيارتان"
+msgstr "cars"
+
+#: templates/dashboard.html:5
+msgid "سيارات"
+msgstr "cars"
+
+#: templates/dashboard.html:5
+msgid "داخل الورشة الآن"
+msgstr "in the workshop now"
+
+#: templates/dashboard.html:5
+msgid "، و"
+msgstr ", and"
+
+#: templates/dashboard.html:5
+msgid "الورشة فاضية الآن، جاهزين لاستقبال أول سيارة."
+msgstr "The workshop is empty right now, ready for the first car."
+
+#: templates/dashboard.html:16
+msgid "المحصّل اليوم"
+msgstr "Collected today"
+
+#: templates/dashboard.html:21
+msgid "قطع منخفضة بالمخزن"
+msgstr "Low-stock parts"
+
+#: templates/dashboard.html:22
+msgid "صيانة مستحقة"
+msgstr "Service due"
+
+#: templates/dashboard.html:23
+msgid "طلبات حجز جديدة"
+msgstr "New booking requests"
+
+#: templates/dashboard.html:29
+msgid "حالة السيارات"
+msgstr "Car status"
+
+#: templates/dashboard.html:29
+msgid "عرض الكل"
+msgstr "View all"
+
+#: templates/dashboard.html:33
+msgid "داخل الورشة"
+msgstr "In the workshop"
+
+#: templates/dashboard.html:38
+msgid "التحصيل"
+msgstr "Collections"
+
+#: templates/dashboard.html:38
+msgid "آخر ٧ أيام"
+msgstr "Last 7 days"
+
+#: templates/dashboard.html:38
+msgid "٪ عن الأسبوع الماضي"
+msgstr "% vs last week"
+
+#: templates/dashboard.html:47
+msgid "أرضية الورشة الحية"
+msgstr "Live workshop floor"
+
+#: templates/dashboard.html:47
+msgid "من"
+msgstr "of"
+
+#: templates/dashboard.html:47
+msgid "منصات مشغولة"
+msgstr "bays occupied"
+
+#: templates/dashboard.html:47
+msgid "فتح اللوحة"
+msgstr "Open board"
+
+#: templates/dashboard.html:47
+msgid "لم تُضف منصات بعد"
+msgstr "No bays added yet"
+
+#: templates/dashboard.html:51
+msgid "متاح"
+msgstr "Free"
+
+#: templates/dashboard.html:55
+msgid "جهّز أرضية ورشتك"
+msgstr "Set up your workshop floor"
+
+#: templates/dashboard.html:55
+msgid ""
+"أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد الوقت."
+msgstr ""
+"Add your bays (lifts) from the workshop floor, and follow every car in its "
+"place with a timer."
+
+#: templates/dashboard.html:55
+msgid "إضافة منصات"
+msgstr "Add bays"
+
+#: templates/dashboard.html:57
+msgid "مسار السيارات"
+msgstr "Car pipeline"
+
+#: templates/dashboard.html:57
+msgid "أحدث ٦ في كل مرحلة"
+msgstr "Latest 6 per stage"
+
+#: templates/dashboard.html:61
+msgid "لا توجد سيارات"
+msgstr "No cars"
+
+#: templates/django/forms/widgets/_dropzone.html:4
+msgid "استبدل الملف: اختر أو اسحب هنا"
+msgstr "Replace the file: choose or drop here"
+
+#: templates/django/forms/widgets/_dropzone.html:4
+msgid "اختر ملفاً أو اسحبه هنا"
+msgstr "Choose a file or drop it here"
+
+#: templates/django/forms/widgets/_dropzone.html:5
+msgid "صورة PNG أو JPG، حتى 5 ميجابايت"
+msgstr "PNG or JPG image, up to 5 MB"
+
+#: templates/django/forms/widgets/_dropzone.html:5
+msgid "حتى 5 ميجابايت"
+msgstr "Up to 5 MB"
+
+#: templates/django/forms/widgets/_dropzone.html:7
+msgid "استعراض"
+msgstr "Browse"
+
+#: templates/django/forms/widgets/clearable_file_input.html:4
+msgid "الملف الحالي"
+msgstr "Current file"
+
+#: templates/django/forms/widgets/clearable_file_input.html:5
+msgid "إزالة"
+msgstr "Remove"
+
+#: templates/form.html:3 templates/platform/plate_form.html:6
+#: templates/platform/workshop.html:9 templates/workorders/bays.html:11
+msgid "حفظ"
+msgstr "Save"
+
+#: templates/inventory/list.html:2 templates/workorders/detail.html:27
+msgid "قطعة"
+msgstr "Part"
+
+#: templates/inventory/list.html:3
+msgid "بحث بالاسم أو الكود"
+msgstr "Search by name or code"
+
+#: templates/inventory/list.html:3
+msgid "المنخفض فقط"
+msgstr "Low only"
+
+#: templates/inventory/list.html:4
+msgid "القطعة"
+msgstr "Part"
+
+#: templates/inventory/list.html:4
+msgid "الشراء"
+msgstr "Buy"
+
+#: templates/inventory/list.html:4
+msgid "البيع"
+msgstr "Sell"
+
+#: templates/inventory/list.html:4
+msgid "استلام / تعديل"
+msgstr "Receive / adjust"
+
+#: templates/inventory/list.html:6
+msgid "منخفض"
+msgstr "Low"
+
+#: templates/inventory/list.html:7
+msgid "أو -1"
+msgstr "or -1"
+
+#: templates/inventory/list.html:7
+msgid "تطبيق"
+msgstr "Apply"
+
+#: templates/inventory/list.html:8 templates/platform/plates.html:7
+msgid "تعديل"
+msgstr "Edit"
+
+#: templates/inventory/list.html:9
+msgid "لا توجد قطع."
+msgstr "No parts."
+
+#: templates/login.html:1
+msgid "دخول — بنان أوتو"
+msgstr "Sign in — Banan Auto"
+
+#: templates/login.html:2
+msgid "أهلاً بعودتك"
+msgstr "Welcome back"
+
+#: templates/login.html:2
+msgid "سجّل الدخول لمتابعة ورشتك."
+msgstr "Sign in to follow your workshop."
+
+#: templates/login.html:6
+msgid "دخول"
+msgstr "Sign in"
+
+#: templates/login.html:7
+msgid "ورشة جديدة؟"
+msgstr "New workshop?"
+
+#: templates/login.html:7
+msgid "سجّل ورشتك مجاناً"
+msgstr "Register your workshop for free"
+
+#: templates/login.html:7
+msgid "١٤ يوماً تجربة"
+msgstr "14-day trial"
+
+#: templates/platform/home.html:1 templates/platform/home.html:2
+msgid "لوحة المنصة"
+msgstr "Platform dashboard"
+
+#: templates/platform/home.html:2
+msgid "كل الورش المشتركة في بنان أوتو"
+msgstr "All workshops subscribed to Banan Auto"
+
+#: templates/platform/home.html:4
+msgid "ورش مسجلة"
+msgstr "registered workshops"
+
+#: templates/platform/home.html:4
+msgid "نشطة)"
+msgstr "active)"
+
+#: templates/platform/home.html:5
+msgid "تنتهي اشتراكاتها خلال 7 أيام"
+msgstr "subscriptions ending within 7 days"
+
+#: templates/platform/home.html:6
+msgid "أوامر شغل هذا الشهر"
+msgstr "work orders this month"
+
+#: templates/platform/home.html:7
+msgid "استخدامات الذكاء الاصطناعي"
+msgstr "AI uses"
+
+#: templates/platform/home.html:8
+msgid "الورشة"
+msgstr "Workshop"
+
+#: templates/platform/home.html:8
+msgid "المالك"
+msgstr "Owner"
+
+#: templates/platform/home.html:8 templates/settings.html:9
+msgid "الاشتراك"
+msgstr "Subscription"
+
+#: templates/platform/home.html:8 templates/platform/workshop.html:4
+msgid "مستخدمون"
+msgstr "Users"
+
+#: templates/platform/home.html:8
+msgid "أوامر (الشهر)"
+msgstr "Orders (month)"
+
+#: templates/platform/home.html:8
+msgid "الذكاء الاصطناعي"
+msgstr "AI"
+
+#: templates/platform/home.html:9
+msgid "منذ"
+msgstr "since"
+
+#: templates/platform/home.html:11
+msgid "منتهي"
+msgstr "Expired"
+
+#: templates/platform/home.html:13 templates/platform/workshop.html:2
+msgid "موقوفة"
+msgstr "Suspended"
+
+#: templates/platform/home.html:14
+msgid "تمديد 30 يوماً"
+msgstr "Extend 30 days"
+
+#: templates/platform/home.html:14
+msgid "يوم"
+msgstr "days"
+
+#: templates/platform/home.html:15 templates/platform/plates.html:8
+#: templates/team/list.html:5
+msgid "تفعيل"
+msgstr "Activate"
+
+#: templates/platform/home.html:16
+msgid "لا توجد ورش بعد."
+msgstr "No workshops yet."
+
+#: templates/platform/plate_form.html:1 templates/platform/plate_form.html:2
+msgid "شكل لوحة جديد"
+msgstr "New plate style"
+
+#: templates/platform/plate_form.html:2
+msgid "تعديل:"
+msgstr "Edit:"
+
+#: templates/platform/plate_form.html:2
+msgid "غيّر الألوان والنصوص وسترى المعاينة تتحدث مباشرة"
+msgstr "Change colors and texts and watch the preview update live"
+
+#: templates/platform/plate_form.html:2
+msgid "كل الأشكال"
+msgstr "All styles"
+
+#: templates/platform/plate_form.html:4
+msgid "التفاصيل"
+msgstr "Details"
+
+#: templates/platform/plate_form.html:7
+msgid "معاينة"
+msgstr "Preview"
+
+#: templates/platform/plate_form.html:8
+msgid "تم التحقق من الشكل» علامة داخلية تعني أنك طابقته مع لوحة حقيقية."
+msgstr ""
+"Shape verified is an internal flag meaning you matched it to a real plate."
+
+#: templates/platform/plates.html:2
+msgid "تتحكم هنا بشكل كل نوع لوحة. أي تعديل يظهر فوراً في كل الورش"
+msgstr ""
+"Control the look of every plate type here. Any change shows instantly in all "
+"workshops"
+
+#: templates/platform/plates.html:2
+msgid "شكل جديد"
+msgstr "New style"
+
+#: templates/platform/plates.html:4
+msgid "مؤكد من صور حقيقية"
+msgstr "Confirmed from real photos"
+
+#: templates/platform/plates.html:4
+msgid "لم يُتحقق من شكله"
+msgstr "Shape not verified"
+
+#: templates/platform/plates.html:8
+msgid "تعطيل"
+msgstr "Disable"
+
+#: templates/platform/plates.html:9
+msgid "معطّل: لا يظهر للورش عند اختيار نوع اللوحة."
+msgstr "Disabled: not offered to workshops when choosing the plate type."
+
+#: templates/platform/workshop.html:2
+msgid "مسجلة منذ"
+msgstr "Registered since"
+
+#: templates/platform/workshop.html:2
+msgid "كل الورش"
+msgstr "All workshops"
+
+#: templates/platform/workshop.html:4
+msgid "أوامر شغل"
+msgstr "work orders"
+
+#: templates/platform/workshop.html:5
+msgid "ذكاء اصطناعي"
+msgstr "AI"
+
+#: templates/platform/workshop.html:6
+msgid "المستخدمون"
+msgstr "Users"
+
+#: templates/platform/workshop.html:6 templates/team/list.html:4
+msgid "نشط"
+msgstr "Active"
+
+#: templates/platform/workshop.html:6 templates/team/list.html:4
+msgid "موقوف"
+msgstr "Suspended"
+
+#: templates/platform/workshop.html:7
+msgid "الاشتراك والحدود"
+msgstr "Subscription and limits"
+
+#: templates/register.html:1
+msgid "تسجيل ورشة — بنان أوتو"
+msgstr "Register a workshop — Banan Auto"
+
+#: templates/register.html:2
+msgid "ابدأ مع ورشتك"
+msgstr "Start with your workshop"
+
+#: templates/register.html:2
+msgid "دقيقة واحدة وتبدأ باستقبال السيارات، بلا بطاقة دفع."
+msgstr "One minute and you start receiving cars, no payment card needed."
+
+#: templates/register.html:4
+msgid "إنشاء الحساب"
+msgstr "Create account"
+
+#: templates/register.html:5
+msgid "لديك حساب؟"
+msgstr "Have an account?"
+
+#: templates/reports/overview.html:2
+msgid "عرض"
+msgstr "View"
+
+#: templates/reports/overview.html:4
+msgid "إجمالي الفواتير"
+msgstr "Total invoiced"
+
+#: templates/reports/overview.html:5
+msgid "تكلفة القطع"
+msgstr "Parts cost"
+
+#: templates/reports/overview.html:6 templates/reports/overview.html:9
+#: templates/reports/overview.html:12
+msgid "الربح"
+msgstr "Profit"
+
+#: templates/reports/overview.html:7
+msgid "المحصّل فعلياً"
+msgstr "Actually collected"
+
+#: templates/reports/overview.html:8
+msgid "استخدام الذكاء الاصطناعي"
+msgstr "AI usage"
+
+#: templates/reports/overview.html:9
+msgid "حسب الفني"
+msgstr "By technician"
+
+#: templates/reports/overview.html:9
+msgid "الأوامر"
+msgstr "Orders"
+
+#: templates/reports/overview.html:9
+msgid "الإيراد"
+msgstr "Revenue"
+
+#: templates/reports/overview.html:10 templates/reports/overview.html:11
+msgid "لا بيانات."
+msgstr "No data."
+
+#: templates/reports/overview.html:11
+msgid "أكثر القطع استهلاكاً"
+msgstr "Most used parts"
+
+#: templates/reports/overview.html:12
+msgid "ربح كل أمر"
+msgstr "Profit per order"
+
+#: templates/reports/overview.html:12
+msgid "التكلفة"
+msgstr "Cost"
+
+#: templates/reports/overview.html:13
+msgid "لا فواتير."
+msgstr "No invoices."
+
+#: templates/settings.html:2
+msgid "هوية الورشة وإعداداتها"
+msgstr "Workshop identity and settings"
+
+#: templates/settings.html:2
+msgid "تظهر على الفواتير وصفحة العميل وجواز السيارة"
+msgstr "Shown on invoices, the customer page and the car passport"
+
+#: templates/settings.html:4
+msgid "بيانات الورشة"
+msgstr "Workshop details"
+
+#: templates/settings.html:6
+msgid "الشعار الحالي:"
+msgstr "Current logo:"
+
+#: templates/settings.html:7
+msgid "الإقليم والتشغيل"
+msgstr "Region and operation"
+
+#: templates/settings.html:10
+msgid "ينتهي في"
+msgstr "Ends on"
+
+#: templates/settings.html:10
+msgid "حد الذكاء الاصطناعي"
+msgstr "AI limit"
+
+#: templates/settings.html:10
+msgid "شهر"
+msgstr "month"
+
+#: templates/settings.html:11
+msgid "للتجديد أو الترقية تواصل مع بنان."
+msgstr "To renew or upgrade, contact Banan."
+
+#: templates/settings.html:12
+msgid "حفظ الإعدادات"
+msgstr "Save settings"
+
+#: templates/suspended.html:1
+msgid "الحساب موقوف"
+msgstr "Account suspended"
+
+#: templates/suspended.html:4
+msgid "تم إيقاف حساب الورشة"
+msgstr "The workshop account has been suspended"
+
+#: templates/suspended.html:4
+msgid "تواصل مع بنان لتفعيل الحساب. بياناتك محفوظة ولم يُحذف منها شيء."
+msgstr ""
+"Contact Banan to reactivate the account. Your data is safe and nothing was "
+"deleted."
+
+#: templates/team/list.html:6
+msgid ""
+"المالك: كل الصلاحيات. المستقبِل: العملاء والفواتير والمخزن. الفني: أوامر "
+"الشغل والتشخيص وOBD فقط."
+msgstr ""
+"Owner: all permissions. Advisor: customers, invoices and inventory. "
+"Technician: work orders, diagnosis and OBD only."
+
+#: templates/workorders/bays.html:2 templates/workorders/bays.html:13
+msgid "فارغة"
+msgstr "Free"
+
+#: templates/workorders/bays.html:2
+msgid "اسحب السيارة إلى المنصة لتبدأ العدّاد"
+msgstr "Drag a car onto a bay to start the timer"
+
+#: templates/workorders/bays.html:3
+msgid "اسم منصة جديدة (مثال: منصة 4)"
+msgstr "New bay name (example: Bay 4)"
+
+#: templates/workorders/bays.html:3 templates/workorders/detail.html:43
+msgid "إضافة"
+msgstr "Add"
+
+#: templates/workorders/bays.html:6
+msgid "حذف المنصة"
+msgstr "Delete bay"
+
+#: templates/workorders/bays.html:9
+msgid "لم يبدأ العمل"
+msgstr "Work not started"
+
+#: templates/workorders/bays.html:11
+msgid "الوقت المقدّر (د)"
+msgstr "Estimated time (min)"
+
+#: templates/workorders/bays.html:12
+msgid "إخلاء المنصة"
+msgstr "Clear bay"
+
+#: templates/workorders/bays.html:14
+msgid "أضف منصات الورشة من الأعلى."
+msgstr "Add the workshop bays from above."
+
+#: templates/workorders/bays.html:16
+msgid "بالانتظار"
+msgstr "Waiting"
+
+#: templates/workorders/bays.html:20
+msgid "نقل"
+msgstr "Move"
+
+#: templates/workorders/bays.html:21
+msgid "لا سيارات بالانتظار."
+msgstr "No cars waiting."
+
+#: templates/workorders/bays.html:22
+msgid "جاهزة"
+msgstr "Ready"
+
+#: templates/workorders/create.html:1 templates/workorders/create.html:2
+msgid "أمر شغل جديد"
+msgstr "New work order"
+
+#: templates/workorders/create.html:2
+msgid "حدّد مكان العطل على الخريطة ليدخل في التشخيص"
+msgstr "Mark the fault location on the map so it is included in the diagnosis"
+
+#: templates/workorders/create.html:6
+msgid "حفظ وفتح الأمر"
+msgstr "Save and open order"
+
+#: templates/workorders/create.html:7 templates/workorders/quick.html:17
+msgid "أين العطل؟"
+msgstr "Where is the fault?"
+
+#: templates/workorders/create.html:8
+msgid "اضغط على الأجزاء المتأثرة (يمكنك اختيار أكثر من جزء)"
+msgstr "Tap the affected parts (you can pick more than one)"
+
+#: templates/workorders/detail.html:1 templates/workorders/list.html:2
+#: templates/workorders/track.html:5
+msgid "أمر"
+msgstr "Order"
+
+#: templates/workorders/detail.html:4
+msgid "الفاتورة"
+msgstr "Invoice"
+
+#: templates/workorders/detail.html:5
+msgid "إصدار فاتورة"
+msgstr "Issue invoice"
+
+#: templates/workorders/detail.html:8
+msgid "تحويل الحالة إلى:"
+msgstr "Change status to:"
+
+#: templates/workorders/detail.html:9
+msgid "اضغط على أي مرحلة لتحويل الحالة."
+msgstr "Tap any stage to change the status."
+
+#: templates/workorders/detail.html:9
+msgid "إلغاء الأمر"
+msgstr "Cancel order"
+
+#: templates/workorders/detail.html:13
+msgid "التشخيص الذكي المبدئي"
+msgstr "AI pre-diagnosis"
+
+#: templates/workorders/detail.html:14
+msgid "إعادة التشخيص"
+msgstr "Diagnose again"
+
+#: templates/workorders/detail.html:14
+msgid "شخّص العطل"
+msgstr "Diagnose fault"
+
+#: templates/workorders/detail.html:15
+msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)."
+msgstr "Feature disabled (Claude key not set)."
+
+#: templates/workorders/detail.html:16
+msgid ""
+"اضغط «شخّص العطل» ليحلل Claude الشكوى وبيانات السيارة وتاريخها ويقترح الأسباب "
+"والفحوصات."
+msgstr ""
+"Press Diagnose fault and Claude will analyse the complaint, the car data and "
+"its history, then suggest causes and checks."
+
+#: templates/workorders/detail.html:19
+msgid "لا تقد السيارة"
+msgstr "Do not drive the car"
+
+#: templates/workorders/detail.html:19
+msgid "يُصلح قريباً"
+msgstr "Repair soon"
+
+#: templates/workorders/detail.html:19
+msgid "آمن للقيادة"
+msgstr "Safe to drive"
+
+#: templates/workorders/detail.html:21
+msgid "اسأل العميل"
+msgstr "Ask the customer"
+
+#: templates/workorders/detail.html:22 templates/workorders/obd.html:9
+msgid "الأسباب المحتملة"
+msgstr "Possible causes"
+
+#: templates/workorders/detail.html:23
+msgid "احتمال مرتفع"
+msgstr "High likelihood"
+
+#: templates/workorders/detail.html:23
+msgid "احتمال متوسط"
+msgstr "Medium likelihood"
+
+#: templates/workorders/detail.html:23
+msgid "احتمال ضعيف"
+msgstr "Low likelihood"
+
+#: templates/workorders/detail.html:25
+msgid "بنود مقترحة للعرض"
+msgstr "Suggested quote items"
+
+#: templates/workorders/detail.html:29
+msgid "أضف المحدد للعرض"
+msgstr "Add selected to quote"
+
+#: templates/workorders/detail.html:30
+msgid "اكتب شرحاً للعميل"
+msgstr "Write an explanation for the customer"
+
+#: templates/workorders/detail.html:31
+msgid "إرسال للعميل على واتساب"
+msgstr "Send to customer on WhatsApp"
+
+#: templates/workorders/detail.html:32
+msgid "تشخيص مبدئي بالذكاء الاصطناعي — يتطلب فحص الفني قبل الاعتماد."
+msgstr "AI pre-diagnosis, requires a technician check before relying on it."
+
+#: templates/workorders/detail.html:36
+msgid "بنود العرض / الأعمال"
+msgstr "Quote items / work"
+
+#: templates/workorders/detail.html:37
+msgid "مخزن)"
+msgstr "stock)"
+
+#: templates/workorders/detail.html:39
+msgid "حذف"
+msgstr "Delete"
+
+#: templates/workorders/detail.html:40
+msgid "لا توجد بنود بعد."
+msgstr "No items yet."
+
+#: templates/workorders/detail.html:44
+msgid ""
+"اختر قطعة من المخزن ليتعبأ سعرها وتتخصم عند التسليم، أو اكتب البند يدوياً. "
+"بعد إضافة البنود حوّل الحالة إلى «بانتظار موافقة العميل» وأرسل له رابط "
+"المتابعة."
+msgstr ""
+"Pick a part from stock to fill its price and deduct it at delivery, or type "
+"the item manually. After adding items, move the status to Awaiting customer "
+"approval and send the customer the tracking link."
+
+#: templates/workorders/detail.html:47
+msgid "صور العطل"
+msgstr "Fault photos"
+
+#: templates/workorders/detail.html:48
+msgid "رفع"
+msgstr "Upload"
+
+#: templates/workorders/detail.html:50
+msgid "حلّل الصورة"
+msgstr "Analyse photo"
+
+#: templates/workorders/detail.html:52
+msgid "الخطوات التالية"
+msgstr "Next steps"
+
+#: templates/workorders/detail.html:53
+msgid "لا توجد صور."
+msgstr "No photos."
+
+#: templates/workorders/detail.html:58
+msgid "خريطة العطل"
+msgstr "Fault map"
+
+#: templates/workorders/detail.html:60
+msgid "الذهبي: نتيجة التشخيص الذكي (الأغمق"
+msgstr "Gold: AI diagnosis result (darker"
+
+#: templates/workorders/detail.html:60
+msgid "الأرجح)"
+msgstr "more likely)"
+
+#: templates/workorders/detail.html:60
+msgid "الإطار الكحلي: ما حدده المستقبِل"
+msgstr "Navy outline: marked by the advisor"
+
+#: templates/workorders/detail.html:61
+msgid "حفظ المناطق"
+msgstr "Save areas"
+
+#: templates/workorders/detail.html:63 templates/workorders/quick.html:31
+msgid "العداد"
+msgstr "Odometer"
+
+#: templates/workorders/detail.html:64 templates/workorders/quick.html:15
+msgid "الشكوى"
+msgstr "Complaint"
+
+#: templates/workorders/detail.html:65
+msgid "التواصل مع العميل"
+msgstr "Customer contact"
+
+#: templates/workorders/detail.html:66
+msgid "إرسال الحالة على واتساب"
+msgstr "Send status on WhatsApp"
+
+#: templates/workorders/detail.html:67
+msgid "رابط متابعة العميل:"
+msgstr "Customer tracking link:"
+
+#: templates/workorders/list.html:3
+msgid "الكل"
+msgstr "All"
+
+#: templates/workorders/obd.html:2
+msgid "أكواد أعطال OBD"
+msgstr "OBD fault codes"
+
+#: templates/workorders/obd.html:2
+msgid "اكتب الكود من جهاز الفحص ويشرحه لك Claude"
+msgstr "Type the code from the scan tool and Claude explains it"
+
+#: templates/workorders/obd.html:4
+msgid "مثال: P0301"
+msgstr "Example: P0301"
+
+#: templates/workorders/obd.html:5
+msgid "السيارة (اختياري)"
+msgstr "Vehicle (optional)"
+
+#: templates/workorders/obd.html:6
+msgid "اشرح الكود"
+msgstr "Explain code"
+
+#: templates/workorders/obd.html:6
+msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)"
+msgstr "Feature disabled (Claude key not set)"
+
+#: templates/workorders/obd.html:9
+msgid "فحوصات مقترحة"
+msgstr "Suggested checks"
+
+#: templates/workorders/quick.html:1
+msgid "استقبال سريع"
+msgstr "Quick intake"
+
+#: templates/workorders/quick.html:2
+msgid "استقبال في 30 ثانية"
+msgstr "Intake in 30 seconds"
+
+#: templates/workorders/quick.html:2
+msgid "صوّر اللوحة، قل الشكوى، حدّد مكان العطل — والباقي علينا"
+msgstr ""
+"Snap the plate, say the complaint, mark the fault area, and we handle the "
+"rest"
+
+#: templates/workorders/quick.html:5
+msgid "اللوحة"
+msgstr "Plate"
+
+#: templates/workorders/quick.html:6
+msgid "صوّر اللوحة"
+msgstr "Snap the plate"
+
+#: templates/workorders/quick.html:9
+msgid "أو اكتب الرقم"
+msgstr "or type the number"
+
+#: templates/workorders/quick.html:11
+msgid "السنة"
+msgstr "Year"
+
+#: templates/workorders/quick.html:12
+msgid "عميل مسجّل"
+msgstr "Registered customer"
+
+#: templates/workorders/quick.html:13
+msgid "العداد (كم)"
+msgstr "Odometer (km)"
+
+#: templates/workorders/quick.html:15
+msgid "تكلم أو اكتب: وش المشكلة؟"
+msgstr "Speak or type: what is the problem?"
+
+#: templates/workorders/quick.html:18
+msgid "شخّص العطل بالذكاء الاصطناعي فوراً"
+msgstr "Diagnose the fault with AI right away"
+
+#: templates/workorders/quick.html:19
+msgid "افتح أمر الشغل"
+msgstr "Open the work order"
+
+#: templates/workorders/quick.html:31
+msgid "آخر زيارة:"
+msgstr "Last visit:"
+
+#: templates/workorders/quick.html:31
+msgid "سيارة مسجّلة بدون زيارات سابقة"
+msgstr "Registered vehicle with no previous visits"
+
+#: templates/workorders/quick.html:36
+msgid "جارٍ قراءة اللوحة"
+msgstr "Reading the plate"
+
+#: templates/workorders/quick.html:39
+msgid "تعذرت القراءة"
+msgstr "Could not read"
+
+#: templates/workorders/quick.html:42
+msgid "تمت القراءة:"
+msgstr "Read:"
+
+#: templates/workorders/quick.html:42
+msgid "لم تُقرأ اللوحة، اكتبها يدوياً"
+msgstr "Plate not read, type it manually"
+
+#: templates/workorders/quick.html:42
+msgid "تأكد من الرقم"
+msgstr "Check the number"
+
+#: templates/workorders/quick.html:44
+msgid "تعذر الاتصال"
+msgstr "Connection failed"
+
+#: templates/workorders/track.html:1
+msgid "متابعة سيارتك"
+msgstr "Track your car"
+
+#: templates/workorders/track.html:2
+msgid "متابعة حالة السيارة"
+msgstr "Car status tracking"
+
+#: templates/workorders/track.html:6
+msgid "حالة سيارتك"
+msgstr "Your car status"
+
+#: templates/workorders/track.html:8
+msgid "تم إلغاء الأمر"
+msgstr "Order cancelled"
+
+#: templates/workorders/track.html:9
+msgid "عرض السعر"
+msgstr "Quote"
+
+#: templates/workorders/track.html:13
+msgid "أوافق على العرض"
+msgstr "I approve the quote"
+
+#: templates/workorders/track.html:13
+msgid "بالموافقة يُثبَّت السعر ولا يتغير."
+msgstr "Approving locks the price and it will not change."

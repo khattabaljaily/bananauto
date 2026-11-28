@@ -1,14 +1,14 @@
-{% extends "base_public.html" %}{% load static %}{% block title %}متابعة سيارتك — {{ order.workshop.name }}{% endblock %}
-{% block bar %}<div class="pubbar">{% if order.workshop.logo %}<img class="wlogo" src="{{ order.workshop.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ order.workshop.name }}</b><small>متابعة حالة السيارة</small></div></div>{% endblock %}
+{% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "متابعة سيارتك" %} — {{ order.workshop.name }}{% endblock %}
+{% block bar %}<div class="pubbar">{% if order.workshop.logo %}<img class="wlogo" src="{{ order.workshop.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ order.workshop.name }}</b><small>{% translate "متابعة حالة السيارة" %}</small></div></div>{% endblock %}
 {% block content %}<div class="track">
 <div class="trackhead">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
-<p class="muted" style="margin:8px 0 0">{{ order.vehicle.make }} {{ order.vehicle.model }} · أمر #{{ order.number }}</p></div>
-<div class="card" style="margin-top:18px"><h2>حالة سيارتك</h2>
+<p class="muted" style="margin:8px 0 0">{{ order.vehicle.make }} {{ order.vehicle.model }} · {% translate "أمر" %} #{{ order.number }}</p></div>
+<div class="card" style="margin-top:18px"><h2>{% translate "حالة سيارتك" %}</h2>
 <ol class="tl">{% for s in steps %}<li class="{{ s.state }}"><span class="d">{% if s.state == 'done' %}✓{% else %}{{ s.n }}{% endif %}</span><span class="t">{{ s.label }}</span></li>{% endfor %}</ol>
-{% if order.status == 'cancelled' %}<span class="badge cancelled">تم إلغاء الأمر</span>{% endif %}</div>
-{% if items %}<div class="card"><h2>عرض السعر</h2><table><tr><th>البند</th><th>الكمية</th><th>الإجمالي</th></tr>
+{% if order.status == 'cancelled' %}<span class="badge cancelled">{% translate "تم إلغاء الأمر" %}</span>{% endif %}</div>
+{% if items %}<div class="card"><h2>{% translate "عرض السعر" %}</h2><table><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "الإجمالي" %}</th></tr>
 {% for i in items %}<tr><td>{{ i.description }}</td><td>{{ i.quantity|floatformat:"-2" }}</td><td>{{ i.total|money }}</td></tr>{% endfor %}
-<tr><td colspan="2"><b>الإجمالي</b></td><td class="total">{{ order.total|money }} {{ order.workshop.currency }}</td></tr></table>
+<tr><td colspan="2"><b>{% translate "الإجمالي" %}</b></td><td class="total">{{ order.total|money }} {{ order.workshop.currency }}</td></tr></table>
 {% if order.status == 'quoted' %}<form method="post" style="margin-top:16px">{% csrf_token %}<input type="hidden" name="action" value="approve">
-<button class="btn approve"><svg class="ico"><use href="#i-check"/></svg>أوافق على العرض</button><p class="muted" style="text-align:center;margin:8px 0 0">بالموافقة يُثبَّت السعر ولا يتغير.</p></form>{% endif %}</div>{% endif %}
+<button class="btn approve"><svg class="ico"><use href="#i-check"/></svg>{% translate "أوافق على العرض" %}</button><p class="muted" style="text-align:center;margin:8px 0 0">{% translate "بالموافقة يُثبَّت السعر ولا يتغير." %}</p></form>{% endif %}</div>{% endif %}
 </div>{% endblock %}

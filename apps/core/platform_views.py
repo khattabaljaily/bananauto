@@ -14,6 +14,7 @@ from apps.workorders import ai
 from apps.workorders.models import AiRequest, Diagnosis, WorkOrder
 from .decorators import platform_required
 from .models import Workshop
+from django.utils.translation import gettext as _
 
 
 def _month_start():
@@ -71,7 +72,7 @@ def workshop_detail(request, pk):
     form = PlatformWorkshopForm(request.POST or None, instance=w)
     if request.method == 'POST' and form.is_valid():
         form.save()
-        messages.success(request, 'تم حفظ بيانات الورشة.')
+        messages.success(request, _('تم حفظ بيانات الورشة.'))
         return redirect('platform:workshop', pk=w.pk)
     calls, cost = _ai_cost(w)
     return render(request, 'platform/workshop.html', {
@@ -96,7 +97,7 @@ def workshop_extend(request, pk):
     base = max(w.subscription_ends or timezone.localdate(), timezone.localdate())
     w.subscription_ends = base + timedelta(days=30)
     w.save(update_fields=['subscription_ends'])
-    messages.success(request, f'تم التمديد حتى {w.subscription_ends}.')
+    messages.success(request, _('تم التمديد حتى %(d)s.') % {'d': w.subscription_ends})
     return redirect(request.POST.get('next') or 'platform:home')
 
 
@@ -125,7 +126,7 @@ def plate_edit(request, pk=None):
         if not style:
             s.position = (PlateStyle.objects.aggregate(m=Sum('position'))['m'] or 0) + 1
         s.save()
-        messages.success(request, 'تم حفظ شكل اللوحة.')
+        messages.success(request, _('تم حفظ شكل اللوحة.'))
         return redirect('platform:plates')
     return render(request, 'platform/plate_form.html', {'form': form, 'style': form.instance, 'is_new': style is None})
 

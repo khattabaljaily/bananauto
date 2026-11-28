@@ -1,4 +1,4 @@
-from django.db import migrations
+from django.db import migrations, models
 
 
 def apply(apps, schema_editor):
@@ -14,4 +14,9 @@ def apply(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [('core', '0011_alter_platestyle_layout')]
-    operations = [migrations.RunPython(apply, migrations.RunPython.noop)]
+    operations = [
+        # The army label is 22 characters: widen the column first (SQLite never enforced the old 20, MySQL does).
+        migrations.AlterField('platestyle', 'label_ar', models.CharField(
+            'الكلمة العربية (قطر)', max_length=40, default='قطر', blank=True)),
+        migrations.RunPython(apply, migrations.RunPython.noop),
+    ]

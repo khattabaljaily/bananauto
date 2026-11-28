@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST
 from apps.core.decorators import OWNER, workshop_required
 from .forms import TeamMemberForm
 from .models import User
+from django.utils.translation import gettext as _
 
 
 @workshop_required(roles=OWNER)
@@ -34,7 +35,7 @@ def team_add(request):
         u.workshop = request.workshop
         u.save()
         return redirect('team')
-    return render(request, 'form.html', {'form': form, 'title': 'مستخدم جديد'})
+    return render(request, 'form.html', {'form': form, 'title': _('مستخدم جديد')})
 
 
 @workshop_required(roles=OWNER)

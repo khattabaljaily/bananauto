@@ -9,11 +9,16 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRETS_FILE = BASE_DIR / 'secrets.json'
 
-try:
-    with SECRETS_FILE.open(encoding='utf-8') as f:
-        creds = json.load(f)
-except FileNotFoundError as exc:
-    raise ImproperlyConfigured('Create secrets.json in project root (see secrets.example.json)') from exc
+
+def load_secrets():
+    try:
+        with SECRETS_FILE.open(encoding='utf-8') as f:
+            return json.load(f)
+    except FileNotFoundError as exc:
+        raise ImproperlyConfigured('Create secrets.json in project root (see secrets.example.json)') from exc
+
+
+creds = load_secrets()
 
 
 def get_secret(key, default=None):
@@ -26,7 +31,35 @@ def get_secret(key, default=None):
 
 SECRET_KEY = get_secret('SECRET_KEY')
 DEBUG = get_secret('DEBUG', False)
-ALLOWED_HOSTS = get_secret('ALLOWED_HOSTS', ['localhost', '127.0.0.1'])
+ALLOWED_HOSTS = get_secret('ALLOWED_HOSTS', [])
+
+
+def _build_default_csrf_trusted_origins(hosts):
+    trusted_origins = []
+    for host in hosts:
+        host = str(host).strip()
+        if not host or host == '*':
+            continue
+        if '://' in host:
+            trusted_origins.append(host)
+            continue
+        trusted_origins.append(f'https://{host}')
+        trusted_origins.append(f'http://{host}')
+    return list(dict.fromkeys(trusted_origins))
+
+
+CSRF_TRUSTED_ORIGINS = get_secret(
+    'CSRF_TRUSTED_ORIGINS',
+    _build_default_csrf_trusted_origins(ALLOWED_HOSTS),
+)
+
+if get_secret('USE_REVERSE_PROXY_SSL_HEADER', False):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Production is HTTPS-only, so never send the session or CSRF cookie over plain HTTP.
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     'whitenoise.runserver_nostatic',
@@ -37,6 +70,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
+    'django.forms',
     'apps.core',
     'apps.accounts',
     'apps.customers',
@@ -50,6 +84,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -67,6 +102,7 @@ TEMPLATES = [{
     'OPTIONS': {'builtins': ['apps.core.templatetags.money'], 'context_processors': [
         'django.template.context_processors.debug',
         'django.template.context_processors.request',
+        'django.template.context_processors.i18n',
         'django.contrib.auth.context_processors.auth',
         'django.contrib.messages.context_processors.messages',
         'apps.core.context.plates',
@@ -74,16 +110,27 @@ TEMPLATES = [{
     ]},
 }]
 
+# Widgets render through the project templates too (custom file drop zone).
+FORM_RENDERER = 'django.forms.renderers.TemplatesSetting'
+
 WSGI_APPLICATION = 'PROJECT.wsgi.application'
 
-_db = get_secret('DATABASE')
-if _db.get('ENGINE') == 'django.db.backends.sqlite3':
+DATABASE_CONFIG = get_secret('DATABASE')
+if DATABASE_CONFIG.get('ENGINE', 'django.db.backends.sqlite3') == 'django.db.backends.sqlite3':
     DATABASES = {'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / _db.get('NAME', 'db.sqlite3'),
+        'NAME': BASE_DIR / DATABASE_CONFIG.get('NAME', 'db.sqlite3'),
     }}
 else:
-    DATABASES = {'default': _db}
+    DATABASES = {'default': {
+        'ENGINE': DATABASE_CONFIG['ENGINE'],
+        'NAME': DATABASE_CONFIG.get('NAME', 'bananauto'),
+        'USER': DATABASE_CONFIG.get('USER', 'root'),
+        'PASSWORD': DATABASE_CONFIG.get('PASSWORD', ''),
+        'HOST': DATABASE_CONFIG.get('HOST', 'localhost'),
+        'PORT': DATABASE_CONFIG.get('PORT', '3306'),
+        'OPTIONS': {'charset': 'utf8mb4'} if 'mysql' in DATABASE_CONFIG['ENGINE'] else {},
+    }}
 
 AUTH_USER_MODEL = 'accounts.User'
 AUTH_PASSWORD_VALIDATORS = [
@@ -91,8 +138,12 @@ AUTH_PASSWORD_VALIDATORS = [
      'OPTIONS': {'min_length': 6}},
 ]
 
-LANGUAGE_CODE = 'ar'
-TIME_ZONE = 'Asia/Qatar'
+LANGUAGE_CODE = get_secret('LANGUAGE_CODE', 'ar')
+LANGUAGES = [('ar', 'العربية'), ('en', 'English')]
+LOCALE_PATHS = [BASE_DIR / 'locale']
+LANGUAGE_COOKIE_NAME = 'bananauto_lang'
+LANGUAGE_COOKIE_AGE = 86400 * 365
+TIME_ZONE = get_secret('TIME_ZONE', 'Asia/Qatar')
 USE_I18N = True
 USE_TZ = True
 
@@ -109,6 +160,23 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
 SESSION_COOKIE_NAME = 'bananauto_session'
 SESSION_COOKIE_AGE = 86400 * 30
+
+# ── Email (same layout as Banan Platform: one SMTP account per sender) ──
+_email_cfg = get_secret('EMAIL', {})
+_email_noreply = _email_cfg.get('NOREPLY', {})
+EMAIL_BACKEND = _email_cfg.get('EMAIL_BACKEND') or 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = _email_noreply.get('HOST', '')
+EMAIL_PORT = int(_email_noreply.get('PORT', 465))
+EMAIL_HOST_USER = _email_noreply.get('USER', '')
+EMAIL_HOST_PASSWORD = _email_noreply.get('PASSWORD', '')
+EMAIL_USE_SSL = str(_email_cfg.get('EMAIL_USE_SSL', 'True')).lower() == 'true'
+EMAIL_USE_TLS = False
+DEFAULT_FROM_EMAIL = f"{_email_cfg.get('FROM_NAME') or 'Banan Auto'} <{EMAIL_HOST_USER}>"
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Locally, without an SMTP password, print e-mails (e.g. password-reset links) to the server console.
+if DEBUG and not EMAIL_HOST_PASSWORD:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+EMAIL_ACCOUNTS = {k: _email_cfg[k] for k in ('INFO', 'NOREPLY', 'SUPPORT') if k in _email_cfg}
 
 # ── AI diagnosis (Claude) ────────────────────────────────────────
 # The key lives in secrets.json, never in this file. Without it the feature is disabled.

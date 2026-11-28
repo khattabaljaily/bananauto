@@ -1,0 +1,5 @@
+{% extends "auth/base.html" %}{% load i18n %}{% block title %}{% translate "تحقق من بريدك — بنان أوتو" %}{% endblock %}
+{% block icon %}<div class="auth-ic ok"><svg class="ico"><use href="#i-mail"/></svg></div>{% endblock %}
+{% block heading %}{% translate "تحقق من بريدك" %}{% endblock %}{% block sub %}{% translate "إذا كان الحساب موجوداً وله بريد مسجّل، فستصلك رسالة خلال دقائق فيها رابط تعيين كلمة المرور." %}{% endblock %}
+{% block body %}<div class="auth-note"><svg class="ico"><use href="#i-alert"/></svg><span>{% translate "لم تصلك الرسالة؟ راجع مجلد الرسائل غير المرغوبة. وإن لم يكن لحسابك بريد مسجّل، اطلب من مالك الورشة تعيين كلمة مرور جديدة لك من صفحة «الفريق»." %}</span></div>
+<a class="auth-go" href="{% url 'login' %}">{% translate "العودة لتسجيل الدخول" %}<svg class="ico"><use href="#i-arrow"/></svg></a>{% endblock %}

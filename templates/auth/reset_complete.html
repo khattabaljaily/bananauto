@@ -1,0 +1,4 @@
+{% extends "auth/base.html" %}{% load i18n %}{% block title %}{% translate "تم — بنان أوتو" %}{% endblock %}
+{% block icon %}<div class="auth-ic ok"><svg class="ico"><use href="#i-check"/></svg></div>{% endblock %}
+{% block heading %}{% translate "تم تغيير كلمة المرور" %}{% endblock %}{% block sub %}{% translate "تقدر الآن تسجّل الدخول بكلمة المرور الجديدة." %}{% endblock %}
+{% block body %}<a class="auth-go" href="{% url 'login' %}">{% translate "تسجيل الدخول" %}<svg class="ico"><use href="#i-arrow"/></svg></a>{% endblock %}

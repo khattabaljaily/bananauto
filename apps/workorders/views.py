@@ -18,6 +18,7 @@ from .models import AiRequest, Bay, Diagnosis, OrderPhoto, WorkOrder, WorkOrderI
 from .zones import ZONE_LABELS, clean_zones
 
 from .zones import ZONES as ZONES_LIST
+from django.utils.translation import gettext as _
 
 STATUS_MESSAGES = {
     'received': 'تم استلام سيارتك {plate} في {shop} وبدأنا بالفحص.',
@@ -102,7 +103,7 @@ def order_detail(request, pk):
 def item_add(request, pk):
     o = _order(request, pk)
     if o.is_locked:
-        messages.error(request, 'لا يمكن تعديل البنود بعد موافقة العميل.')
+        messages.error(request, _('لا يمكن تعديل البنود بعد موافقة العميل.'))
         return redirect('orders:detail', pk=o.pk)
     form = ItemForm(request.POST, workshop=request.workshop)
     if form.is_valid():
@@ -110,7 +111,7 @@ def item_add(request, pk):
         item.order = o
         item.save()
     else:
-        messages.error(request, 'بيانات البند غير صحيحة: ' + ' '.join(sum(form.errors.values(), [])))
+        messages.error(request, _('بيانات البند غير صحيحة: ') + ' '.join(sum(form.errors.values(), [])))
     return redirect('orders:detail', pk=o.pk)
 
 
@@ -203,7 +204,7 @@ def explain(request, pk):
     o = _order(request, pk)
     d = o.diagnoses.first()
     if not d:
-        messages.error(request, 'شخّص العطل أولاً ثم اطلب الشرح للعميل.')
+        messages.error(request, _('شخّص العطل أولاً ثم اطلب الشرح للعميل.'))
         return redirect('orders:detail', pk=o.pk)
     try:
         ai.check_quota(request.workshop)
@@ -221,7 +222,7 @@ def apply_suggestions(request, pk, diag_pk):
     """Add the ticked suggested lines to the quote, with prices the user typed."""
     o = _order(request, pk)
     if o.is_locked:
-        messages.error(request, 'لا يمكن تعديل البنود بعد موافقة العميل.')
+        messages.error(request, _('لا يمكن تعديل البنود بعد موافقة العميل.'))
         return redirect('orders:detail', pk=o.pk)
     d = get_object_or_404(Diagnosis, pk=diag_pk, order=o)
     suggested = d.result.get('suggested_items', [])
@@ -237,7 +238,7 @@ def apply_suggestions(request, pk, diag_pk):
         WorkOrderItem.objects.create(order=o, kind=s['kind'], description=s['description'][:300],
                                      quantity=Decimal(str(s['quantity'])), unit_price=price)
         added += 1
-    messages.success(request, f'تمت إضافة {added} بند للعرض.')
+    messages.success(request, _('تمت إضافة %(n)s بند للعرض.') % {'n': added})
     return redirect('orders:detail', pk=o.pk)
 
 
@@ -249,11 +250,11 @@ def photo_add(request, pk):
     if form.is_valid():
         f = form.cleaned_data['image']
         if f.size > ai.MAX_IMAGE_BYTES:
-            messages.error(request, 'الصورة كبيرة (الحد 5 ميجابايت).')
+            messages.error(request, _('الصورة كبيرة (الحد 5 ميجابايت).'))
         else:
             OrderPhoto.objects.create(order=o, image=f, note=form.cleaned_data['note'])
     else:
-        messages.error(request, 'ارفع صورة صحيحة.')
+        messages.error(request, _('ارفع صورة صحيحة.'))
     return redirect('orders:detail', pk=o.pk)
 
 
@@ -299,7 +300,7 @@ def save_zones(request, pk):
     o = _order(request, pk)
     o.zones = clean_zones(request.POST.get('zones', ''))
     o.save(update_fields=['zones', 'updated_at'])
-    messages.success(request, 'تم حفظ مناطق العطل.')
+    messages.success(request, _('تم حفظ مناطق العطل.'))
     return redirect('orders:detail', pk=o.pk)
 
 
@@ -332,7 +333,7 @@ def quick_plate(request):
     """Photo of the plate/car -> plate number + make/model (Claude vision), plus the existing customer if known."""
     f = request.FILES.get('image')
     if not f:
-        return JsonResponse({'error': 'لم تصل صورة.'}, status=400)
+        return JsonResponse({'error': _('لم تصل صورة.')}, status=400)
     try:
         ai.check_quota(request.workshop)
         result, usage = ai.identify_plate(f.read(), f.content_type)
@@ -355,11 +356,11 @@ def quick_reception(request):
         vehicle = _vehicle_by_plate(request.workshop, plate)
         error = None
         if not plate:
-            error = 'اكتب رقم اللوحة أو صوّرها.'
+            error = _('اكتب رقم اللوحة أو صوّرها.')
         elif not complaint:
-            error = 'اكتب شكوى العميل (يمكنك الإملاء بالصوت).'
+            error = _('اكتب شكوى العميل (يمكنك الإملاء بالصوت).')
         elif not vehicle and not (p.get('customer_name', '').strip() and p.get('customer_phone', '').strip()):
-            error = 'سيارة جديدة: أدخل اسم العميل وهاتفه.'
+            error = _('سيارة جديدة: أدخل اسم العميل وهاتفه.')
         if error:
             messages.error(request, error)
             return render(request, 'workorders/quick.html', {'post': p, 'ai_enabled': ai.is_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
@@ -387,7 +388,7 @@ def quick_reception(request):
                 Diagnosis.objects.create(order=order, result=result, model=settings.AI_MODEL,
                                          input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
             except ai.DiagnosisError as e:
-                messages.error(request, f'تم فتح الأمر، لكن التشخيص تعذّر: {e}')
+                messages.error(request, _('تم فتح الأمر، لكن التشخيص تعذّر: %(e)s') % {'e': e})
         return redirect('orders:detail', pk=order.pk)
     return render(request, 'workorders/quick.html', {'post': {}, 'ai_enabled': ai.is_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
 
@@ -428,7 +429,7 @@ def bay_create(request):
 def bay_delete(request, pk):
     bay = get_object_or_404(Bay, pk=pk, workshop=request.workshop)
     if bay.orders.exclude(status__in=('delivered', 'cancelled')).exists():
-        messages.error(request, 'المنصة مشغولة، أخلِها أولاً.')
+        messages.error(request, _('المنصة مشغولة، أخلِها أولاً.'))
     else:
         bay.delete()
     return redirect('orders:bays')
@@ -453,9 +454,9 @@ def bay_assign(request):
         return done(True)
     bay = get_object_or_404(Bay, pk=bay_id, workshop=request.workshop)
     if bay.orders.exclude(pk=o.pk).exclude(status__in=('delivered', 'cancelled')).exists():
-        return done(False, 'المنصة مشغولة بسيارة أخرى.')
+        return done(False, _('المنصة مشغولة بسيارة أخرى.'))
     if o.status in ('delivered', 'cancelled'):
-        return done(False, 'لا يمكن وضع أمر منتهٍ على منصة.')
+        return done(False, _('لا يمكن وضع أمر منتهٍ على منصة.'))
     o.bay = bay
     o.save(update_fields=['bay', 'updated_at'])
     if o.status == 'approved':          # approved car on the lift -> work starts, clock starts

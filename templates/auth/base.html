@@ -1,0 +1,45 @@
+{% load i18n %}{% load static %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>{% include "_head.html" %}<title>{% block title %}{% translate "بنان أوتو" %}{% endblock %}</title></head>
+<body class="authpage">{% include "_sprite.html" %}
+<div class="auth">
+  <main class="auth-form">
+    <header class="auth-top">
+      <a class="auth-brand" href="{% url 'login' %}"><img class="m-night" src="{% static 'img/mark-white.png' %}" alt=""><img class="m-day" src="{% static 'img/mark.png' %}" alt=""><span><b>{% translate "بنان أوتو" %}</b><small>{% translate "نظام إدارة ورش السيارات" %}</small></span></a>
+      <div class="auth-tools">{% include "_lang.html" %}
+      <button class="ib" type="button" data-theme-toggle title="{% translate "الوضع النهاري / الليلي" %}" aria-label="{% translate "تبديل وضع العرض" %}"><svg class="ico t-moon"><use href="#i-sun"/></svg><svg class="ico t-sun"><use href="#i-moon"/></svg></button></div>
+    </header>
+    <div class="auth-box">
+      {% block icon %}{% endblock %}
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p class="auth-sub">{% block sub %}{% endblock %}</p>
+      {% block body %}{% endblock %}
+    </div>
+    <footer class="auth-foot">{% block foot %}{% endblock %}</footer>
+  </main>
+
+  <aside class="auth-show" aria-hidden="true">
+    <div class="show-grid"></div>
+    <div class="show-in">
+      <span class="show-tag"><i class="live"></i>{% translate "الورشة الآن" %}</span>
+      <h2>{% translate "ورشتك كلها" %}<br><em>{% translate "في شاشة واحدة." %}</em></h2>
+      <p>{% translate "من لحظة استلام السيارة حتى تسليمها: المنصات، الفنيين، موافقة العميل، والفاتورة." %}</p>
+      <div class="floor">
+        {% for c in "abc" %}<div class="slot s{{ forloop.counter }}"><span>{% translate "منصة" %} {{ forloop.counter }}</span>{% if forloop.counter == 1 %}{% include "_topcar.html" with k=0 fill="#e9eef6" %}{% elif forloop.counter == 2 %}{% include "_topcar.html" with k=1 fill="#fba51a" %}{% else %}{% include "_topcar.html" with k=2 fill="#7c8da6" %}{% endif %}<i class="timer">{% cycle '0:42' '1:15' '0:08' %}</i></div>{% endfor %}
+      </div>
+      <div class="toasts">
+        <div class="toast t1"><i style="--c:#8d6bff"><svg class="ico"><use href="#i-tool"/></svg></i><span><b>{% translate "بدأ الإصلاح" %} · 7733</b><small>{% translate "مرسيدس C200 — منصة 2" %}</small></span></div>
+        <div class="toast t2"><i style="--c:#2ee08a"><svg class="ico"><use href="#i-chat"/></svg></i><span><b>{% translate "جاهزة للتسليم" %} · 3310</b><small>{% translate "أُرسل إشعار واتساب للعميل" %}</small></span></div>
+        <div class="toast t3"><i style="--c:#fba51a"><svg class="ico"><use href="#i-coin"/></svg></i><span><b>{% translate "تم تحصيل 450 ر.ق" %}</b><small>{% translate "فاتورة" %} #128 · {% translate "موثّقة برمز QR" %}</small></span></div>
+      </div>
+      <ul class="show-feats"><li><svg class="ico"><use href="#i-spark"/></svg>{% translate "تشخيص بالذكاء الاصطناعي" %}</li><li><svg class="ico"><use href="#i-chat"/></svg>{% translate "تحديثات واتساب" %}</li><li><svg class="ico"><use href="#i-chart"/></svg>{% translate "أرباح كل أمر" %}</li></ul>
+    </div>
+  </aside>
+</div>
+{% include "_scripts.html" %}
+<script>
+document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){
+  var i=b.parentNode.querySelector('input');var show=i.type==='password';i.type=show?'text':'password';
+  b.querySelector('use').setAttribute('href',show?'#i-eyeoff':'#i-eye');b.setAttribute('aria-label',show?'{% translate "إخفاء كلمة المرور" %}':'{% translate "إظهار كلمة المرور" %}')})});
+</script>
+</body></html>

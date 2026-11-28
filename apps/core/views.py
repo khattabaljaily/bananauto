@@ -8,37 +8,95 @@ from django.utils import timezone
 from apps.billing.models import Payment
 from apps.customers.models import BookingRequest, Vehicle
 from apps.inventory.models import Part
-from apps.workorders.models import PIPELINE, WorkOrder
+from apps.workorders.models import PIPELINE, Bay, WorkOrder
+from .dates import day_range
 from .decorators import workshop_required
+from django.utils.translation import gettext as _
+
+
+def _day(d):
+    """[start, end] of one local day, for ``__range`` (end is exclusive by a microsecond)."""
+    a, b = day_range(d)
+    return a, b - timedelta(microseconds=1)
+
+
+STAGE_COLORS = {'received': '#ffb81f', 'quoted': '#ff8a1a', 'approved': '#3b9bff', 'in_progress': '#8d6bff', 'ready': '#2ee08a'}
+CAR_COLORS = ['#e9eef6', '#7c8da6', '#2a3a52', '#c4453b', '#2f7a58', '#c9a227']
+
+
+def _smooth_path(points):
+    """Cubic-bezier path through the given (x, y) points."""
+    d = f'M{points[0][0]:.1f} {points[0][1]:.1f}'
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        mx = (x0 + x1) / 2
+        d += f' C{mx:.1f} {y0:.1f} {mx:.1f} {y1:.1f} {x1:.1f} {y1:.1f}'
+    return d
 
 
 @workshop_required
 def dashboard(request):
     ws = request.workshop
     orders = WorkOrder.objects.filter(workshop=ws)
-    by_status = {r['status']: r['n'] for r in orders.values('status').annotate(n=Count('id'))}
     today = timezone.localdate()
-    paid_today = None if request.user.role == 'technician' else Payment.objects.filter(
-        invoice__workshop=ws, paid_at__date=today).aggregate(s=Sum('amount'))['s'] or 0
+    now = timezone.now()
+    tech = request.user.role == 'technician'
+    paid_today = None if tech else Payment.objects.filter(
+        invoice__workshop=ws, paid_at__range=_day(today)).aggregate(s=Sum('amount'))['s'] or 0
     labels = dict(WorkOrder.STATUSES)
     board = [(c, labels[c], orders.filter(status=c).count(),
               list(orders.filter(status=c).select_related('vehicle', 'customer')[:6])) for c in PIPELINE[:-1]]
-    week = []
-    if request.user.role != 'technician':
+    counts = {b[0]: b[2] for b in board}
+    active = sum(counts.values())
+
+    # ring chart: one arc per stage, sized by its share of the cars on the floor
+    ring, offset = [], 0
+    for i, (code, _label, n, _o) in enumerate(board):
+        if n and active:
+            share = n * 100 / active
+            ring.append({'c': STAGE_COLORS[code], 'l': f'{max(share - 2.5, 1):.1f}', 'o': f'{-offset:.1f}', 's': i})
+            offset += share
+    legend = [{'code': c, 'label': l, 'n': n, 'c': STAGE_COLORS[c]} for c, l, n, _ in board]
+    last = max([i for i, b in enumerate(board) if b[2]] + [0])
+    flow_w = f'{last * 20}%'
+
+    # live bays (read-only mirror of the floor board)
+    on_floor = {o.bay_id: o for o in orders.exclude(status__in=('delivered', 'cancelled')).exclude(bay=None)
+                .select_related('vehicle', 'customer')}
+    bays = []
+    for i, b in enumerate(Bay.objects.filter(workshop=ws)):
+        o = on_floor.get(b.id)
+        mins = int((now - o.started_at).total_seconds() // 60) if o and o.started_at else None
+        bays.append({'bay': b, 'order': o, 'car': CAR_COLORS[i % len(CAR_COLORS)], 'k': i, 'd': f'{0.5 + i * 0.07:.2f}',
+                     'color': STAGE_COLORS.get(o.status, '#fff') if o else '#fff',
+                     'elapsed': f'{mins // 60}:{mins % 60:02d}' if mins is not None else ''})
+    bays_busy = sum(1 for b in bays if b['order'])
+
+    # revenue
+    week, chart = [], None
+    if not tech:
         amounts = []
         for i in range(6, -1, -1):
             day = today - timedelta(days=i)
-            amt = Payment.objects.filter(invoice__workshop=ws, paid_at__date=day).aggregate(s=Sum('amount'))['s'] or 0
+            amt = Payment.objects.filter(invoice__workshop=ws, paid_at__range=_day(day)).aggregate(s=Sum('amount'))['s'] or 0
             amounts.append((day, amt))
-        top = max([a for _, a in amounts] + [1])
-        week = [(day, amt, int(amt * 100 / top)) for day, amt in amounts]
+        top = max([float(a) for _, a in amounts] + [1])
+        week = [(day, amt, int(float(amt) * 100 / top)) for day, amt in amounts]
+        pts = [(i * 700 / 6, 165 - float(a) * 150 / top) for i, (_, a) in enumerate(amounts)]
+        line = _smooth_path(pts)
+        total = sum(a for _, a in amounts)
+        p0, p1 = day_range(today - timedelta(days=13), today - timedelta(days=6))
+        prev = Payment.objects.filter(invoice__workshop=ws, paid_at__gte=p0, paid_at__lt=p1).aggregate(s=Sum('amount'))['s'] or 0
+        growth = int((total - prev) * 100 / prev) if prev else None
+        chart = {'line': line, 'area': f'{line} L700 180 L0 180Z', 'end': pts[-1], 'total': total, 'growth': growth,
+                 'spark': _smooth_path([(x / 7, 5 + (y - 15) / 150 * 22) for x, y in pts]), 'empty': total == 0}
     staff = request.user.role in ('owner', 'advisor')
     return render(request, 'dashboard.html', {
-        'board': board,
-        'n_in_progress': next((b[2] for b in board if b[0] == 'in_progress'), 0),
-        'n_ready': next((b[2] for b in board if b[0] == 'ready'), 0),
-        'week': week,
-        'active_count': sum(b[2] for b in board),
+        'board': board, 'ring': ring, 'legend': legend, 'flow_w': flow_w,
+        'bays': bays, 'bays_busy': bays_busy,
+        'n_in_progress': counts.get('in_progress', 0),
+        'n_ready': counts.get('ready', 0),
+        'week': week, 'chart': chart,
+        'active_count': active,
         'low_stock': Part.objects.filter(workshop=ws, quantity__lte=F('min_quantity')).count() if staff else None,
         'new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count() if staff else None,
         'due_service': Vehicle.objects.filter(workshop=ws, next_service_date__lte=today + timedelta(days=30)).count() if staff else None,
@@ -67,7 +125,7 @@ def workshop_settings(request):
     form = WorkshopSettingsForm(request.POST or None, request.FILES or None, instance=request.workshop)
     if request.method == 'POST' and form.is_valid():
         form.save()
-        messages.success(request, 'تم حفظ إعدادات الورشة.')
+        messages.success(request, _('تم حفظ إعدادات الورشة.'))
         return redirect('workshop_settings')
     main = ('name', 'phone', 'address', 'tax_number', 'invoice_footer', 'logo')
     region = ('currency', 'timezone', 'phone_country_code', 'service_interval_km', 'service_interval_months')
@@ -98,10 +156,10 @@ def search(request):
         items = [{'title': f'#{o.number} · {o.vehicle.plate}', 'sub': f'{o.customer.name} · {o.get_status_display()}',
                   'url': reverse('orders:detail', args=[o.pk])} for o in orders]
         if items:
-            groups.append({'label': 'أوامر الشغل', 'items': items})
+            groups.append({'label': _('أوامر الشغل'), 'items': items})
         if request.user.role in STAFF:
             customers = Customer.objects.filter(workshop=ws).filter(Q(name__icontains=q) | Q(phone__icontains=q) | Q(vehicles__plate__icontains=q)).distinct()[:5]
             items = [{'title': c.name, 'sub': c.phone, 'url': reverse('customers:detail', args=[c.pk])} for c in customers]
             if items:
-                groups.append({'label': 'العملاء', 'items': items})
+                groups.append({'label': _('العملاء'), 'items': items})
     return JsonResponse({'groups': groups})

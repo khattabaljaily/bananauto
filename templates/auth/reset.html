@@ -1,0 +1,6 @@
+{% extends "auth/base.html" %}{% load i18n %}{% block title %}{% translate "استعادة كلمة المرور — بنان أوتو" %}{% endblock %}
+{% block icon %}<div class="auth-ic"><svg class="ico"><use href="#i-key"/></svg></div>{% endblock %}
+{% block heading %}{% translate "نسيت كلمة المرور؟" %}{% endblock %}{% block sub %}{% translate "اكتب اسم المستخدم أو بريدك، ونرسل رابط تعيين كلمة مرور جديدة إلى البريد المسجّل في حسابك." %}{% endblock %}
+{% block body %}<form method="post" class="auth-fields">{% csrf_token %}{% include "auth/_fields.html" %}
+<button class="auth-go">{% translate "إرسال الرابط" %}<svg class="ico"><use href="#i-arrow"/></svg></button></form>{% endblock %}
+{% block foot %}{% translate "تذكّرتها؟" %} <a href="{% url 'login' %}">{% translate "العودة لتسجيل الدخول" %}</a>{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "auth/base.html" %}{% load i18n %}{% block title %}{% translate "كلمة مرور جديدة — بنان أوتو" %}{% endblock %}
+{% block icon %}<div class="auth-ic"><svg class="ico"><use href="#i-lock"/></svg></div>{% endblock %}
+{% block heading %}{% if validlink %}{% translate "كلمة مرور جديدة" %}{% else %}{% translate "الرابط غير صالح" %}{% endif %}{% endblock %}
+{% block sub %}{% if validlink %}{% translate "اختر كلمة مرور جديدة لحسابك." %}{% else %}{% translate "انتهت صلاحية الرابط أو استُخدم من قبل. اطلب رابطاً جديداً." %}{% endif %}{% endblock %}
+{% block body %}{% if validlink %}<form method="post" class="auth-fields">{% csrf_token %}{% include "auth/_fields.html" %}
+<button class="auth-go">{% translate "حفظ كلمة المرور" %}<svg class="ico"><use href="#i-arrow"/></svg></button></form>
+{% else %}<a class="auth-go" href="{% url 'password_reset' %}">{% translate "طلب رابط جديد" %}<svg class="ico"><use href="#i-arrow"/></svg></a>{% endif %}{% endblock %}
+{% block foot %}<a href="{% url 'login' %}">{% translate "العودة لتسجيل الدخول" %}</a>{% endblock %}

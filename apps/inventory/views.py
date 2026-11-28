@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.core.decorators import STAFF, workshop_required
 from .forms import PartForm
 from .models import Part
+from django.utils.translation import gettext as _
 
 
 @workshop_required(roles=STAFF)
@@ -30,7 +31,7 @@ def part_save(request, pk=None):
         p.workshop = request.workshop
         p.save()
         return redirect('inventory:list')
-    return render(request, 'form.html', {'form': form, 'title': 'تعديل قطعة' if part else 'قطعة جديدة'})
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل قطعة') if part else _('قطعة جديدة')})
 
 
 @workshop_required(roles=STAFF)
@@ -41,7 +42,7 @@ def part_adjust(request, pk):
     try:
         delta = Decimal(request.POST.get('delta', '0'))
     except InvalidOperation:
-        messages.error(request, 'كمية غير صحيحة.')
+        messages.error(request, _('كمية غير صحيحة.'))
         return redirect('inventory:list')
     part.quantity += delta
     part.save(update_fields=['quantity'])

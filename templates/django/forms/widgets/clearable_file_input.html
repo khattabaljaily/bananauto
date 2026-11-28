@@ -1,0 +1,8 @@
+{% load i18n %}<div class="drop{% if widget.is_initial %} has-file{% endif %}">
+{% if widget.is_initial %}<div class="drop-cur">
+  <a class="drop-thumb" href="{{ widget.value.url }}" target="_blank" rel="noopener"><img src="{{ widget.value.url }}" alt=""></a>
+  <span class="drop-meta"><small>{% translate "الملف الحالي" %}</small><b>{{ widget.value.name|cut:"workshops/logos/"|cut:"plates/" }}</b></span>
+  {% if not widget.required %}<label class="drop-clear"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}><svg class="ico"><use href="#i-x"/></svg>{% translate "إزالة" %}</label>{% endif %}
+</div>{% endif %}
+{% include "django/forms/widgets/_dropzone.html" %}
+</div>

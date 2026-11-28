@@ -1,0 +1,8 @@
+{% load i18n %}<label class="drop-zone">
+  <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+  <span class="drop-ic"><svg class="ico"><use href="#i-upload"/></svg></span>
+  <span class="drop-tx"><b class="drop-name" data-empty="{% if widget.is_initial %}{% translate "استبدل الملف: اختر أو اسحب هنا" %}{% else %}{% translate "اختر ملفاً أو اسحبه هنا" %}{% endif %}">{% if widget.is_initial %}{% translate "استبدل الملف: اختر أو اسحب هنا" %}{% else %}{% translate "اختر ملفاً أو اسحبه هنا" %}{% endif %}</b>
+  <small>{% if widget.attrs.accept == "image/*" %}{% translate "صورة PNG أو JPG، حتى 5 ميجابايت" %}{% else %}{% translate "حتى 5 ميجابايت" %}{% endif %}</small></span>
+  <img class="drop-pv" alt="" hidden>
+  <span class="drop-btn">{% translate "استعراض" %}</span>
+</label>

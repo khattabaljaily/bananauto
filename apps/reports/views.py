@@ -7,9 +7,11 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from apps.billing.models import Invoice, Payment
+from apps.core.dates import day_range
 from apps.core.decorators import OWNER, workshop_required
 from apps.workorders import ai
 from apps.workorders.models import WorkOrderItem
+from django.utils.translation import gettext as _
 
 
 def _month(request):
@@ -26,7 +28,8 @@ def overview(request):
     ws = request.workshop
     start = _month(request)
     end = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
-    invoices = (Invoice.objects.filter(workshop=ws, issued_at__date__gte=start, issued_at__date__lt=end)
+    t0, t1 = day_range(start, end)
+    invoices = (Invoice.objects.filter(workshop=ws, issued_at__gte=t0, issued_at__lt=t1)
                 .select_related('order__technician', 'order__vehicle').prefetch_related('order__items'))
 
     revenue = cost = Decimal('0')
@@ -37,17 +40,17 @@ def overview(request):
         profit = inv.total - c
         revenue += inv.total
         cost += c
-        t = inv.order.technician.display_name() if inv.order.technician else 'بدون فني'
+        t = inv.order.technician.display_name() if inv.order.technician else _('بدون فني')
         by_tech[t]['orders'] += 1
         by_tech[t]['revenue'] += inv.total
         by_tech[t]['profit'] += profit
         rows.append((inv, c, profit))
 
-    collected = Payment.objects.filter(invoice__workshop=ws, paid_at__date__gte=start,
-                                       paid_at__date__lt=end).aggregate(s=Sum('amount'))['s'] or 0
+    collected = Payment.objects.filter(invoice__workshop=ws, paid_at__gte=t0,
+                                       paid_at__lt=t1).aggregate(s=Sum('amount'))['s'] or 0
     top_parts = (WorkOrderItem.objects.filter(order__workshop=ws, kind='part',
-                                              order__invoice__issued_at__date__gte=start,
-                                              order__invoice__issued_at__date__lt=end)
+                                              order__invoice__issued_at__gte=t0,
+                                              order__invoice__issued_at__lt=t1)
                  .values('description').annotate(n=Sum('quantity')).order_by('-n')[:5])
     return render(request, 'reports/overview.html', {
         'month': start, 'revenue': revenue, 'cost': cost, 'profit': revenue - cost, 'collected': collected,

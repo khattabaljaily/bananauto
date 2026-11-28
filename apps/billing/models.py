@@ -5,12 +5,13 @@ from django.utils import timezone
 
 from apps.core.models import WorkshopOwned, next_number
 from apps.workorders.models import new_token
+from django.utils.translation import gettext_lazy as _
 
 
 class Invoice(WorkshopOwned):
-    number = models.PositiveIntegerField('رقم الفاتورة')
+    number = models.PositiveIntegerField(_('رقم الفاتورة'))
     order = models.OneToOneField('workorders.WorkOrder', on_delete=models.PROTECT, related_name='invoice')
-    discount = models.DecimalField('الخصم', max_digits=10, decimal_places=2, default=0)
+    discount = models.DecimalField(_('الخصم'), max_digits=10, decimal_places=2, default=0)
     issued_at = models.DateTimeField(default=timezone.now)
     token = models.CharField(max_length=32, db_index=True, default=new_token, editable=False)
 
@@ -41,8 +42,8 @@ class Invoice(WorkshopOwned):
 
 
 class Payment(models.Model):
-    METHODS = [('cash', 'نقداً'), ('card', 'بطاقة'), ('transfer', 'تحويل')]
+    METHODS = [('cash', _('نقداً')), ('card', _('بطاقة')), ('transfer', _('تحويل'))]
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='payments')
-    amount = models.DecimalField('المبلغ', max_digits=10, decimal_places=2)
-    method = models.CharField('الطريقة', max_length=10, choices=METHODS, default='cash')
+    amount = models.DecimalField(_('المبلغ'), max_digits=10, decimal_places=2)
+    method = models.CharField(_('الطريقة'), max_length=10, choices=METHODS, default='cash')
     paid_at = models.DateTimeField(default=timezone.now)

@@ -1,19 +1,20 @@
-<script>
-document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-side-toggle]');if(!t)return;var c=document.documentElement.classList.toggle('side-collapsed');try{localStorage.setItem('baSide',c?'collapsed':'open')}catch(x){}});
+{% load i18n %}<script>
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-theme-toggle]');if(!t)return;var d=document.documentElement.classList.toggle('day');try{localStorage.setItem('baTheme',d?'day':'night')}catch(x){}});
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-side-toggle]');if(!t)return;var c=document.documentElement.classList.toggle('side-pinned');t.title=t.ariaLabel=c?'{% translate "طيّ القائمة" %}':'{% translate "تثبيت القائمة مفتوحة" %}';try{localStorage.setItem('baSidePin',c?'1':'0')}catch(x){}});
 // Voice input for fields marked data-voice (Web Speech API; Chrome/Edge/Safari)
 (function(){
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!SR) return;
   document.querySelectorAll('[data-voice]').forEach(function(el){
     var b = document.createElement('button'); b.type='button'; b.className='btn sm sec';
-    b.innerHTML='<svg class="ico"><use href="#i-mic"/></svg> إملاء بالصوت';
+    b.innerHTML='<svg class="ico"><use href="#i-mic"/></svg> {% translate "إملاء بالصوت" %}';
     var rec=null;
     b.onclick=function(){
       if(rec){rec.stop();return;}
       rec=new SR(); rec.lang='ar-QA'; rec.interimResults=false; rec.continuous=true;
       rec.onresult=function(e){var t='';for(var i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';el.value=(el.value+' '+t).trim();};
-      rec.onend=function(){rec=null;b.innerHTML='<svg class="ico"><use href="#i-mic"/></svg> إملاء بالصوت';};
-      rec.start(); b.textContent='⏹ إيقاف';
+      rec.onend=function(){rec=null;b.innerHTML='<svg class="ico"><use href="#i-mic"/></svg> {% translate "إملاء بالصوت" %}';};
+      rec.start(); b.textContent='⏹ {% translate "إيقاف" %}';
     };
     el.parentNode.insertBefore(b, el.nextSibling);
   });
@@ -30,5 +31,20 @@ document.querySelectorAll('.carmap.interactive').forEach(function(map){
       input.dispatchEvent(new Event('change'));
     });
   });
+});
+</script>
+
+<script>
+// File drop zones: show the chosen file name + an image preview, highlight while dragging.
+document.querySelectorAll('.drop-zone').forEach(function(z){
+  var input=z.querySelector('input[type=file]'),name=z.querySelector('.drop-name'),pv=z.querySelector('.drop-pv');
+  function show(){var f=input.files&&input.files[0];
+    if(!f){name.textContent=name.dataset.empty;pv.hidden=true;z.classList.remove('picked');return}
+    name.textContent=f.name+' · '+(f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(f.size/1024))+' KB');
+    z.classList.add('picked');
+    if(/^image\//.test(f.type)){var r=new FileReader();r.onload=function(){pv.src=r.result;pv.hidden=false};r.readAsDataURL(f)}else{pv.hidden=true}}
+  input.addEventListener('change',show);
+  ['dragenter','dragover'].forEach(function(t){z.addEventListener(t,function(){z.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(t){z.addEventListener(t,function(){z.classList.remove('over')})});
 });
 </script>

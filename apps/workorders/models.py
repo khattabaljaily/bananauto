@@ -5,6 +5,7 @@ from django.conf import settings
 from django.db import models
 
 from apps.core.models import WorkshopOwned, next_number
+from django.utils.translation import gettext_lazy as _
 
 
 def new_token():
@@ -13,7 +14,7 @@ def new_token():
 
 class Bay(WorkshopOwned):
     """A lift / bay on the workshop floor."""
-    name = models.CharField('اسم المنصة', max_length=60)
+    name = models.CharField(_('اسم المنصة'), max_length=60)
     position = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -25,28 +26,28 @@ class Bay(WorkshopOwned):
 
 class WorkOrder(WorkshopOwned):
     STATUSES = [
-        ('received', 'تم الاستلام'),
-        ('quoted', 'بانتظار موافقة العميل'),
-        ('approved', 'تمت الموافقة'),
-        ('in_progress', 'قيد الإصلاح'),
-        ('ready', 'جاهزة للتسليم'),
-        ('delivered', 'تم التسليم'),
-        ('cancelled', 'ملغي'),
+        ('received', _('تم الاستلام')),
+        ('quoted', _('بانتظار موافقة العميل')),
+        ('approved', _('تمت الموافقة')),
+        ('in_progress', _('قيد الإصلاح')),
+        ('ready', _('جاهزة للتسليم')),
+        ('delivered', _('تم التسليم')),
+        ('cancelled', _('ملغي')),
     ]
-    number = models.PositiveIntegerField('رقم الأمر')
+    number = models.PositiveIntegerField(_('رقم الأمر'))
     customer = models.ForeignKey('customers.Customer', on_delete=models.PROTECT, related_name='orders')
     vehicle = models.ForeignKey('customers.Vehicle', on_delete=models.PROTECT, related_name='orders')
-    odometer = models.PositiveIntegerField('قراءة العداد (كم)', null=True, blank=True)
-    complaint = models.TextField('شكوى العميل')
-    status = models.CharField('الحالة', max_length=12, choices=STATUSES, default='received')
+    odometer = models.PositiveIntegerField(_('قراءة العداد (كم)'), null=True, blank=True)
+    complaint = models.TextField(_('شكوى العميل'))
+    status = models.CharField(_('الحالة'), max_length=12, choices=STATUSES, default='received')
     technician = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
-                                   on_delete=models.SET_NULL, related_name='+', verbose_name='الفني')
+                                   on_delete=models.SET_NULL, related_name='+', verbose_name=_('الفني'))
     token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
     stock_deducted = models.BooleanField(default=False, editable=False)
-    zones = models.JSONField('مناطق العطل', default=list, blank=True)
+    zones = models.JSONField(_('مناطق العطل'), default=list, blank=True)
     bay = models.ForeignKey('workorders.Bay', null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
     started_at = models.DateTimeField(null=True, blank=True, editable=False)
-    estimated_minutes = models.PositiveIntegerField('الوقت المقدّر (دقيقة)', null=True, blank=True)
+    estimated_minutes = models.PositiveIntegerField(_('الوقت المقدّر (دقيقة)'), null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -84,13 +85,13 @@ def pipeline_steps(status):
 
 
 class WorkOrderItem(models.Model):
-    KINDS = [('labor', 'أجور'), ('part', 'قطع غيار')]
+    KINDS = [('labor', _('أجور')), ('part', _('قطع غيار'))]
     order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='items')
-    kind = models.CharField('النوع', max_length=5, choices=KINDS, default='labor')
-    description = models.CharField('البند', max_length=300)
-    quantity = models.DecimalField('الكمية', max_digits=8, decimal_places=2, default=1)
-    unit_price = models.DecimalField('سعر الوحدة', max_digits=10, decimal_places=2)
-    unit_cost = models.DecimalField('تكلفة الوحدة', max_digits=10, decimal_places=2, default=0)
+    kind = models.CharField(_('النوع'), max_length=5, choices=KINDS, default='labor')
+    description = models.CharField(_('البند'), max_length=300)
+    quantity = models.DecimalField(_('الكمية'), max_digits=8, decimal_places=2, default=1)
+    unit_price = models.DecimalField(_('سعر الوحدة'), max_digits=10, decimal_places=2)
+    unit_cost = models.DecimalField(_('تكلفة الوحدة'), max_digits=10, decimal_places=2, default=0)
     part = models.ForeignKey('inventory.Part', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
     @property
@@ -114,7 +115,7 @@ class Diagnosis(models.Model):
 class OrderPhoto(models.Model):
     order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='photos')
     image = models.ImageField(upload_to='orders/%Y/%m')
-    note = models.CharField('ملاحظة', max_length=200, blank=True)
+    note = models.CharField(_('ملاحظة'), max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -123,7 +124,7 @@ class OrderPhoto(models.Model):
 
 class AiRequest(WorkshopOwned):
     """Any AI call other than the order diagnosis (OBD lookup, customer message, photo analysis). Counts toward the quota."""
-    KINDS = [('obd', 'كود OBD'), ('explain', 'شرح للعميل'), ('photo', 'تحليل صورة'), ('plate', 'قراءة لوحة')]
+    KINDS = [('obd', _('كود OBD')), ('explain', _('شرح للعميل')), ('photo', _('تحليل صورة')), ('plate', _('قراءة لوحة'))]
     kind = models.CharField(max_length=10, choices=KINDS)
     order = models.ForeignKey(WorkOrder, null=True, blank=True, on_delete=models.CASCADE, related_name='ai_requests')
     photo = models.ForeignKey(OrderPhoto, null=True, blank=True, on_delete=models.CASCADE, related_name='analyses')
