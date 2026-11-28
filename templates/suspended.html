@@ -1,0 +1,5 @@
+{% extends "base_public.html" %}{% load static %}{% block title %}الحساب موقوف{% endblock %}
+{% block bar %}<div class="pubbar"><img src="{% static 'img/mark-white.png' %}" alt=""><div><b>بنان أوتو</b><small>Banan Auto</small></div></div>{% endblock %}
+{% block content %}<div class="card track" style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;background:var(--warn-bg);color:var(--warn);display:grid;place-items:center;margin:0 auto 10px"><svg class="ico" style="width:32px;height:32px"><use href="#i-alert"/></svg></div>
+<h1>تم إيقاف حساب الورشة</h1><p class="muted">{{ request.workshop.name }}</p><p>تواصل مع بنان لتفعيل الحساب. بياناتك محفوظة ولم يُحذف منها شيء.</p>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn sec">تسجيل الخروج</button></form></div>{% endblock %}

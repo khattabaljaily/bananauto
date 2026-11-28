@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% load wa %}{% block title %}أمر #{{ order.number }}{% endblock %}{% block content %}
+<div class="pagehead"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
+<div><h1>أمر شغل #{{ order.number }}</h1><div class="sub">{{ order.vehicle.make }} {{ order.vehicle.model }} {{ order.vehicle.year|default:"" }} · <span class="badge {{ order.status }}">{{ order.get_status_display }}</span></div></div></div>
+<div class="inline noprint">{% if invoice %}<a class="btn" href="{% url 'invoices:detail' invoice.pk %}"><svg class="ico"><use href="#i-file"/></svg>الفاتورة #{{ invoice.number }}</a>
+{% elif user.role != 'technician' %}<form method="post" action="{% url 'invoices:create' order.pk %}">{% csrf_token %}<button class="btn"><svg class="ico"><use href="#i-file"/></svg>إصدار فاتورة</button></form>{% endif %}</div></div>
+
+<div class="card noprint"><div class="steps">{% for s in steps %}<div class="step {{ s.state }}"><form method="post" action="{% url 'orders:set_status' order.pk %}">{% csrf_token %}<input type="hidden" name="status" value="{{ s.code }}">
+<button title="تحويل الحالة إلى: {{ s.label }}"><span class="dot">{% if s.state == 'done' %}<svg class="ico"><use href="#i-check"/></svg>{% else %}{{ s.n }}{% endif %}</span><span class="lbl">{{ s.label }}</span></button></form></div>{% endfor %}</div>
+<div class="muted" style="font-size:.8rem;margin-top:6px">اضغط على أي مرحلة لتحويل الحالة. {% if order.status != 'cancelled' %}<form method="post" action="{% url 'orders:set_status' order.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="status" value="cancelled"><button class="btn sm sec" style="padding:1px 10px">إلغاء الأمر</button></form>{% endif %}</div></div>
+
+<div class="split"><div>
+{# ── AI diagnosis ── #}
+<div class="aipanel noprint"><div class="row"><h2><svg class="ico"><use href="#i-spark"/></svg>التشخيص الذكي المبدئي</h2>
+{% if ai_enabled %}<form method="post" action="{% url 'orders:diagnose' order.pk %}">{% csrf_token %}<button class="btn ai sm"><svg class="ico"><use href="#i-spark"/></svg>{% if diagnosis %}إعادة التشخيص{% else %}شخّص العطل{% endif %}</button></form>{% endif %}</div>
+{% if not ai_enabled %}<p class="muted">الميزة غير مفعّلة (مفتاح Claude غير مضبوط).</p>{% endif %}
+{% if not diagnosis and ai_enabled %}<p class="muted">اضغط «شخّص العطل» ليحلل Claude الشكوى وبيانات السيارة وتاريخها ويقترح الأسباب والفحوصات.</p>{% endif %}
+{% if diagnosis %}{% with r=diagnosis.result %}
+<div class="sev {{ r.severity }}"><svg class="ico">{% if r.severity == 'stop_driving' %}<use href="#i-stop"/>{% elif r.severity == 'caution' %}<use href="#i-alert"/>{% else %}<use href="#i-shieldok"/>{% endif %}</svg>
+<div><b>{% if r.severity == 'stop_driving' %}لا تقد السيارة{% elif r.severity == 'caution' %}يُصلح قريباً{% else %}آمن للقيادة{% endif %}</b><span>{{ r.severity_reason }}</span></div></div>
+<p>{{ r.summary }}</p>
+{% if r.follow_up_questions %}<h3>اسأل العميل</h3><ul>{% for q in r.follow_up_questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+<h3>الأسباب المحتملة</h3>
+{% for c in r.causes %}<div class="cause {{ c.likelihood }}"><div class="row"><b>{{ forloop.counter }}. {{ c.name }}</b><span class="badge">{% if c.likelihood == 'high' %}احتمال مرتفع{% elif c.likelihood == 'medium' %}احتمال متوسط{% else %}احتمال ضعيف{% endif %}</span></div>
+<div class="meter"><i></i></div><div class="muted">{{ c.reasoning }}</div><ul>{% for k in c.checks %}<li>{{ k }}</li>{% endfor %}</ul></div>{% endfor %}
+{% if r.suggested_items and not order.is_locked %}<h3>بنود مقترحة للعرض</h3>
+<form method="post" action="{% url 'orders:apply_suggestions' order.pk diagnosis.pk %}">{% csrf_token %}
+{% for s in r.suggested_items %}<div class="inline" style="margin-bottom:8px"><label style="flex:3;font-weight:500;margin:0"><input type="checkbox" name="pick" value="{{ forloop.counter0 }}" checked> {{ s.description }} <span class="kind {{ s.kind }}">{% if s.kind == 'part' %}قطعة{% else %}أجور{% endif %} × {{ s.quantity }}</span></label>
+<input type="number" step="0.01" min="0" name="price_{{ forloop.counter0 }}" placeholder="السعر"></div>{% endfor %}
+<button class="btn sm"><svg class="ico"><use href="#i-plus"/></svg>أضف المحدد للعرض</button></form>{% endif %}
+<div style="margin-top:14px"><form method="post" action="{% url 'orders:explain' order.pk %}">{% csrf_token %}<button class="btn sec sm"><svg class="ico"><use href="#i-chat"/></svg>اكتب شرحاً للعميل</button></form></div>
+{% if explain %}<div class="wabox">{{ explain.result.text }}</div>{% wa order.customer.phone explain.result.text as wa_explain %}<a class="btn wa sm" href="{{ wa_explain }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>إرسال للعميل على واتساب</a>{% endif %}
+<p class="muted" style="margin:14px 0 0;font-size:.8rem">تشخيص مبدئي بالذكاء الاصطناعي — يتطلب فحص الفني قبل الاعتماد.</p>
+{% endwith %}{% endif %}</div>
+
+{# ── quote ── #}
+<div class="card"><h2>بنود العرض / الأعمال</h2>
+{% for i in items %}<div class="itemrow"><span class="kind {{ i.kind }}">{{ i.get_kind_display }}</span><span>{{ i.description }}{% if i.part %} <span class="muted">(مخزن)</span>{% endif %}</span>
+<span class="muted">{{ i.quantity|floatformat:"-2" }} × {{ i.unit_price|money }}</span><b>{{ i.total|money }}</b>
+<span>{% if not order.is_locked %}<form method="post" action="{% url 'orders:item_delete' order.pk i.pk %}">{% csrf_token %}<button class="btn danger sm">حذف</button></form>{% endif %}</span></div>
+{% empty %}<div class="empty"><svg class="ico"><use href="#i-file"/></svg>لا توجد بنود بعد.</div>{% endfor %}
+<div class="row" style="margin-top:14px"><b>الإجمالي</b><span class="total">{{ order.total|money }} {{ request.workshop.currency }}</span></div>
+{% if not order.is_locked %}<form method="post" action="{% url 'orders:item_add' order.pk %}" class="inline noprint" style="margin-top:14px">{% csrf_token %}
+{{ item_form.kind }}{{ item_form.part }}{{ item_form.description }}{{ item_form.quantity }}{{ item_form.unit_price }}<button class="btn"><svg class="ico"><use href="#i-plus"/></svg>إضافة</button></form>
+<p class="muted" style="font-size:.82rem">اختر قطعة من المخزن ليتعبأ سعرها وتتخصم عند التسليم، أو اكتب البند يدوياً. بعد إضافة البنود حوّل الحالة إلى «بانتظار موافقة العميل» وأرسل له رابط المتابعة.</p>{% endif %}</div>
+
+{# ── photos ── #}
+<div class="card noprint"><h2><svg class="ico"><use href="#i-camera"/></svg> صور العطل</h2>
+<form method="post" action="{% url 'orders:photo_add' order.pk %}" enctype="multipart/form-data" class="inline">{% csrf_token %}{{ photo_form.image }}{{ photo_form.note }}<button class="btn sec">رفع</button></form>
+{% for ph in photos %}<div class="photo"><img src="{{ ph.image.url }}" alt=""><div class="muted">{{ ph.note }}</div>
+{% if ai_enabled %}<form method="post" action="{% url 'orders:photo_analyze' order.pk ph.pk %}" style="margin-top:6px">{% csrf_token %}<button class="btn ai sm"><svg class="ico"><use href="#i-spark"/></svg>حلّل الصورة</button></form>{% endif %}
+{% for a in ph.analyses.all|slice:":1" %}<div class="sev {{ a.result.severity }}" style="margin-top:10px"><svg class="ico">{% if a.result.severity == 'stop_driving' %}<use href="#i-stop"/>{% elif a.result.severity == 'caution' %}<use href="#i-alert"/>{% else %}<use href="#i-shieldok"/>{% endif %}</svg><div><b>{{ a.result.observations }}</b><span>{{ a.result.severity_reason }}</span></div></div>
+<ul>{% for i in a.result.likely_issues %}<li>{{ i }}</li>{% endfor %}</ul><b>الخطوات التالية</b><ul>{% for i in a.result.next_steps %}<li>{{ i }}</li>{% endfor %}</ul>{% endfor %}</div>
+{% empty %}<p class="muted" style="margin-top:10px">لا توجد صور.</p>{% endfor %}</div>
+</div>
+
+{# ── aside ── #}
+<aside>
+<div class="card noprint"><h2>خريطة العطل</h2>
+<form method="post" action="{% url 'orders:save_zones' order.pk %}">{% csrf_token %}{% include "_carmap.html" with selected=order.zones heat=heat interactive=True field_id="zones_detail" %}
+{% if zone_chips %}<div class="zonechips">{% for label, lv in zone_chips %}<span class="zonechip {{ lv }}">{{ label }}</span>{% endfor %}</div><p class="muted" style="font-size:.76rem;margin:6px 0 0">الذهبي: نتيجة التشخيص الذكي (الأغمق = الأرجح) · الإطار الكحلي: ما حدده المستقبِل</p>{% endif %}
+<button class="btn sec sm block" style="margin-top:10px">حفظ المناطق</button></form></div>
+<div class="card"><h2>العميل</h2><dl class="kv"><dt>الاسم</dt><dd><a href="{% url 'customers:detail' order.customer.pk %}">{{ order.customer.name }}</a></dd><dt>الهاتف</dt><dd dir="ltr" style="text-align:end">{{ order.customer.phone }}</dd>
+{% if order.odometer %}<dt>العداد</dt><dd>{{ order.odometer }} كم</dd>{% endif %}{% if order.technician %}<dt>الفني</dt><dd>{{ order.technician.display_name }}</dd>{% endif %}</dl>
+<h3>الشكوى</h3><p style="margin:0">{{ order.complaint }}</p></div>
+<div class="card noprint"><h2>التواصل مع العميل</h2>
+{% wa order.customer.phone wa_status_text as wa_status %}<a class="btn wa block" href="{{ wa_status }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>إرسال الحالة على واتساب</a>
+<p class="muted" style="font-size:.82rem;margin:12px 0 4px">رابط متابعة العميل:</p><a href="{{ track_url }}" style="word-break:break-all;font-size:.85rem">{{ track_url }}</a></div>
+</aside></div>{% endblock %}

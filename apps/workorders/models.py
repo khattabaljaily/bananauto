@@ -1,0 +1,137 @@
+import uuid
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import models
+
+from apps.core.models import WorkshopOwned, next_number
+
+
+def new_token():
+    return uuid.uuid4().hex
+
+
+class Bay(WorkshopOwned):
+    """A lift / bay on the workshop floor."""
+    name = models.CharField('اسم المنصة', max_length=60)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']
+
+    def __str__(self):
+        return self.name
+
+
+class WorkOrder(WorkshopOwned):
+    STATUSES = [
+        ('received', 'تم الاستلام'),
+        ('quoted', 'بانتظار موافقة العميل'),
+        ('approved', 'تمت الموافقة'),
+        ('in_progress', 'قيد الإصلاح'),
+        ('ready', 'جاهزة للتسليم'),
+        ('delivered', 'تم التسليم'),
+        ('cancelled', 'ملغي'),
+    ]
+    number = models.PositiveIntegerField('رقم الأمر')
+    customer = models.ForeignKey('customers.Customer', on_delete=models.PROTECT, related_name='orders')
+    vehicle = models.ForeignKey('customers.Vehicle', on_delete=models.PROTECT, related_name='orders')
+    odometer = models.PositiveIntegerField('قراءة العداد (كم)', null=True, blank=True)
+    complaint = models.TextField('شكوى العميل')
+    status = models.CharField('الحالة', max_length=12, choices=STATUSES, default='received')
+    technician = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name='+', verbose_name='الفني')
+    token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
+    stock_deducted = models.BooleanField(default=False, editable=False)
+    zones = models.JSONField('مناطق العطل', default=list, blank=True)
+    bay = models.ForeignKey('workorders.Bay', null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
+    started_at = models.DateTimeField(null=True, blank=True, editable=False)
+    estimated_minutes = models.PositiveIntegerField('الوقت المقدّر (دقيقة)', null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ('workshop', 'number')
+
+    def __str__(self):
+        return f'#{self.number}'
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            self.number = next_number(WorkOrder, self.workshop)
+        super().save(*args, **kwargs)
+
+    @property
+    def total(self):
+        return sum((i.total for i in self.items.all()), Decimal('0'))
+
+    @property
+    def is_locked(self):
+        """Items can't change once the customer approved or the car was delivered."""
+        return self.status in ('approved', 'in_progress', 'ready', 'delivered', 'cancelled')
+
+
+PIPELINE = ['received', 'quoted', 'approved', 'in_progress', 'ready', 'delivered']
+
+
+def pipeline_steps(status):
+    """The order's progress as a list of steps: done / now / todo (for steppers and the public timeline)."""
+    labels = dict(WorkOrder.STATUSES)
+    cur = PIPELINE.index(status) if status in PIPELINE else -1
+    return [{'code': c, 'label': labels[c], 'n': i + 1,
+             'state': 'done' if i < cur else 'now' if i == cur else 'todo'} for i, c in enumerate(PIPELINE)]
+
+
+class WorkOrderItem(models.Model):
+    KINDS = [('labor', 'أجور'), ('part', 'قطع غيار')]
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='items')
+    kind = models.CharField('النوع', max_length=5, choices=KINDS, default='labor')
+    description = models.CharField('البند', max_length=300)
+    quantity = models.DecimalField('الكمية', max_digits=8, decimal_places=2, default=1)
+    unit_price = models.DecimalField('سعر الوحدة', max_digits=10, decimal_places=2)
+    unit_cost = models.DecimalField('تكلفة الوحدة', max_digits=10, decimal_places=2, default=0)
+    part = models.ForeignKey('inventory.Part', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    @property
+    def total(self):
+        return self.quantity * self.unit_price
+
+
+class Diagnosis(models.Model):
+    """AI-suggested preliminary diagnosis for a work order. Advisory only — the technician decides."""
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='diagnoses')
+    result = models.JSONField(default=dict)
+    model = models.CharField(max_length=60, blank=True)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class OrderPhoto(models.Model):
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='photos')
+    image = models.ImageField(upload_to='orders/%Y/%m')
+    note = models.CharField('ملاحظة', max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+
+class AiRequest(WorkshopOwned):
+    """Any AI call other than the order diagnosis (OBD lookup, customer message, photo analysis). Counts toward the quota."""
+    KINDS = [('obd', 'كود OBD'), ('explain', 'شرح للعميل'), ('photo', 'تحليل صورة'), ('plate', 'قراءة لوحة')]
+    kind = models.CharField(max_length=10, choices=KINDS)
+    order = models.ForeignKey(WorkOrder, null=True, blank=True, on_delete=models.CASCADE, related_name='ai_requests')
+    photo = models.ForeignKey(OrderPhoto, null=True, blank=True, on_delete=models.CASCADE, related_name='analyses')
+    query = models.CharField(max_length=300, blank=True)
+    result = models.JSONField(default=dict)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']

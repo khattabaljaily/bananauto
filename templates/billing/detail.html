@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<div class="pagehead"><div><h1>فاتورة #{{ invoice.number }}</h1><div class="sub">{{ invoice.issued_at|date:"Y-m-d" }}</div></div><button class="btn sec noprint" onclick="window.print()">طباعة</button></div>
+<div class="split"><div class="card"><div class="row"><div>{% if request.workshop.logo %}<img src="{{ request.workshop.logo.url }}" alt="" style="max-height:48px;margin-bottom:6px;display:block">{% endif %}<b style="font-size:1.15rem">{{ request.workshop.name }}</b><div class="muted">{{ request.workshop.phone }}{% if request.workshop.address %} · {{ request.workshop.address }}{% endif %}</div>{% if request.workshop.tax_number %}<div class="muted" style="font-size:.82rem">الرقم الضريبي: {{ request.workshop.tax_number }}</div>{% endif %}</div>{% include "_plate.html" with p=invoice.order.vehicle.plate s=invoice.order.vehicle.plate_style size="lg" %}</div>
+<p class="muted" style="margin:12px 0">العميل: <b style="color:var(--ink)">{{ invoice.order.customer.name }}</b> — {{ invoice.order.vehicle.make }} {{ invoice.order.vehicle.model }}</p>
+<table><tr><th>البند</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>
+{% for i in items %}<tr><td>{{ i.description }}</td><td>{{ i.quantity|floatformat:"-2" }}</td><td>{{ i.unit_price|money }}</td><td>{{ i.total|money }}</td></tr>{% endfor %}
+<tr><td colspan="3">الإجمالي الفرعي</td><td>{{ invoice.subtotal|money }}</td></tr>
+{% if invoice.discount %}<tr><td colspan="3">الخصم</td><td>-{{ invoice.discount|money }}</td></tr>{% endif %}
+<tr><td colspan="3"><b>الإجمالي</b></td><td class="total">{{ invoice.total|money }} {{ request.workshop.currency }}</td></tr>
+<tr><td colspan="3">المدفوع</td><td>{{ invoice.paid|money }}</td></tr>
+<tr><td colspan="3"><b>المتبقي</b></td><td class="total">{{ invoice.balance|money }}</td></tr></table>
+<div style="display:flex;align-items:center;gap:12px;margin-top:16px"><div class="qrbox">{{ qr_svg|safe }}</div><div class="muted" style="font-size:.82rem">امسح الرمز للتحقق من صحة الفاتورة<br>وبدلاً من الأختام والتواقيع.{% if request.workshop.invoice_footer %}<br><b style="color:var(--ink)">{{ request.workshop.invoice_footer }}</b>{% endif %}</div></div></div>
+<div class="card noprint"><h2>الدفعات</h2>
+{% for p in payments %}<div class="row" style="padding:8px 0;border-bottom:1px dashed var(--line)"><span>{{ p.get_method_display }} <span class="muted">{{ p.paid_at|date:"Y-m-d H:i" }}</span></span><b>{{ p.amount|money }}</b></div>{% empty %}<p class="muted">لا توجد دفعات.</p>{% endfor %}
+{% if invoice.balance > 0 %}<form method="post" action="{% url 'invoices:pay' invoice.pk %}" style="margin-top:14px">{% csrf_token %}<p>{{ form.amount }}</p><p>{{ form.method }}</p><button class="btn block"><svg class="ico"><use href="#i-coin"/></svg>تسجيل دفعة</button></form>{% endif %}</div></div>{% endblock %}

@@ -1,0 +1,34 @@
+<script>
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-side-toggle]');if(!t)return;var c=document.documentElement.classList.toggle('side-collapsed');try{localStorage.setItem('baSide',c?'collapsed':'open')}catch(x){}});
+// Voice input for fields marked data-voice (Web Speech API; Chrome/Edge/Safari)
+(function(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return;
+  document.querySelectorAll('[data-voice]').forEach(function(el){
+    var b = document.createElement('button'); b.type='button'; b.className='btn sm sec';
+    b.innerHTML='<svg class="ico"><use href="#i-mic"/></svg> إملاء بالصوت';
+    var rec=null;
+    b.onclick=function(){
+      if(rec){rec.stop();return;}
+      rec=new SR(); rec.lang='ar-QA'; rec.interimResults=false; rec.continuous=true;
+      rec.onresult=function(e){var t='';for(var i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript+' ';el.value=(el.value+' '+t).trim();};
+      rec.onend=function(){rec=null;b.innerHTML='<svg class="ico"><use href="#i-mic"/></svg> إملاء بالصوت';};
+      rec.start(); b.textContent='⏹ إيقاف';
+    };
+    el.parentNode.insertBefore(b, el.nextSibling);
+  });
+})();
+</script>
+<script>
+// Interactive car map: click a zone to toggle it; the hidden input keeps the comma-separated list
+document.querySelectorAll('.carmap.interactive').forEach(function(map){
+  var input=document.getElementById(map.dataset.input);
+  map.querySelectorAll('.z').forEach(function(z){
+    z.addEventListener('click',function(){
+      z.classList.toggle('sel');
+      input.value=Array.prototype.map.call(map.querySelectorAll('.z.sel'),function(e){return e.dataset.zone;}).join(',');
+      input.dispatchEvent(new Event('change'));
+    });
+  });
+});
+</script>

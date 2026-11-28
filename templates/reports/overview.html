@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<div class="pagehead"><div><h1>التقارير</h1><div class="sub">{{ month|date:"Y-m" }}</div></div><form method="get" class="inline" style="max-width:280px"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><button class="btn sec" style="flex:0">عرض</button></form></div>
+<div class="kpis">
+<div class="kpi" style="--c:var(--info)"><div class="ic"><svg class="ico"><use href="#i-file"/></svg></div><b>{{ revenue|money }}</b><span>إجمالي الفواتير</span></div>
+<div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ cost|money }}</b><span>تكلفة القطع</span></div>
+<div class="kpi" style="--c:var(--ok)"><div class="ic"><svg class="ico"><use href="#i-chart"/></svg></div><b>{{ profit|money }}</b><span>الربح</span></div>
+<div class="kpi" style="--c:var(--brand)"><div class="ic"><svg class="ico"><use href="#i-coin"/></svg></div><b>{{ collected|money }}</b><span>المحصّل فعلياً</span></div>
+<div class="kpi" style="--c:var(--violet)"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b>{{ ai_used }}/{{ ai_limit }}</b><span>استخدام الذكاء الاصطناعي</span></div></div>
+<div class="grid2"><div class="card"><h2>حسب الفني</h2><table><tr><th>الفني</th><th>الأوامر</th><th>الإيراد</th><th>الربح</th></tr>
+{% for name, t in by_tech %}<tr><td><b>{{ name }}</b></td><td>{{ t.orders }}</td><td>{{ t.revenue|money }}</td><td>{{ t.profit|money }}</td></tr>{% empty %}<tr><td colspan="4" class="empty">لا بيانات.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>أكثر القطع استهلاكاً</h2>{% for t in top_parts %}<div class="row" style="padding:8px 0;border-bottom:1px dashed var(--line)"><span>{{ t.description }}</span><b>{{ t.n|floatformat:"-2" }}</b></div>{% empty %}<div class="empty">لا بيانات.</div>{% endfor %}</div></div>
+<div class="card"><h2>ربح كل أمر</h2><table><tr><th>فاتورة</th><th>السيارة</th><th>الإجمالي</th><th>التكلفة</th><th>الربح</th></tr>
+{% for inv, c, p in rows %}<tr><td><a href="{% url 'invoices:detail' inv.pk %}">#{{ inv.number }}</a></td><td>{{ inv.order.vehicle.plate }}</td><td>{{ inv.total|money }}</td><td>{{ c|money }}</td><td><b style="color:var(--ok)">{{ p|money }}</b></td></tr>{% empty %}<tr><td colspan="5" class="empty">لا فواتير.</td></tr>{% endfor %}</table></div>{% endblock %}

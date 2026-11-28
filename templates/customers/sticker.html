@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load static %}{% block content %}
+<div class="pagehead noprint"><div><h1>ملصق جواز السيارة</h1><div class="sub">اطبعه والصقه على الزجاج الأمامي — العميل يمسحه ليرى سجله ويحجز</div></div><button class="btn" onclick="window.print()">طباعة</button></div>
+<div class="card" style="width:340px;margin:0 auto;text-align:center;border:2px solid var(--navy)">
+{% if request.workshop.logo %}<img src="{{ request.workshop.logo.url }}" alt="" style="height:46px;margin-bottom:10px">{% else %}<img src="{% static 'img/wordmark-navy.png' %}" alt="" style="height:42px;margin-bottom:10px">{% endif %}<div style="font-weight:800;color:var(--navy)">{{ request.workshop.name }}</div>
+<div style="margin:12px 0">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}</div>
+<div class="qrbox" style="width:190px;margin:0 auto">{{ qr_svg|safe }}</div>
+<p style="margin:12px 0 2px;font-weight:700">امسح لمتابعة صيانة سيارتك</p><p class="muted" style="font-size:.8rem;margin:0">وللحجز بدون اتصال</p></div>{% endblock %}

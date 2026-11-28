@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}أمر شغل جديد{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>أمر شغل جديد</h1><div class="sub">حدّد مكان العطل على الخريطة ليدخل في التشخيص</div></div></div>
+<form method="post" class="split">{% csrf_token %}
+<div class="card"><p>{{ form.vehicle.label_tag }}{{ form.vehicle }}{{ form.vehicle.errors }}</p>
+<p>{{ form.odometer.label_tag }}{{ form.odometer }}</p><p>{{ form.complaint.label_tag }}{{ form.complaint }}{{ form.complaint.errors }}</p>
+<p>{{ form.technician.label_tag }}{{ form.technician }}</p><button class="btn amber"><svg class="ico"><use href="#i-check"/></svg>حفظ وفتح الأمر</button></div>
+<div class="card"><h2>أين العطل؟</h2>{% include "_carmap.html" with selected="" interactive=True field_id="zones_input" %}
+<p class="muted" style="font-size:.82rem;text-align:center;margin:10px 0 0">اضغط على الأجزاء المتأثرة (يمكنك اختيار أكثر من جزء)</p></div></form>{% endblock %}

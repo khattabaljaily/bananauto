@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block content %}
+<div class="pagehead"><div><h1>أهلاً {{ user.display_name }}</h1><div class="sub">{{ request.workshop.name }} · {% now "l j F Y" %}</div></div></div>
+<div class="bento">
+  <div class="herocard">
+    <div><small>سيارات داخل الورشة الآن</small><div class="big">{{ active_count }}<span>سيارة</span></div></div>
+    <div class="duo">
+      {% if paid_today is not None %}<div><small>المحصّل اليوم</small><b>{{ paid_today|money }} <small>{{ request.workshop.currency }}</small></b></div>{% endif %}
+      <div><small>قيد الإصلاح</small><b>{{ n_in_progress }}</b></div>
+      <div><small>جاهزة للتسليم</small><b>{{ n_ready }}</b></div>
+    </div>
+  </div>
+  {% if low_stock is not None %}<div class="kpistack">
+  <a class="kpi" style="--c:var(--bad)" href="{% url 'inventory:list' %}?low=1"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ low_stock }}</b><span>قطع منخفضة بالمخزن</span></a>
+  <a class="kpi" style="--c:var(--info)" href="{% url 'customers:reminders' %}"><div class="ic"><svg class="ico"><use href="#i-bell"/></svg></div><b>{{ due_service }}</b><span>سيارات تستحق الصيانة</span></a>
+  {% if new_bookings %}<a class="kpi" style="--c:var(--amber-d)" href="{% url 'customers:bookings' %}"><div class="ic"><svg class="ico"><use href="#i-file"/></svg></div><b>{{ new_bookings }}</b><span>طلبات حجز جديدة</span></a>{% endif %}
+  </div>{% endif %}
+</div>
+<h2>مسار السيارات</h2>
+<div class="board">{% for code, label, n, orders in board %}
+  <div class="col"><h3><span class="badge {{ code }}">{{ label }}</span><em>{{ n }}</em></h3>
+  {% for o in orders %}<a class="ocard" href="{% url 'orders:detail' o.pk %}">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<div class="nm">{{ o.customer.name }}</div><div class="car">{{ o.vehicle.make }} {{ o.vehicle.model }}</div></a>
+  {% empty %}<div class="muted" style="text-align:center;padding:18px 0;font-size:.85rem">لا توجد سيارات</div>{% endfor %}</div>{% endfor %}</div>
+{% if week %}<div class="card" style="margin-top:20px"><h2>التحصيل آخر 7 أيام</h2><div class="bars">
+{% for day, amt, pct in week %}<div class="bar"><em>{% if amt %}{{ amt|money }}{% endif %}</em><i style="height:{{ pct }}%"></i><small>{{ day|date:"D" }}</small></div>{% endfor %}</div></div>{% endif %}
+{% endblock %}

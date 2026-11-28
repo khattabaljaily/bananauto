@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load wa %}{% block content %}
+<div class="pagehead"><div><h1>تذكيرات الصيانة الدورية</h1><div class="sub">سيارات يحين موعد صيانتها خلال 30 يوماً — تُحسب تلقائياً عند التسليم</div></div></div>
+<div class="card"><table><tr><th>السيارة</th><th>العميل</th><th>الموعد</th><th>العداد المتوقع</th><th></th></tr>
+{% for v in vehicles %}<tr><td>{% include "_plate.html" with p=v.plate s=v.plate_style size="" %} <span class="muted">{{ v.make }} {{ v.model }}</span></td><td>{{ v.customer.name }}</td>
+<td>{{ v.next_service_date|date:"Y-m-d" }} {% if v.next_service_date < today %}<span class="badge cancelled">متأخرة</span>{% endif %}</td><td>{{ v.next_service_km|default:"-" }}</td>
+<td>{% wa v.customer.phone "مرحباً "|add:v.customer.name|add:"، حان موعد الصيانة الدورية لسيارتك "|add:v.plate|add:" في "|add:request.workshop.name|add:". نسعد بخدمتك." as msg %}<a class="btn wa sm" href="{{ msg }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>تذكير واتساب</a></td></tr>
+{% empty %}<tr><td colspan="5" class="empty"><svg class="ico"><use href="#i-bell"/></svg>لا توجد سيارات تستحق الصيانة قريباً.</td></tr>{% endfor %}</table></div>{% endblock %}

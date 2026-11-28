@@ -1,0 +1,101 @@
+{% load static %}<!doctype html>
+<html lang="ar" dir="rtl">
+<head>{% include "_head.html" %}<title>{% block title %}بنان أوتو{% endblock %}</title></head>
+<body>
+{% include "_sprite.html" %}
+{% with name=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+<div class="shell">
+<aside class="side" id="side">
+  <div class="side-head">
+    <a class="brand" href="{% if request.workshop %}{% url 'dashboard' %}{% else %}{% url 'platform:home' %}{% endif %}"><img src="{% static 'img/mark.png' %}" alt=""><span class="lockup"><b>بنان أوتو</b><i></i><small>Banan Auto</small></span></a>
+    <button class="side-toggle" type="button" data-side-toggle title="طيّ القائمة" aria-label="طيّ القائمة"><svg class="ico"><use href="#i-chevron"/></svg></button>
+  </div>
+  {% if request.workshop %}<div class="shop">{% if request.workshop.logo %}<img src="{{ request.workshop.logo.url }}" alt="">{% endif %}<b>{{ request.workshop.name }}</b>{{ request.workshop.phone }}</div>{% else %}<div class="shop"><b>منصة بنان أوتو</b>لوحة المالك</div>{% endif %}
+  <nav class="rail">
+  {% if not request.workshop %}
+    <a class="nav {% if name == 'home' or name == 'workshop' %}on{% endif %}" href="{% url 'platform:home' %}" data-tip="الورش المشتركة"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">الورش المشتركة</span></a>
+    <a class="nav {% if name|slice:':5' == 'plate' %}on{% endif %}" href="{% url 'platform:plates' %}" data-tip="أشكال اللوحات"><svg class="ico"><use href="#i-car"/></svg><span class="lbl">أشكال اللوحات</span></a>
+  {% else %}
+    <a class="nav {% if name == 'dashboard' %}on{% endif %}" href="{% url 'dashboard' %}" data-tip="الرئيسية"><svg class="ico"><use href="#i-home"/></svg><span class="lbl">الرئيسية</span></a>
+    <a class="nav {% if ns == 'orders' and name != 'obd' and name != 'bays' %}on{% endif %}" href="{% url 'orders:list' %}" data-tip="أوامر الشغل"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">أوامر الشغل</span></a>
+    <a class="nav {% if name == 'bays' %}on{% endif %}" href="{% url 'orders:bays' %}" data-tip="لوحة الورشة"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">لوحة الورشة</span></a>
+    <a class="nav {% if name == 'obd' %}on{% endif %}" href="{% url 'orders:obd' %}" data-tip="أكواد OBD"><svg class="ico"><use href="#i-cpu"/></svg><span class="lbl">أكواد OBD</span></a>
+    {% if user.role != 'technician' %}
+    <a class="nav {% if ns == 'customers' and name != 'reminders' and name != 'bookings' %}on{% endif %}" href="{% url 'customers:list' %}" data-tip="العملاء"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">العملاء</span></a>
+    <a class="nav {% if ns == 'invoices' %}on{% endif %}" href="{% url 'invoices:list' %}" data-tip="الفواتير"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">الفواتير</span></a>
+    <a class="nav {% if ns == 'inventory' %}on{% endif %}" href="{% url 'inventory:list' %}" data-tip="المخزن"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">المخزن</span></a>
+    <a class="nav {% if name == 'reminders' %}on{% endif %}" href="{% url 'customers:reminders' %}" data-tip="التذكيرات"><svg class="ico"><use href="#i-bell"/></svg><span class="lbl">التذكيرات</span></a>
+    <a class="nav {% if name == 'bookings' %}on{% endif %}" href="{% url 'customers:bookings' %}" data-tip="طلبات الحجز"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">طلبات الحجز</span>{% if nav_new_bookings %}<span class="cnt">{{ nav_new_bookings }}</span>{% endif %}</a>
+    {% endif %}
+    {% if user.role == 'owner' %}
+    <a class="nav {% if ns == 'reports' %}on{% endif %}" href="{% url 'reports:overview' %}" data-tip="التقارير"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">التقارير</span></a>
+    <a class="nav {% if name == 'team' or name == 'team_add' %}on{% endif %}" href="{% url 'team' %}" data-tip="الفريق"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">الفريق</span></a>
+    <a class="nav {% if name == 'workshop_settings' %}on{% endif %}" href="{% url 'workshop_settings' %}" data-tip="إعدادات الورشة"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">إعدادات الورشة</span></a>
+    {% endif %}
+  {% endif %}
+  </nav>
+  <div class="side-foot"><span class="avatar">{{ user.display_name|slice:":1" }}</span><span class="nm">{{ user.display_name }}<small>{{ user.get_role_display }}</small></span>
+    <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button class="iconbtn" title="تسجيل الخروج" aria-label="تسجيل الخروج"><svg class="ico"><use href="#i-logout"/></svg></button></form></div>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <button class="iconbtn burger" type="button" onclick="document.body.classList.toggle('menu')" aria-label="القائمة"><svg class="ico"><use href="#i-menu"/></svg></button>
+    {% if request.workshop %}<button class="searchbtn" type="button" data-search-open><svg class="ico"><use href="#i-search"/></svg><span class="lbl2">ابحث عن لوحة أو عميل أو أمر شغل</span><kbd>/</kbd></button>{% endif %}
+    <span style="flex:1"></span>
+    {% if request.workshop and user.role != 'technician' %}<a class="btn amber" href="{% url 'orders:quick' %}"><svg class="ico"><use href="#i-plus"/></svg>استقبال سيارة</a>{% endif %}
+  </div>
+  <main class="page" onclick="document.body.classList.remove('menu')">
+    {% if request.workshop.subscription_expired and user.role == 'owner' %}<div class="msg error">انتهى اشتراك الورشة في {{ request.workshop.subscription_ends|date:"Y-m-d" }}. تواصل مع بنان للتجديد.</div>{% endif %}
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div></div>
+{% if request.workshop %}
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="بحث"><div class="pbox">
+  <input id="pq" placeholder="ابحث برقم اللوحة أو اسم العميل أو رقم الأمر…" autocomplete="off">
+  <div class="pres" id="pres">
+    <div class="pgrp">اختصارات</div>
+    {% if user.role != 'technician' %}<a class="pitem" href="{% url 'orders:quick' %}"><svg class="ico"><use href="#i-plus"/></svg><span><b>استقبال سيارة</b><small>أمر شغل جديد في 30 ثانية</small></span></a>{% endif %}
+    <a class="pitem" href="{% url 'orders:list' %}"><svg class="ico"><use href="#i-tool"/></svg><span><b>أوامر الشغل</b></span></a>
+    <a class="pitem" href="{% url 'orders:bays' %}"><svg class="ico"><use href="#i-chart"/></svg><span><b>لوحة الورشة الحية</b></span></a>
+    {% if user.role != 'technician' %}<a class="pitem" href="{% url 'customers:list' %}"><svg class="ico"><use href="#i-users"/></svg><span><b>العملاء</b></span></a>
+    <a class="pitem" href="{% url 'invoices:list' %}"><svg class="ico"><use href="#i-file"/></svg><span><b>الفواتير</b></span></a>{% endif %}
+  </div>
+  <div class="pfoot"><span>↑ ↓ للتنقل</span><span>Enter للفتح</span><span>Esc للإغلاق</span></div></div></div>
+{% endif %}
+{% endwith %}
+{% include "_scripts.html" %}
+<script>
+(function(){
+  var pal=document.getElementById('palette');if(!pal)return;
+  var q=document.getElementById('pq'),res=document.getElementById('pres'),home=res.innerHTML,t,sel=-1;
+  function open(){pal.classList.add('open');q.value='';res.innerHTML=home;sel=-1;setTimeout(function(){q.focus()},20)}
+  function close(){pal.classList.remove('open')}
+  function items(){return res.querySelectorAll('.pitem')}
+  function mark(i){var a=items();a.forEach(function(e){e.classList.remove('sel')});if(a[i]){a[i].classList.add('sel');a[i].scrollIntoView({block:'nearest'});sel=i}}
+  function render(d){
+    res.innerHTML='';
+    if(!d.groups.length){var e=document.createElement('div');e.className='pempty';e.textContent='لا نتائج';res.appendChild(e);return}
+    d.groups.forEach(function(g){
+      var h=document.createElement('div');h.className='pgrp';h.textContent=g.label;res.appendChild(h);
+      g.items.forEach(function(it){var a=document.createElement('a');a.className='pitem';a.href=it.url;
+        a.innerHTML='<svg class="ico"><use href="#i-search"/></svg><span><b></b><small></small></span>';
+        a.querySelector('b').textContent=it.title;a.querySelector('small').textContent=it.sub;res.appendChild(a)});
+    });sel=-1;mark(0)}
+  q.addEventListener('input',function(){clearTimeout(t);var v=q.value.trim();
+    if(!v){res.innerHTML=home;sel=-1;return}
+    t=setTimeout(function(){fetch('{% url "search" %}?q='+encodeURIComponent(v)).then(function(r){return r.json()}).then(render)},170)});
+  document.querySelectorAll('[data-search-open]').forEach(function(b){b.addEventListener('click',open)});
+  pal.addEventListener('click',function(e){if(e.target===pal)close()});
+  document.addEventListener('keydown',function(e){
+    var typing=/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'');
+    if((e.key==='/'&&!typing)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDefault();open();return}
+    if(!pal.classList.contains('open'))return;
+    if(e.key==='Escape')close();
+    else if(e.key==='ArrowDown'){e.preventDefault();mark(Math.min(sel+1,items().length-1))}
+    else if(e.key==='ArrowUp'){e.preventDefault();mark(Math.max(sel-1,0))}
+    else if(e.key==='Enter'){var a=items()[sel>=0?sel:0];if(a)location.href=a.href}
+  });
+})();
+</script>
+</body></html>

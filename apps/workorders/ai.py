@@ -1,0 +1,253 @@
+"""
+AI preliminary diagnosis (Claude).
+
+The model only suggests: likely causes, checks, severity and candidate quote lines.
+Prices are never produced by the model — the workshop fills them in.
+"""
+import json
+
+import anthropic
+from django.conf import settings
+
+from .zones import ZONE_CODES, ZONE_LABELS
+
+SYSTEM_PROMPT = """أنت مساعد تشخيص أعطال سيارات داخل نظام إدارة ورشة في الخليج العربي.
+تستلم وصف العميل للعطل وبيانات السيارة وتاريخ صيانتها السابق في الورشة، وتعطي تشخيصاً مبدئياً يساعد الفني.
+
+القواعد:
+- اكتب بالعربية الواضحة المبسطة، وبمصطلحات يفهمها الفنيون في الخليج.
+- رتّب الأسباب المحتملة من الأرجح إلى الأقل ترجيحاً، واربط كل سبب بما ورد في الوصف وببيانات السيارة (الماركة، السنة، العداد، الأعطال السابقة).
+- اذكر لكل سبب فحوصات عملية مرتبة من الأرخص والأسرع إلى الأعمق.
+- لا تؤكد سبباً دون فحص. هذا تشخيص مبدئي وليس حكماً نهائياً.
+- إن كان الوصف ناقصاً فاطرح أسئلة توضيحية قصيرة يمكن للمستقبِل أن يسألها للعميل.
+- قيّم الخطورة: safe (آمن للقيادة)، caution (يُصلح قريباً)، stop_driving (لا تقد السيارة، خطر على السلامة).
+- اقترح بنود أجور وقطع غيار محتملة فقط، دون أي أسعار.
+- حدّد لكل سبب المنطقة المناسبة من الخريطة: engine, front_axle, electrical, ac, transmission, fuel, rear_axle, exhaust, tires, body (أو other إن لم تنطبق). إن حدّد المستقبِل مناطق فركّز عليها لكن لا تتجاهل أسباباً أرجح في مناطق أخرى.
+- لا تخترع أرقام قطع أو مواصفات غير مؤكدة.
+- كن موجزاً: حتى 5 أسباب، وحتى 5 أسئلة، وحتى 8 بنود مقترحة (الأرجح فقط).
+- في النصوص الحرة لا تكتب قيم الحقول بالإنجليزية (مثل stop_driving)، اكتبها بالعربية."""
+
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["summary", "severity", "severity_reason", "follow_up_questions", "causes", "suggested_items"],
+    "properties": {
+        "summary": {"type": "string"},
+        "severity": {"type": "string", "enum": ["safe", "caution", "stop_driving"]},
+        "severity_reason": {"type": "string"},
+        "follow_up_questions": {"type": "array", "items": {"type": "string"}},
+        "causes": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["name", "likelihood", "reasoning", "checks", "zone"],
+            "properties": {
+                "name": {"type": "string"},
+                "zone": {"type": "string", "enum": ZONE_CODES + ["other"]},
+                "likelihood": {"type": "string", "enum": ["high", "medium", "low"]},
+                "reasoning": {"type": "string"},
+                "checks": {"type": "array", "items": {"type": "string"}},
+            }}},
+        "suggested_items": {"type": "array", "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["kind", "description", "quantity"],
+            "properties": {
+                "kind": {"type": "string", "enum": ["labor", "part"]},
+                "description": {"type": "string"},
+                "quantity": {"type": "number"},
+            }}},
+    },
+}
+
+
+class DiagnosisError(Exception):
+    """Raised with a user-facing Arabic message."""
+
+
+def is_enabled():
+    return bool(settings.ANTHROPIC_API_KEY)
+
+
+def used_this_month(workshop):
+    """AI calls this calendar month (order diagnoses + every other AI request)."""
+    from django.utils import timezone
+    from .models import AiRequest, Diagnosis
+    start = timezone.localtime().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return (Diagnosis.objects.filter(order__workshop=workshop, created_at__gte=start).count()
+            + AiRequest.objects.filter(workshop=workshop, created_at__gte=start).count())
+
+
+def check_quota(workshop):
+    if used_this_month(workshop) >= workshop.ai_monthly_limit:
+        raise DiagnosisError('استنفدت حد استخدامات الذكاء الاصطناعي لهذا الشهر.')
+
+
+def _history_text(order, limit=5):
+    from .models import WorkOrder
+    prev = (WorkOrder.objects.filter(workshop=order.workshop, vehicle=order.vehicle)
+            .exclude(pk=order.pk).order_by('-created_at')[:limit])
+    lines = []
+    for o in prev:
+        items = '، '.join(i.description for i in o.items.all()) or 'بدون بنود'
+        odo = f' عند {o.odometer} كم' if o.odometer else ''
+        lines.append(f'- {o.created_at:%Y-%m-%d}{odo}: {o.complaint} ← {items}')
+    text = '\n'.join(lines) or 'لا يوجد تاريخ سابق في الورشة.'
+    similar = (WorkOrder.objects.filter(workshop=order.workshop, vehicle__make=order.vehicle.make,
+                                        vehicle__model=order.vehicle.model, status__in=('ready', 'delivered'))
+               .exclude(vehicle=order.vehicle).order_by('-created_at')[:5]) if order.vehicle.make else []
+    cases = []
+    for o in similar:
+        items = '، '.join(i.description for i in o.items.all()) or 'بدون بنود'
+        cases.append(f'- {o.complaint} ← {items}')
+    if cases:
+        text += '\n\nحالات سابقة لنفس الموديل في الورشة (للاستئناس):\n' + '\n'.join(cases)
+    return text
+
+
+def build_user_message(order):
+    v = order.vehicle
+    return (
+        f'السيارة: {v.make} {v.model} {v.year or ""} — اللون: {v.color or "-"}\n'
+        f'قراءة العداد: {order.odometer or "غير مسجلة"} كم\n'
+        f'المناطق التي حددها المستقبِل على الخريطة: {"، ".join(ZONE_LABELS[z] for z in order.zones if z in ZONE_LABELS) or "لم يحدد"}\n\n'
+        f'شكوى العميل:\n{order.complaint}\n\n'
+        f'تاريخ الصيانة السابق لهذه السيارة:\n{_history_text(order)}'
+    )
+
+
+def get_client():
+    return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, max_retries=2, timeout=120.0)
+
+
+def _ask(content, system, schema=None, client=None, max_tokens=16000):
+    """One Claude call. Returns (text_or_dict, usage). Raises DiagnosisError with an Arabic message."""
+    if not is_enabled() and client is None:
+        raise DiagnosisError('ميزة الذكاء الاصطناعي غير مفعّلة: لم يُضبط مفتاح Claude في الإعدادات.')
+    client = client or get_client()
+    output_config = {"effort": settings.AI_EFFORT}
+    if schema:
+        output_config["format"] = {"type": "json_schema", "schema": schema}
+    try:
+        response = client.messages.create(
+            model=settings.AI_MODEL, max_tokens=max_tokens, system=system,
+            output_config=output_config, messages=[{"role": "user", "content": content}])
+    except anthropic.RateLimitError:
+        raise DiagnosisError('الخدمة مشغولة حالياً، حاول بعد دقيقة.')
+    except anthropic.AuthenticationError:
+        raise DiagnosisError('مفتاح Claude غير صحيح، راجع الإعدادات.')
+    except anthropic.APIConnectionError:
+        raise DiagnosisError('تعذر الاتصال بخدمة الذكاء الاصطناعي، تحقق من الإنترنت.')
+    except anthropic.APIStatusError as e:
+        raise DiagnosisError(f'خطأ من خدمة الذكاء الاصطناعي ({e.status_code}).')
+    if response.stop_reason in ('refusal', 'max_tokens'):
+        raise DiagnosisError('لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات.')
+    text = next((b.text for b in response.content if b.type == 'text'), '')
+    if not schema:
+        return text.strip(), response.usage
+    try:
+        return json.loads(text), response.usage
+    except json.JSONDecodeError:
+        raise DiagnosisError('رد غير مفهوم من الخدمة، أعد المحاولة.')
+
+
+def diagnose(order, client=None):
+    return _ask(build_user_message(order), SYSTEM_PROMPT, SCHEMA, client)
+
+
+# ── Customer-friendly explanation (plain text for WhatsApp) ─────────
+EXPLAIN_SYSTEM = """أنت مستقبِل في ورشة سيارات في الخليج. اكتب رسالة واتساب قصيرة ودودة للعميل (لهجة بيضاء مفهومة، بدون مصطلحات فنية معقدة).
+اشرح له: ما المشكلة المحتملة بكلمات بسيطة، ولماذا الإصلاح مهم، وما الخطوة التالية.
+لا تذكر أسعاراً، ولا تؤكد سبباً قبل الفحص. لا تزيد عن 6 أسطر. اذكر درجة الخطورة إن كانت تمس السلامة."""
+
+
+def explain_for_customer(order, diagnosis_result, client=None):
+    content = (f'اسم العميل: {order.customer.name}\nالورشة: {order.workshop.name}\n'
+               f'السيارة: {order.vehicle.make} {order.vehicle.model}\nشكوى العميل: {order.complaint}\n\n'
+               f'نتيجة التشخيص المبدئي (JSON):\n{json.dumps(diagnosis_result, ensure_ascii=False)}')
+    return _ask(content, EXPLAIN_SYSTEM, None, client, max_tokens=4000)
+
+
+# ── OBD codes ───────────────────────────────────────────────────────
+OBD_SYSTEM = """أنت خبير تشخيص سيارات. يُعطى لك كود عطل OBD-II (مثل P0301) وبيانات السيارة إن وُجدت.
+اشرح معناه بالعربية المبسطة، وأرجح الأسباب مع فحوصات عملية مرتبة من الأرخص، وقيّم الخطورة.
+إن لم تكن متأكداً من معنى الكود فقل ذلك صراحة ولا تخترع. الكودات الخاصة بالشركة المصنعة (تبدأ برقم 1 بعد الحرف) اذكر أن معناها يختلف حسب الماركة."""
+
+OBD_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["code", "meaning", "severity", "severity_reason", "causes", "checks", "notes"],
+    "properties": {
+        "code": {"type": "string"}, "meaning": {"type": "string"},
+        "severity": {"type": "string", "enum": ["safe", "caution", "stop_driving"]},
+        "severity_reason": {"type": "string"},
+        "causes": {"type": "array", "items": {"type": "string"}},
+        "checks": {"type": "array", "items": {"type": "string"}},
+        "notes": {"type": "string"},
+    },
+}
+
+
+def lookup_obd(code, vehicle=None, client=None):
+    car = f'{vehicle.make} {vehicle.model} {vehicle.year or ""}' if vehicle else 'غير محددة'
+    return _ask(f'الكود: {code}\nالسيارة: {car}', OBD_SYSTEM, OBD_SCHEMA, client, max_tokens=8000)
+
+
+# ── Photo analysis ──────────────────────────────────────────────────
+PHOTO_SYSTEM = """أنت فني تشخيص سيارات. تُعطى صورة (لوحة تنبيهات، تسريب، قطعة تالفة، إطار...) مع ملاحظة اختيارية.
+صف ما تراه بدقة، ثم أرجح المشكلات المحتملة، وقيّم الخطورة، واقترح خطوات الفحص التالية.
+إن كانت الصورة غير واضحة أو لا تتعلق بسيارة فقل ذلك ولا تخمّن. كل ما تقوله مبدئي ويحتاج فحصاً."""
+
+PHOTO_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["observations", "likely_issues", "severity", "severity_reason", "next_steps"],
+    "properties": {
+        "observations": {"type": "string"},
+        "likely_issues": {"type": "array", "items": {"type": "string"}},
+        "severity": {"type": "string", "enum": ["safe", "caution", "stop_driving"]},
+        "severity_reason": {"type": "string"},
+        "next_steps": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+
+def analyze_photo(order, image_bytes, media_type, note='', client=None):
+    import base64
+    if media_type not in ALLOWED_IMAGE_TYPES:
+        raise DiagnosisError('نوع الصورة غير مدعوم (JPG أو PNG أو WebP).')
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise DiagnosisError('الصورة كبيرة (الحد 5 ميجابايت).')
+    v = order.vehicle
+    content = [
+        {"type": "image", "source": {"type": "base64", "media_type": media_type,
+                                     "data": base64.standard_b64encode(image_bytes).decode()}},
+        {"type": "text", "text": f'السيارة: {v.make} {v.model} {v.year or ""}\nشكوى العميل: {order.complaint}\nملاحظة: {note or "-"}'},
+    ]
+    return _ask(content, PHOTO_SYSTEM, PHOTO_SCHEMA, client, max_tokens=8000)
+
+
+# ── Licence plate reading (reception in 30 seconds) ─────────────────
+PLATE_SYSTEM = """تُعطى صورة لسيارة أو للوحة ترخيص (غالباً خليجية). اقرأ رقم اللوحة بدقة كما هو مكتوب (أرقام فقط وبدون مسافات). وحدّد نوع اللوحة من لونها وكتابتها إن أمكن (type) من الأنواع المعطاة، أو اتركه فارغاً إن لم يكن واضحاً، واستنتج ماركة السيارة وموديلها ولونها إن ظهرت بوضوح.
+إن لم تُقرأ اللوحة بوضوح فاترك plate فارغاً وقل ذلك في notes. لا تخمّن الأرقام أبداً."""
+
+PLATE_SCHEMA = {
+    "type": "object", "additionalProperties": False,
+    "required": ["plate", "type", "make", "model", "color", "confidence", "notes"],
+    "properties": {
+        "plate": {"type": "string"}, "type": {"type": "string"}, "make": {"type": "string"}, "model": {"type": "string"},
+        "color": {"type": "string"},
+        "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+        "notes": {"type": "string"},
+    },
+}
+
+
+def identify_plate(image_bytes, media_type, client=None):
+    import base64
+    if media_type not in ALLOWED_IMAGE_TYPES:
+        raise DiagnosisError('نوع الصورة غير مدعوم (JPG أو PNG أو WebP).')
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise DiagnosisError('الصورة كبيرة (الحد 5 ميجابايت).')
+    content = [{"type": "image", "source": {"type": "base64", "media_type": media_type,
+                                            "data": base64.standard_b64encode(image_bytes).decode()}},
+               {"type": "text", "text": "اقرأ اللوحة وبيانات السيارة."}]
+    return _ask(content, PLATE_SYSTEM, PLATE_SCHEMA, client, max_tokens=4000)

@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% block title %}لوحة الورشة{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>لوحة الورشة الحية</h1><div class="sub">{{ bays|length }} منصة · {{ bays_free }} فارغة · اسحب السيارة إلى المنصة لتبدأ العدّاد</div></div>
+{% if user.role != 'technician' %}<form method="post" action="{% url 'orders:bay_create' %}" class="inline noprint" style="max-width:320px">{% csrf_token %}<input name="name" placeholder="اسم منصة جديدة (مثال: منصة 4)" required><button class="btn sec" style="flex:0">إضافة</button></form>{% endif %}</div>
+<div class="floor">
+<div class="bays">{% for b in bays %}<div class="bay {% if b.order %}busy{% endif %}" data-bay="{{ b.id }}">
+<div class="bayhead"><b>{{ b.name }}</b>{% if not b.order and user.role != 'technician' %}<form method="post" action="{% url 'orders:bay_delete' b.id %}">{% csrf_token %}<button class="iconx" title="حذف المنصة">×</button></form>{% endif %}</div>
+{% if b.order %}{% with o=b.order %}<div class="bcar"><a href="{% url 'orders:detail' o.pk %}">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}</a>
+<div class="nm">{{ o.customer.name }}</div><div class="muted" style="font-size:.82rem">{{ o.vehicle.make }} {{ o.vehicle.model }}{% if o.technician %} · {{ o.technician.display_name }}{% endif %}</div>
+{% if o.started_at %}<div class="timer {{ o.level }}" data-start="{{ o.started_at|date:'c' }}" data-est="{{ o.estimated_minutes|default:0 }}">--:--</div>{% else %}<div class="muted" style="margin:8px 0">لم يبدأ العمل</div>{% endif %}
+{% if o.estimated_minutes %}<div class="meter2"><i class="{{ o.level }}" style="width:{{ o.pct|default:0 }}%"></i></div>{% endif %}
+{% if user.role != 'technician' %}<form method="post" action="{% url 'orders:estimate' o.pk %}" class="inline" style="margin-top:8px">{% csrf_token %}<input type="number" name="minutes" min="5" step="5" value="{{ o.estimated_minutes|default_if_none:'' }}" placeholder="الوقت المقدّر (د)" style="padding:4px 8px"><button class="btn sm sec" style="flex:0">حفظ</button></form>
+<form method="post" action="{% url 'orders:bay_assign' %}" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="order" value="{{ o.pk }}"><input type="hidden" name="bay" value=""><button class="btn sm sec">إخلاء المنصة</button></form>{% endif %}</div>{% endwith %}
+{% else %}<div class="bfree"><svg class="ico" style="width:2em;height:2em"><use href="#i-tool"/></svg><div>فارغة</div></div>{% endif %}</div>
+{% empty %}<div class="card empty" style="grid-column:1/-1">أضف منصات الورشة من الأعلى.</div>{% endfor %}</div>
+<aside class="queue" data-bay="">
+<h3 style="margin-top:0">بالانتظار ({{ queue|length }})</h3>
+{% for o in queue %}<div class="qcard" draggable="{% if user.role != 'technician' %}true{% else %}false{% endif %}" data-order="{{ o.pk }}">
+<div class="row">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
+<div class="nm"><a href="{% url 'orders:detail' o.pk %}">{{ o.customer.name }}</a></div><div class="muted" style="font-size:.8rem">{{ o.complaint|truncatechars:50 }}</div>
+{% if user.role != 'technician' and bays %}<form method="post" action="{% url 'orders:bay_assign' %}" class="inline" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="order" value="{{ o.pk }}"><select name="bay" style="padding:3px 6px">{% for b in bays %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select><button class="btn sm sec" style="flex:0">نقل</button></form>{% endif %}</div>
+{% empty %}<div class="empty">لا سيارات بالانتظار.</div>{% endfor %}
+{% if ready %}<h3>جاهزة للتسليم ({{ ready|length }})</h3>{% for o in ready %}<div class="qcard"><div class="row">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="badge ready">جاهزة</span></div><div class="nm"><a href="{% url 'orders:detail' o.pk %}">{{ o.customer.name }}</a></div></div>{% endfor %}{% endif %}
+</aside></div>
+<div id="toast" class="msg error" style="display:none;position:fixed;bottom:20px;inset-inline-start:20px;z-index:50"></div>
+<style>
+.floor{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
+.bays{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.bay{background:var(--card);border:2px dashed var(--line2);border-radius:var(--r);padding:12px;min-height:200px;transition:border-color .15s,background .15s}
+.bay.busy{border-style:solid;border-color:var(--navy)}.bay.over{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 8%,var(--card))}
+.bayhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.bayhead form{margin:0}
+.iconx{background:none;border:0;color:var(--slate);font-size:1.3rem;cursor:pointer;line-height:1}.iconx:hover{color:var(--bad)}
+.bfree{display:grid;place-items:center;text-align:center;color:var(--slate);height:130px;opacity:.7}
+.bcar .nm{font-weight:700;margin-top:6px}
+.timer{font-size:1.7rem;font-weight:800;margin:8px 0;font-variant-numeric:tabular-nums;color:var(--navy)}
+.timer.warn{color:var(--warn)}.timer.late{color:var(--bad)}
+.meter2{height:6px;background:var(--paper);border-radius:6px;overflow:hidden}.meter2 i{display:block;height:100%;background:var(--navy)}.meter2 i.warn{background:var(--amber)}.meter2 i.late{background:var(--bad)}
+.queue{background:var(--card2);border:2px dashed var(--line2);border-radius:var(--r);padding:12px;min-height:200px}.queue.over{border-color:var(--amber)}
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:grab}.qcard.drag{opacity:.4}
+@media(max-width:1000px){.floor{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+  var token=document.querySelector('[name=csrfmiddlewaretoken]');token=token&&token.value;
+  function two(n){return (n<10?'0':'')+n}
+  function tick(){document.querySelectorAll('.timer[data-start]').forEach(function(t){
+    var s=Math.max(0,Math.floor((Date.now()-new Date(t.dataset.start))/1000));
+    t.textContent=(s>=3600?Math.floor(s/3600)+':':'')+two(Math.floor(s%3600/60))+':'+two(s%60);
+    var est=+t.dataset.est;if(est){var m=s/60;t.className='timer '+(m>est?'late':m>est*.8?'warn':'');}
+  });}
+  tick();setInterval(tick,1000);
+  var dragId=null;
+  document.querySelectorAll('.qcard[draggable=true]').forEach(function(c){
+    c.addEventListener('dragstart',function(e){dragId=c.dataset.order;c.classList.add('drag');e.dataTransfer.setData('text/plain',dragId);});
+    c.addEventListener('dragend',function(){c.classList.remove('drag');});
+  });
+  function drop(zone,bay){
+    zone.addEventListener('dragover',function(e){e.preventDefault();zone.classList.add('over');});
+    zone.addEventListener('dragleave',function(){zone.classList.remove('over');});
+    zone.addEventListener('drop',function(e){e.preventDefault();zone.classList.remove('over');
+      var id=e.dataTransfer.getData('text/plain')||dragId;if(!id)return;
+      var fd=new FormData();fd.append('order',id);fd.append('bay',bay);fd.append('csrfmiddlewaretoken',token);
+      fetch('{% url "orders:bay_assign" %}',{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'}}).then(function(r){return r.json()}).then(function(j){
+        if(j.ok)location.reload();else{var t=document.getElementById('toast');t.textContent=j.error;t.style.display='';setTimeout(function(){t.style.display='none'},3500);}});
+    });
+  }
+  if(token){document.querySelectorAll('.bay').forEach(function(b){drop(b,b.dataset.bay)});drop(document.querySelector('.queue'),'');}
+})();
+</script>{% endblock %}

@@ -1,0 +1,19 @@
+{# Interactive car map. ctx: selected (list), heat (dict zone->high|medium|low), interactive (bool), field_id (hidden input id) #}
+<div class="carmap {% if interactive %}interactive{% endif %}" {% if interactive %}data-input="{{ field_id }}"{% endif %}>
+<svg viewBox="0 0 200 420" role="img" aria-label="خريطة السيارة">
+  <path class="shell" d="M52 14h96c14 0 24 10 26 28l4 70v196l-4 70c-2 18-12 28-26 28H52c-14 0-24-10-26-28l-4-70V112l4-70c2-18 12-28 26-28z"/>
+  <path class="glass" d="M60 126h80l10 22H50zM52 206h96l-6 52H58zM56 262h88l8 36H48z"/>
+  <g class="z {{ heat.tires }}{% if 'tires' in selected %} sel{% endif %}" data-zone="tires"><title>الإطارات</title>
+    <rect x="6" y="92" width="16" height="32" rx="4"/><rect x="178" y="92" width="16" height="32" rx="4"/><rect x="6" y="326" width="16" height="32" rx="4"/><rect x="178" y="326" width="16" height="32" rx="4"/></g>
+  <g class="z {{ heat.engine }}{% if 'engine' in selected %} sel{% endif %}" data-zone="engine"><title>المحرك</title><rect x="48" y="24" width="104" height="62" rx="10"/><text x="100" y="62">المحرك</text></g>
+  <g class="z {{ heat.front_axle }}{% if 'front_axle' in selected %} sel{% endif %}" data-zone="front_axle"><title>المحور الأمامي</title><rect x="28" y="92" width="144" height="28" rx="8"/><text x="100" y="110">المحور الأمامي</text></g>
+  <g class="z {{ heat.electrical }}{% if 'electrical' in selected %} sel{% endif %}" data-zone="electrical"><title>الكهرباء واللوحة</title><rect x="58" y="126" width="84" height="24" rx="6"/><text x="100" y="142">الكهرباء</text></g>
+  <g class="z {{ heat.ac }}{% if 'ac' in selected %} sel{% endif %}" data-zone="ac"><title>المكيف</title><rect x="58" y="156" width="84" height="44" rx="8"/><text x="100" y="182">المكيف</text></g>
+  <g class="z {{ heat.transmission }}{% if 'transmission' in selected %} sel{% endif %}" data-zone="transmission"><title>ناقل الحركة</title><rect x="80" y="206" width="40" height="56" rx="8"/><text x="100" y="238">القير</text></g>
+  <g class="z {{ heat.fuel }}{% if 'fuel' in selected %} sel{% endif %}" data-zone="fuel"><title>الوقود</title><rect x="58" y="268" width="84" height="48" rx="8"/><text x="100" y="296">الوقود</text></g>
+  <g class="z {{ heat.rear_axle }}{% if 'rear_axle' in selected %} sel{% endif %}" data-zone="rear_axle"><title>المحور الخلفي</title><rect x="28" y="326" width="144" height="28" rx="8"/><text x="100" y="344">المحور الخلفي</text></g>
+  <g class="z {{ heat.exhaust }}{% if 'exhaust' in selected %} sel{% endif %}" data-zone="exhaust"><title>العادم</title><rect x="68" y="360" width="64" height="34" rx="8"/><text x="100" y="381">العادم</text></g>
+  <g class="z {{ heat.body }}{% if 'body' in selected %} sel{% endif %}" data-zone="body"><title>الهيكل والزجاج</title><rect x="22" y="152" width="30" height="170" rx="8"/><rect x="148" y="152" width="30" height="170" rx="8"/><rect x="60" y="4" width="80" height="14" rx="6"/><rect x="60" y="402" width="80" height="14" rx="6"/></g>
+</svg>
+{% if interactive %}<input type="hidden" name="zones" id="{{ field_id }}" value="{{ selected|join:',' }}">{% endif %}
+</div>

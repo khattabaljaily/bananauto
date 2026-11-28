@@ -1,0 +1,23 @@
+from django import forms
+from .models import Customer, Vehicle
+
+
+class CustomerForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = ('name', 'phone', 'notes')
+        widgets = {'notes': forms.Textarea(attrs={'rows': 2})}
+
+
+from apps.core.models import PlateStyle
+
+
+class VehicleForm(forms.ModelForm):
+    class Meta:
+        model = Vehicle
+        fields = ('plate', 'plate_style', 'make', 'model', 'year', 'color', 'vin')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['plate_style'].queryset = PlateStyle.objects.filter(is_active=True)
+        self.fields['plate_style'].empty_label = 'خصوصي (الافتراضي)'

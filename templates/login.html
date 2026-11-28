@@ -1,0 +1,5 @@
+{% extends "base_public.html" %}{% block title %}دخول — بنان أوتو{% endblock %}
+{% block content %}<div class="authwrap">{% include "_hero.html" %}
+<div class="authform"><h1>أهلاً بعودتك</h1><p class="muted" style="margin:0 0 22px">سجّل الدخول لإدارة ورشتك</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn block">دخول</button></form>
+<p class="muted" style="margin-top:18px">ورشة جديدة؟ <a href="{% url 'register' %}"><b>سجّل ورشتك مجاناً</b></a></p></div></div>{% endblock %}

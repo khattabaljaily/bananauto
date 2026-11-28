@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}لوحة المنصة{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>لوحة المنصة</h1><div class="sub">كل الورش المشتركة في بنان أوتو</div></div></div>
+<div class="kpis">
+<div class="kpi"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ total }}</b><span>ورش مسجلة ({{ active }} نشطة)</span></div>
+<div class="kpi"><div class="ic"><svg class="ico"><use href="#i-bell"/></svg></div><b>{{ ending }}</b><span>تنتهي اشتراكاتها خلال 7 أيام</span></div>
+<div class="kpi"><div class="ic"><svg class="ico"><use href="#i-tool"/></svg></div><b>{{ orders_month }}</b><span>أوامر شغل هذا الشهر</span></div>
+<div class="kpi"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b>{{ ai_calls }}</b><span>استخدامات الذكاء الاصطناعي · ≈ <bdi dir="ltr">${{ ai_cost|money }}</bdi></span></div></div>
+<div class="card"><table><tr><th>الورشة</th><th>المالك</th><th>الباقة</th><th>الاشتراك</th><th>مستخدمون</th><th>أوامر (الشهر)</th><th>الذكاء الاصطناعي</th><th>الحالة</th><th></th></tr>
+{% for r in rows %}{% with w=r.w %}<tr><td><a href="{% url 'platform:workshop' w.pk %}"><b>{{ w.name }}</b></a><div class="muted" style="font-size:.78rem">منذ {{ w.created_at|date:"Y-m-d" }}</div></td>
+<td>{{ r.owner.display_name|default:"—" }}<div class="muted" style="font-size:.78rem" dir="ltr">{{ w.phone }}</div></td><td>{{ w.get_plan_display }}</td>
+<td>{% if w.subscription_ends %}{{ w.subscription_ends|date:"Y-m-d" }}{% if w.subscription_expired %} <span class="badge cancelled">منتهي</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+<td>{{ w.n_users }}</td><td>{{ w.n_orders_month }} <span class="muted">/ {{ w.n_orders }}</span></td><td>{{ r.ai_used }} / {{ w.ai_monthly_limit }}</td>
+<td>{% if w.is_active %}<span class="badge ready">نشطة</span>{% else %}<span class="badge cancelled">موقوفة</span>{% endif %}</td>
+<td style="white-space:nowrap"><form method="post" action="{% url 'platform:extend' w.pk %}" style="display:inline">{% csrf_token %}<button class="btn sm sec" title="تمديد 30 يوماً">+30 يوم</button></form>
+<form method="post" action="{% url 'platform:toggle' w.pk %}" style="display:inline">{% csrf_token %}<button class="btn sm {% if w.is_active %}danger{% else %}sec{% endif %}">{% if w.is_active %}إيقاف{% else %}تفعيل{% endif %}</button></form></td></tr>{% endwith %}
+{% empty %}<tr><td colspan="9" class="empty">لا توجد ورش بعد.</td></tr>{% endfor %}</table></div>{% endblock %}

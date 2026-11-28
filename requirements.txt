@@ -1,0 +1,5 @@
+Django==4.2.7
+whitenoise==6.6.0
+Pillow==11.0.0
+anthropic==2.14.0
+qrcode==8.2
