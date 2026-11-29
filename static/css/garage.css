@@ -39,6 +39,11 @@
 .garage.chirp .g-ind{animation:blink .25s steps(1) 4}
 @keyframes blink{0%{opacity:1}50%{opacity:0}}
 .garage.chirp .g-glow{animation:flash .5s ease-out}
+/* horn held → high beam */
+.garage.honk .g-glow{opacity:1;scale:1.9;transition:scale .08s}
+.garage.honk .g-flare{opacity:1;height:1.3%}
+.garage.honk .g-pool{opacity:1;filter:brightness(1.6)}
+.g-hit{touch-action:none;-webkit-tap-highlight-color:transparent}
 @keyframes flash{0%,100%{opacity:1}30%{opacity:1;scale:1.7}}
 
 /* plate: Qatari style, shows what is typed */
