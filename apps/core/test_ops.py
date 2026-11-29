@@ -36,12 +36,14 @@ class StockTrailTests(TestCase):
         self.client.login(username='o_A', password='pass123')
 
     def test_manual_movements_are_logged_with_reason_and_balance(self):
-        self.client.post(reverse('inventory:move'), {'kind': 'return_in', 'part': self.part.pk, 'quantity': '10'})
+        from apps.inventory.models import Supplier
+        sup = Supplier.objects.create(workshop=self.ws, name='Parts Co')
+        self.client.post(reverse('inventory:move'), {'kind': 'purchase', 'part': self.part.pk, 'quantity': '10', 'unit_cost': '10', 'supplier': sup.pk})
         self.client.post(reverse('inventory:move'), {'kind': 'damage', 'part': self.part.pk, 'quantity': '3', 'note': 'dropped'})
         self.part.refresh_from_db()
         self.assertEqual(self.part.quantity, Decimal('12'))
         moves = list(self.part.movements.order_by('id').values_list('reason', 'delta', 'balance_after'))
-        self.assertEqual(moves, [('return_in', Decimal('10'), Decimal('15')), ('damage', Decimal('-3'), Decimal('12'))])
+        self.assertEqual(moves, [('purchase', Decimal('10'), Decimal('15')), ('damage', Decimal('-3'), Decimal('12'))])
 
     def test_zero_or_invalid_movement_logs_nothing(self):
         for q in ('0', '-2', 'abc', ''):
@@ -81,7 +83,7 @@ class StockTrailTests(TestCase):
         self.assertEqual(o.items.count(), 1)  # a warning, not a block
 
     def test_history_page_and_isolation(self):
-        self.client.post(reverse('inventory:move'), {'kind': 'return_in', 'part': self.part.pk, 'quantity': '4'})
+        self.client.post(reverse('inventory:move'), {'kind': 'damage', 'part': self.part.pk, 'quantity': '1'})
         self.assertContains(self.client.get(reverse('inventory:history', args=[self.part.pk])), 'Oil filter')
         ws2, _, _, _ = shop('B')
         other = Part.objects.create(workshop=ws2, name='Secret', quantity=1)
@@ -224,6 +226,12 @@ class InvoicePrintTests(TestCase):
         self.assertContains(r, '<svg')  # QR
         self.assertNotRegex(r.content.decode().split('<div class="sheet">')[1], r'[؀-ۿ]')
 
+    def test_revised_copy_is_marked_in_the_sheet_language(self):
+        from apps.billing.models import InvoiceRevision
+        InvoiceRevision.objects.create(invoice=self.inv, reason='fix', total_before=1, total_after=1, changes=[])
+        self.assertContains(self.client.get(self.url, {'lang': 'en'}), 'Revised copy')
+        self.assertContains(self.client.get(self.url, {'lang': 'ar'}), 'نسخة معدّلة')
+
     def test_arabic_copy_is_rtl(self):
         r = self.client.get(self.url, {'lang': 'ar'})
         self.assertContains(r, 'dir="rtl"')
@@ -296,7 +304,13 @@ class EnglishUiTests(TestCase):
         move_stock(self.part, -1, 'count', count=StockCount.objects.create(workshop=self.ws))
         po = PurchaseOrder.objects.create(workshop=self.ws, supplier=sup, status='partial')
         PurchaseLine.objects.create(po=po, part=self.part, quantity=5, unit_cost=4, received=2)
-        urls += [reverse('inventory:movements'), reverse('inventory:move'), reverse('inventory:count'), reverse('inventory:report'),
+        from apps.billing.models import InvoiceRevision
+        InvoiceRevision.objects.create(invoice=self.inv, reason='fix', total_before=10, total_after=8, changes=[
+            {'op': 'add', 'desc': 'Wash', 'new': '1'}, {'op': 'remove', 'desc': 'Old', 'old': '1'},
+            {'op': 'qty', 'desc': 'Pads', 'old': '2', 'new': '1'}, {'op': 'price', 'desc': 'Pads', 'old': '5', 'new': '4'},
+            {'op': 'discount', 'desc': '', 'old': '0', 'new': '2'}])
+        urls += [reverse('invoices:edit', args=[self.inv.pk]),
+                 reverse('inventory:movements'), reverse('inventory:move'), reverse('inventory:count'), reverse('inventory:report'),
                  reverse('inventory:po_list'), reverse('inventory:po_detail', args=[po.pk]), reverse('inventory:suppliers'),
                  reverse('finance:supplier', args=[sup.pk]), reverse('finance:entries')]
         leaks = []
@@ -375,6 +389,7 @@ class DataTableMarkupTests(TestCase):
                   'reports:overview', 'team']
     # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
     NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html',
+                 'billing/edit.html',      # the invoice editor: inputs per line, all of them must be submitted
                  'inventory/count.html',   # an entry form: DataTables would drop the typed rows that sit on other pages
                  # account statements (running balance: never re-sorted or paged), the finance summary, cash-box edit rows
                  'finance/statement.html', 'finance/home.html', 'finance/cashboxes.html'}

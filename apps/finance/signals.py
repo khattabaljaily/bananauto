@@ -36,7 +36,7 @@ def _invoice_of(order_id):
 @receiver([post_save, post_delete], sender=WorkOrderItem, dispatch_uid='finance_item')
 def item_changed(sender, instance, raw=False, **kw):
     """Invoice totals come from the order's items: a line added, edited or removed after invoicing re-posts it."""
-    if raw:
+    if raw or services.suppressed.get():
         return
     inv = _invoice_of(instance.order_id)
     if inv:
@@ -46,7 +46,7 @@ def item_changed(sender, instance, raw=False, **kw):
 @receiver(post_save, sender=WorkOrder, dispatch_uid='finance_order')
 def order_changed(sender, instance, raw=False, **kw):
     """Cancelling an invoiced order reverses its invoice (and un-cancelling re-posts it)."""
-    if raw:
+    if raw or services.suppressed.get():
         return
     inv = _invoice_of(instance.pk)
     if inv:

@@ -133,6 +133,26 @@ def move_stock(part, delta, reason, order=None, user=None, *, unit_cost=None, su
         note=note[:200], count=count, reverses=reverses)
 
 
+def order_parts(order):
+    """{part_id: quantity} of the stock parts on the order's approved lines."""
+    out = {}
+    for i in order.items.all():
+        if i.part_id and i.approval == 'approved':
+            out[i.part_id] = out.get(i.part_id, Decimal('0')) + i.quantity
+    return out
+
+
+def apply_stock_delta(order, before, after, user=None, note=''):
+    """An edit of an order whose parts already left the shelf: more of a part is taken from stock, less goes back
+    (a customer return). Only the difference moves, so it never depends on how the order was delivered."""
+    for pid in set(before) | set(after):
+        diff = after.get(pid, Decimal('0')) - before.get(pid, Decimal('0'))
+        if not diff:
+            continue
+        part = Part.objects.get(pk=pid)
+        move_stock(part, -diff, 'order' if diff > 0 else 'return_in', order=order, user=user, note=note)
+
+
 def reverse_movement(m, user=None, note=''):
     """Undo a movement with an opposite one (same price, same party / box) that points back at it."""
     return move_stock(m.part, -m.delta, m.reason, order=m.order, user=user, unit_cost=m.unit_cost, supplier=m.supplier,

@@ -42,15 +42,16 @@
 <span class="ir-act">{% if not order.is_locked or i.approval == 'pending' %}<form method="post" action="{% url 'orders:item_delete' order.pk i.pk %}">{% csrf_token %}<button class="btn danger sm">{% translate "حذف" %}</button></form>{% endif %}</span></div>
 {% empty %}<div class="empty"><svg class="ico"><use href="#i-file"/></svg>{% translate "لا توجد بنود بعد." %}</div>{% endfor %}
 <div class="totalbox">
+{% if order.is_locked and invoice %}<p class="muted noprint" style="font-size:.82rem;margin:0 0 8px"><a href="{% url 'invoices:edit' invoice.pk %}">{% translate "لتعديل البنود أو الكميات أو الخصم أو تسجيل مرتجع: عدّل الفاتورة" %}</a></p>{% endif %}
 {% if pending_total or declined_total %}<div class="trow sub"><span>{% translate "بنود معتمدة" %}</span><b>{{ order.total|money }}</b></div>
 {% if pending_total %}<div class="trow sub warn"><span>{% translate "بانتظار موافقة العميل (غير محسوب)" %}</span><b>{{ pending_total|money }}</b></div>{% endif %}
 {% if declined_total %}<div class="trow sub"><span>{% translate "رفضها العميل (غير محسوب)" %}</span><b>{{ declined_total|money }}</b></div>{% endif %}{% endif %}
 <div class="trow grand"><span>{% translate "الإجمالي" %}</span><b class="total">{{ order.total|money }}<u>{{ request.workshop.currency }}</u></b></div></div>
 {% if not order.is_locked %}<form method="post" action="{% url 'orders:item_add' order.pk %}" class="inline itemform noprint" style="margin-top:14px">{% csrf_token %}
-{{ item_form.kind }}{{ item_form.part }}{{ item_form.description }}{{ item_form.quantity }}{{ item_form.unit_price }}{{ item_form.warranty_days }}<button class="btn"><svg class="ico"><use href="#i-plus"/></svg>{% translate "إضافة" %}</button></form>
-<p class="muted" style="font-size:.82rem">{% translate "اختر قطعة من المخزن ليتعبأ سعرها وتتخصم عند التسليم، أو اكتب البند يدوياً. بعد إضافة البنود حوّل الحالة إلى «بانتظار موافقة العميل» وأرسل له رابط المتابعة." %}</p>{% endif %}
+{% include "workorders/_itemfields.html" with form=item_form uid="add" %}<button class="btn"><svg class="ico"><use href="#i-plus"/></svg>{% translate "إضافة" %}</button></form>
+<p class="muted" style="font-size:.82rem">{% translate "اكتب اسم الصنف وسيظهر من المخزن (يتعبأ سعره وتتخصم كميته عند التسليم)، أو اكتب أي بند أو أجرة بحرية. بعد إضافة البنود حوّل الحالة إلى «بانتظار موافقة العميل» وأرسل له رابط المتابعة." %}</p>{% endif %}
 {% if can_extra %}<div class="noprint" style="margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)"><h3 style="margin-top:0">{% translate "عمل إضافي يحتاج موافقة العميل" %}</h3>
-<form method="post" action="{% url 'orders:extra_add' order.pk %}" class="inline itemform">{% csrf_token %}{{ extra_form.kind }}{{ extra_form.part }}{{ extra_form.description }}{{ extra_form.quantity }}{{ extra_form.unit_price }}{{ extra_form.warranty_days }}{{ extra_form.photo }}<button class="btn amber"><svg class="ico"><use href="#i-send"/></svg>{% translate "أرسل للموافقة" %}</button></form>
+<form method="post" action="{% url 'orders:extra_add' order.pk %}" class="inline itemform">{% csrf_token %}{% include "workorders/_itemfields.html" with form=extra_form uid="extra" %}{{ extra_form.photo }}<button class="btn amber"><svg class="ico"><use href="#i-send"/></svg>{% translate "أرسل للموافقة" %}</button></form>
 <p class="muted" style="font-size:.82rem">{% translate "لا يدخل البند في الإجمالي حتى يوافق العميل من رابط المتابعة." %}</p></div>{% endif %}</div>
 
 {# ── photos ── #}

@@ -111,7 +111,7 @@ footer .note{color:var(--ink);font-weight:700;margin-top:2px}
   <div class="doc"><div class="t">{{ L.invoice }}</div>
     <div class="no"><span class="num"><span>#</span>{{ invoice.number }}</span></div>
     <div class="d">{{ L.date }}: <span class="num">{{ invoice.issued_at|date:"Y-m-d" }}</span></div>
-    <span class="pill {{ status }}">{{ status_label }}</span></div>
+    <span class="pill {{ status }}">{{ status_label }}</span>{% if invoice.revision_count %} <span class="pill partial">{{ L.revised }}</span>{% endif %}</div>
 </header>
 
 <section class="info">

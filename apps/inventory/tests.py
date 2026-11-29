@@ -99,11 +99,11 @@ class DirectPurchaseTests(StockCase):
         self.move(kind='return_out', quantity='11', unit_cost='10')
         self.assertEqual(StockMovement.objects.count(), 0)
 
-    def test_customer_return_and_damage_touch_stock_only(self):
-        self.move(kind='return_in', quantity='2')
+    def test_damage_touches_stock_only_and_customer_returns_are_not_a_manual_kind(self):
+        self.move(kind='return_in', quantity='2')   # a part sold on an invoice comes back through that invoice instead
         self.move(kind='damage', quantity='1')
         self.part.refresh_from_db()
-        self.assertEqual(self.part.quantity, 11)
+        self.assertEqual((self.part.quantity, StockMovement.objects.count()), (9, 1))
         self.assertFalse(Entry.objects.exists())
 
     def test_other_workshops_part_is_refused(self):
@@ -291,7 +291,7 @@ class ReportAndCardTests(StockCase):
         old = timezone.now() - timedelta(days=200)
         mv = move_stock(idle, 0, 'opening')
         StockMovement.objects.filter(pk=mv.pk).update(created_at=old)
-        self.client.post(reverse('inventory:move'), {'kind': 'return_in', 'part': self.part.pk, 'quantity': '1'})
+        move_stock(self.part, 1, 'return_in')
         r = self.client.get(reverse('inventory:report'))
         self.assertEqual(r.context['total'], 10 * 11 + 300)   # (10 + 1 returned) @ 10, plus 3 @ 100
         flags = {row['p'].name: row['idle'] for row in r.context['rows']}

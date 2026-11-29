@@ -40,6 +40,10 @@ class Invoice(WorkshopOwned):
     def balance(self):
         return self.total - self.paid
 
+    @property
+    def revision_count(self):
+        return len(self.revisions.all())
+
 
 class Payment(models.Model):
     METHODS = [('cash', _('نقداً')), ('card', _('بطاقة')), ('transfer', _('تحويل'))]
@@ -49,3 +53,18 @@ class Payment(models.Model):
     cashbox = models.ForeignKey('finance.Cashbox', null=True, blank=True, on_delete=models.PROTECT, related_name='+',
                                 verbose_name=_('الخزينة'))  # empty → cash box for cash, bank for card / transfer
     paid_at = models.DateTimeField(default=timezone.now)
+
+
+class InvoiceRevision(models.Model):
+    """One saved edit of an invoice: who, why, and what changed. ``changes`` is a list of
+    {op: add|remove|qty|price|discount, desc, old, new} so each reader sees it in their own language."""
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='revisions')
+    user = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    reason = models.CharField(_('سبب التعديل'), max_length=200)
+    changes = models.JSONField(default=list)
+    total_before = models.DecimalField(max_digits=12, decimal_places=2)
+    total_after = models.DecimalField(max_digits=12, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']

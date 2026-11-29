@@ -37,7 +37,9 @@ class WorkOrderForm(forms.ModelForm):
 
 class ItemForm(forms.ModelForm):
     """Quote line. Picking a stock part fills description/price/cost from it unless typed."""
-    part = forms.ModelChoiceField(Part.objects.none(), required=False, label=_('من المخزن'))
+    # one box does both jobs: type a free item, or pick a stock part by name; the hidden ``part`` follows the box
+    # (static/js/itemfield.js), and clean() links an exact stock name even when JavaScript did not
+    part = forms.ModelChoiceField(Part.objects.none(), required=False, label=_('من المخزن'), widget=forms.HiddenInput)
 
     class Meta:
         model = WorkOrderItem
@@ -51,10 +53,12 @@ class ItemForm(forms.ModelForm):
         self.fields['unit_price'].required = False
         self.fields['warranty_days'].required = False
         self.fields['warranty_days'].initial = None  # empty box with the "Warranty (days)" hint instead of a bare 0
-        self.fields['description'].widget.attrs['placeholder'] = _('البند')
+        self.workshop = workshop
+        self.fields['description'].widget.attrs.update({'placeholder': _('ابحث في المخزن أو اكتب بنداً / أجرة'), 'data-if': 'desc', 'autocomplete': 'off'})
         self.fields['quantity'].widget.attrs['placeholder'] = _('الكمية')
-        self.fields['unit_price'].widget.attrs['placeholder'] = _('سعر الوحدة')
-        self.fields['part'].empty_label = _('من المخزن (اختياري)')
+        self.fields['unit_price'].widget.attrs.update({'placeholder': _('سعر الوحدة'), 'data-if': 'price'})
+        self.fields['kind'].widget.attrs['data-if'] = 'kind'
+        self.fields['part'].widget.attrs['data-if'] = 'part'
         self.fields['warranty_days'].widget.attrs.update({'placeholder': _('ضمان (أيام)'), 'min': 0})
 
     def clean_warranty_days(self):
@@ -63,6 +67,9 @@ class ItemForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         part = data.get('part')
+        typed = (data.get('description') or '').strip()
+        if not part and typed and self.workshop:   # the typed name is exactly a stock part: it is that part
+            part = data['part'] = Part.objects.filter(workshop=self.workshop, name__iexact=typed).first()
         if part:
             data['description'] = data.get('description') or part.name
             if data.get('unit_price') in (None, ''):

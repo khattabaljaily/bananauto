@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load i18n l10n %}{% block title %}{% translate "تعديل الفاتورة" %} #{{ invoice.number }}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "تعديل الفاتورة" %} #{{ invoice.number }}</h1><div class="sub">{{ invoice.order.customer.name }} · <bdi dir="ltr">{{ invoice.order.vehicle.plate }}</bdi></div></div><a class="btn sec noprint" href="{% url 'invoices:detail' invoice.pk %}">{% translate "رجوع للفاتورة" %}</a></div>
+<form method="post" id="eform">{% csrf_token %}
+<div class="card"><h2>{% translate "البنود" %}</h2>
+<div class="fin-tbl"><table><thead><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "سعر الوحدة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "حذف" %}</th></tr></thead><tbody>
+{% for i in items %}<tr data-row><td><b>{{ i.description }}</b>{% if i.part %} <span class="badge received">{% translate "من المخزن" %}</span>{% endif %}{% if i.from_package %} <span class="badge ready">{% translate "من باقة العميل" %}</span>{% endif %}</td>
+{% if i.from_package %}<td>{{ i.quantity|floatformat:"-2" }}</td><td>{{ i.unit_price|money }}</td><td class="n" data-fixed="{{ i.total|unlocalize }}">{{ i.total|money }}</td><td class="muted">—</td>
+{% else %}<td><input name="q_{{ i.pk }}" type="number" step="0.01" min="0.01" value="{{ i.quantity|unlocalize }}" data-q style="max-width:110px"></td>
+<td><input name="p_{{ i.pk }}" type="number" step="0.01" min="0" value="{{ i.unit_price|unlocalize }}" data-p style="max-width:130px"></td>
+<td class="n" data-line>{{ i.total|money }}</td><td><label style="margin:0;font-weight:500"><input type="checkbox" name="rm_{{ i.pk }}" data-rm> {% translate "حذف" %}</label></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% if delivered %}<p class="muted" style="font-size:.82rem;margin:8px 0 0">{% translate "السيارة سُلّمت: خفض كمية قطعة من المخزن يعيد الفرق للمخزن (مرتجع عميل)، وزيادتها تخصمه منه." %}</p>{% endif %}</div>
+<div class="card"><h2>{% translate "إضافة بند" %}</h2><div class="inline itemform">{% include "workorders/_itemfields.html" with form=new_form uid="edit" %}</div>
+<p class="muted" style="font-size:.82rem;margin:8px 0 0">{% translate "اترك الخانات فارغة إن لم تُرد إضافة شيء." %}</p></div>
+<div class="card"><div class="split" style="grid-template-columns:minmax(0,1fr) 320px">
+<div><p><label>{% translate "الخصم" %}</label><input name="discount" id="edisc" type="number" step="0.01" min="0" value="{% if request.POST %}{{ request.POST.discount }}{% else %}{{ invoice.discount|unlocalize }}{% endif %}" style="max-width:200px"></p>
+<p><label>{% translate "سبب التعديل (إلزامي)" %}</label><input name="reason" maxlength="200" value="{{ request.POST.reason }}" required placeholder="{% translate "مثال: العميل أرجع القطعة / خطأ في السعر" %}"></p></div>
+<div id="etot" data-paid="{{ paid|unlocalize }}"><div class="fin-list"><span>{% translate "الإجمالي الفرعي" %}</span><b id="esub">—</b></div><div class="fin-list"><span>{% translate "الخصم" %}</span><b id="edis">—</b></div>
+<div class="fin-list" style="font-size:1.1rem"><span><b>{% translate "الإجمالي الجديد" %}</b></span><span><b id="enew">—</b> <small class="muted">{{ request.workshop.currency }}</small></span></div>
+<div class="fin-list"><span>{% translate "المدفوع" %}</span><b>{{ paid|money }}</b></div>
+<div class="fin-list"><span><b>{% translate "المتبقي" %}</b></span><b id="erem">—</b></div></div></div>
+<div class="inline noprint" style="margin-top:14px"><button class="btn" style="flex:0"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ التعديل" %}</button></div>
+<p class="muted" style="font-size:.82rem;margin:10px 0 0">{% translate "يُسجَّل التعديل وسببه ومن أجراه، ويُعكس قيد الفاتورة القديم في الحسابات ويُسجَّل الجديد. لا ينزل الإجمالي عن المدفوع." %}</p></div>
+</form>
+<script>(function(){
+var f=document.getElementById('eform'),paid=parseFloat(document.getElementById('etot').dataset.paid)||0;
+function n(v){v=parseFloat(v);return isNaN(v)?0:v}
+function fmt(v){return v.toLocaleString('en',{maximumFractionDigits:2})}
+function calc(){var sub=0;f.querySelectorAll('tr[data-row]').forEach(function(r){var q=r.querySelector('[data-q]'),p=r.querySelector('[data-p]'),rm=r.querySelector('[data-rm]'),l=r.querySelector('[data-line]');
+ if(!q){var fx=r.querySelector('[data-fixed]');sub+=fx?n(fx.dataset.fixed):0;return}var t=n(q.value)*n(p.value);if(l)l.textContent=fmt(t);if(!rm.checked)sub+=t});
+ var nq=f.querySelector('[name=new-quantity]'),np=f.querySelector('[name=new-unit_price]'),nd=f.querySelector('[name=new-description]');if(nd&&nd.value.trim()&&np)sub+=n(nq&&nq.value)*n(np.value);
+ var d=n(document.getElementById('edisc').value),t=sub-d;document.getElementById('esub').textContent=fmt(sub);document.getElementById('edis').textContent=fmt(d);document.getElementById('enew').textContent=fmt(t);
+ var rem=t-paid,e=document.getElementById('erem');e.textContent=fmt(rem);e.style.color=rem>0?'var(--bad)':'var(--ok)'}
+f.addEventListener('input',calc);f.addEventListener('change',calc);calc()})();</script>
+{% endblock %}

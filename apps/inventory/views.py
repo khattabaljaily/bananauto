@@ -61,11 +61,12 @@ def _decimal(raw):
 
 @workshop_required(roles=STAFF)
 def stock_move(request):
-    """One form for every manual movement: direct purchase, customer return, return to supplier, damaged / lost."""
+    """One form for the manual movements that have no job behind them: direct purchase, return to supplier, damaged / lost."""
     ws = request.workshop
     ensure_cashboxes(ws.pk)
-    kinds = [('purchase', _('شراء مباشر')), ('return_in', _('مرتجع من عميل')), ('return_out', _('مرتجع لمورّد')),
-             ('damage', _('تالف / فاقد'))]
+    # customer returns are not here on purpose: a part sold on an invoice comes back by editing that invoice, which
+    # returns it to stock and corrects the invoice together
+    kinds = [('purchase', _('شراء مباشر')), ('return_out', _('مرتجع لمورّد')), ('damage', _('تالف / فاقد'))]
     parts = Part.objects.filter(workshop=ws)
     boxes = Cashbox.objects.filter(workshop=ws, is_active=True)
     suppliers = Supplier.objects.filter(workshop=ws)
@@ -91,7 +92,7 @@ def stock_move(request):
         if error:
             messages.error(request, error)
         else:
-            sign = Decimal('1') if kind in ('purchase', 'return_in') else Decimal('-1')
+            sign = Decimal('1') if kind == 'purchase' else Decimal('-1')
             with transaction.atomic():
                 m = move_stock(part, sign * qty, kind, user=request.user, note=p.get('note', '')[:200],
                                unit_cost=cost if kind in ('purchase', 'return_out') else None,

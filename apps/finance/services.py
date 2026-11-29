@@ -14,6 +14,17 @@ from django.utils import timezone
 from .models import Cashbox, Entry
 
 current_user = ContextVar('finance_current_user', default=None)
+suppressed = ContextVar('finance_suppressed', default=False)
+
+
+class defer_sync:
+    """Inside this block item / order signals do not touch the ledger; the caller syncs the invoice once at the end,
+    so an edit of five lines leaves one reversal and one corrected entry instead of five of each."""
+    def __enter__(self):
+        self._t = suppressed.set(True)
+
+    def __exit__(self, *exc):
+        suppressed.reset(self._t)
 
 # what makes two entries "the same" money-wise; a change in any of these means reverse + re-post
 MONEY = ('kind', 'date', 'cashbox_id', 'cash', 'customer_id', 'vehicle_id', 'customer_amount', 'supplier_id',

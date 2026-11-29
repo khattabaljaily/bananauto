@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -11,9 +12,12 @@ import qrcode.image.svg
 
 from apps.core.audit import log as audit
 from apps.core.decorators import OWNER, STAFF, workshop_required
-from apps.workorders.models import WorkOrder
+from apps.finance import services as ledger
+from apps.inventory.models import Part, apply_stock_delta, order_parts
+from apps.workorders.forms import ItemForm
+from apps.workorders.models import WorkOrder, WorkOrderItem
 from .forms import PaymentForm
-from .models import Invoice, Payment
+from .models import Invoice, InvoiceRevision, Payment
 from django.utils import translation
 from django.utils.html import format_html
 from django.utils.translation import gettext as _, gettext_noop
@@ -30,6 +34,7 @@ INVOICE_LABELS = {
     'vin': gettext_noop('رقم الشاسيه'), 'odometer': gettext_noop('قراءة العداد (كم)'),
     'st_paid': gettext_noop('مدفوعة'), 'st_partial': gettext_noop('مدفوعة جزئياً'),
     'st_unpaid': gettext_noop('غير مدفوعة'), 'thanks': gettext_noop('شكراً لثقتكم'),
+    'revised': gettext_noop('نسخة معدّلة'),
 }
 
 
@@ -77,7 +82,7 @@ def invoice_detail(request, pk):
     qrcode.make(verify_url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
     return render(request, 'billing/detail.html', {
         'invoice': inv, 'qr_svg': buf.getvalue().decode(), 'verify_url': verify_url, 'items': inv.order.items.filter(approval='approved'),
-        'payments': inv.payments.select_related('cashbox'), 'form': PaymentForm(initial={'amount': inv.balance.quantize(Decimal('0.01'))}, workshop=request.workshop),
+        'revisions': inv.revisions.select_related('user'), 'payments': inv.payments.select_related('cashbox'), 'form': PaymentForm(initial={'amount': inv.balance.quantize(Decimal('0.01'))}, workshop=request.workshop),
         'print': request.GET.get('print') == '1'})
 
 
@@ -106,6 +111,112 @@ def invoice_print(request, pk):
         'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.filter(approval='approved'), 'payments': payments,
         'qr_svg': buf.getvalue().decode(), 'L': L, 'mode': mode, 'rtl': mode != 'en', 'status': status,
         'status_label': L['st_' + status], 'title': INVOICE_LABELS['invoice'] if mode == 'ar' else _en(INVOICE_LABELS['invoice'])})
+
+
+def _money(raw):
+    try:
+        return Decimal(str(raw).strip())
+    except ArithmeticError:
+        return None
+
+
+@workshop_required(roles=STAFF)   # who may edit invoices is decided later with the permissions work
+def invoice_edit(request, pk):
+    """Correct an invoice at any stage: change lines, add stock parts or free items, set the discount.
+
+    Lines of a delivered order that are stock parts move stock by the difference (less = a customer return, more =
+    taken from stock); the ledger gets one reversal of the old invoice entry and one corrected entry; the edit is kept
+    with its reason in the invoice's history. The total may not drop below what the customer already paid."""
+    inv = get_object_or_404(Invoice.objects.select_related('order__customer', 'order__vehicle'), pk=pk, workshop=request.workshop)
+    o = inv.order
+    ws = request.workshop
+    if o.status == 'cancelled':
+        messages.error(request, _('أمر الشغل ملغي، لا يمكن تعديل فاتورته.'))
+        return redirect('invoices:detail', pk=inv.pk)
+    items = list(o.items.filter(approval='approved').select_related('part').order_by('id'))
+    for i in items:
+        i.from_package = hasattr(i, 'package_use')
+    new_form = ItemForm(request.POST or None, prefix='new', workshop=ws)
+    if request.method == 'POST':
+        p = request.POST
+        reason = p.get('reason', '').strip()[:200]
+        discount = _money(p.get('discount') or '0')
+        rows, errors = [], []
+        for i in items:
+            if i.from_package:
+                rows.append((i, i.quantity, i.unit_price, False))
+                continue
+            q, price, rm = _money(p.get(f'q_{i.pk}', i.quantity)), _money(p.get(f'p_{i.pk}', i.unit_price)), bool(p.get(f'rm_{i.pk}'))
+            if q is None or price is None or (not rm and (q <= 0 or price < 0)):
+                errors.append(_('كمية أو سعر غير صحيح في «%(name)s».') % {'name': i.description})
+                continue
+            rows.append((i, q, price, rm))
+        adding = any(p.get(f'new-{f}') for f in ('description', 'part')) or p.get('new-unit_price')
+        new_item = None
+        if adding:
+            if new_form.is_valid():
+                new_item = new_form.save(commit=False)
+                new_item.order = o
+                if new_item.quantity <= 0 or new_item.unit_price < 0:
+                    errors.append(_('كمية أو سعر غير صحيح في البند الجديد.'))
+            else:
+                errors.append(_('بيانات البند الجديد غير صحيحة: ') + ' '.join(sum(new_form.errors.values(), [])))
+        subtotal = sum((q * price for _i, q, price, rm in rows if not rm), Decimal('0')) + (new_item.total if new_item and not errors else 0)
+        if not any(not rm for _i, _q, _p, rm in rows) and not new_item:
+            errors.append(_('يجب أن تبقى في الفاتورة مادة واحدة على الأقل.'))
+        if discount is None or discount < 0 or discount > subtotal:
+            errors.append(_('الخصم يجب أن يكون بين صفر وإجمالي البنود.'))
+        elif subtotal - discount < inv.paid:
+            errors.append(_('الإجمالي الجديد (%(t)s) أقل من المدفوع (%(p)s). ألغِ أو عدّل الدفعات أولاً.') % {
+                't': subtotal - discount, 'p': inv.paid})
+        if len(reason) < 3:
+            errors.append(_('اكتب سبب التعديل.'))
+        if not errors:
+            changes = []
+            for i, q, price, rm in rows:
+                if rm:
+                    changes.append({'op': 'remove', 'desc': i.description, 'old': str(i.quantity)})
+                    continue
+                if q != i.quantity:
+                    changes.append({'op': 'qty', 'desc': i.description, 'old': str(i.quantity), 'new': str(q)})
+                if price != i.unit_price:
+                    changes.append({'op': 'price', 'desc': i.description, 'old': str(i.unit_price), 'new': str(price)})
+            if new_item:
+                changes.append({'op': 'add', 'desc': new_item.description, 'new': str(new_item.quantity)})
+            if discount != inv.discount:
+                changes.append({'op': 'discount', 'desc': '', 'old': str(inv.discount), 'new': str(discount)})
+            if not changes:
+                messages.info(request, _('لا توجد تغييرات لحفظها.'))
+                return redirect('invoices:detail', pk=inv.pk)
+            before_total = inv.total
+            with transaction.atomic(), ledger.defer_sync():
+                before = order_parts(o)
+                for i, q, price, rm in rows:
+                    if rm:
+                        i.delete()
+                    elif (q, price) != (i.quantity, i.unit_price):
+                        i.quantity, i.unit_price = q, price
+                        i.save(update_fields=['quantity', 'unit_price'])
+                if new_item:
+                    new_item.save()
+                o = WorkOrder.objects.get(pk=o.pk)   # fresh items for the stock difference below
+                if o.stock_deducted:
+                    apply_stock_delta(o, before, order_parts(o), user=request.user, note=_('تعديل الفاتورة #%(n)s') % {'n': inv.number})
+                inv.discount = discount
+                inv.save()   # one ledger sync, at the final total
+                InvoiceRevision.objects.create(invoice=inv, user=request.user, reason=reason, changes=changes,
+                                               total_before=before_total, total_after=Invoice.objects.get(pk=inv.pk).total)
+            audit(request, 'invoice_edit', f'#{inv.number}', f'{before_total} → {Invoice.objects.get(pk=inv.pk).total} · {reason}')
+            for pid in order_parts(o):
+                part = Part.objects.get(pk=pid)
+                if part.quantity < 0:
+                    messages.warning(request, _('تنبيه: رصيد «%(name)s» في المخزن أصبح %(q)s.') % {'name': part.name, 'q': part.quantity.normalize()})
+            messages.success(request, _('تم حفظ تعديل الفاتورة.'))
+            return redirect('invoices:detail', pk=inv.pk)
+        for e in errors:
+            messages.error(request, e)
+    return render(request, 'billing/edit.html', {'invoice': inv, 'items': items, 'new_form': new_form,
+                                                 'paid': inv.paid, 'delivered': o.stock_deducted})
 
 
 @workshop_required(roles=STAFF)

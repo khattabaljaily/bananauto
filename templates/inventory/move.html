@@ -10,11 +10,11 @@
 <p data-for="return_out"><label>{% translate "التسوية" %}</label><select name="cashbox"><option value="">{% translate "خصم من مستحقات المورّد" %}</option>{% for b in boxes %}<option value="{{ b.pk }}">{% translate "استرداد نقدي إلى" %}: {{ b }}</option>{% endfor %}</select></p>
 <p><label>{% translate "ملاحظة" %}</label><input name="note" maxlength="200"></p>
 <button class="btn block"><svg class="ico"><use href="#i-check"/></svg>{% translate "تسجيل الحركة" %}</button>
-<p class="muted" id="mhint" style="font-size:.82rem;margin:12px 0 0"></p></form></div>
+<p class="muted" id="mhint" style="font-size:.82rem;margin:12px 0 0"></p>
+<p class="muted" style="font-size:.82rem;margin:6px 0 0">{% translate "القطع المستخدمة في أوامر الشغل تُخصم تلقائياً عند التسليم. ومرتجع العميل يتم من تعديل الفاتورة (تخفيض الكمية)." %}</p></form></div>
 <script>(function(){
 var k=document.getElementById('mkind'),p=document.getElementById('mpart'),c=document.getElementById('mcost'),u=document.getElementById('munit'),h=document.getElementById('mhint');
 var hints={purchase:"{% translate "الشراء يزيد المخزن ويُعاد حساب متوسط التكلفة، ويُسجَّل على المورّد أو يخرج من الخزينة." %}",
-return_in:"{% translate "المرتجع من عميل يعيد القطعة للمخزن بالتكلفة الحالية؛ صحّح الفاتورة بالخصم إن لزم." %}",
 return_out:"{% translate "المرتجع للمورّد ينقص المخزن ويخفض مستحقاته أو يُسترد نقداً." %}",damage:"{% translate "التالف أو الفاقد ينقص المخزن فقط." %}"};
 function f(){document.querySelectorAll('#mform [data-for]').forEach(function(el){var on=el.getAttribute('data-for').split(' ').indexOf(k.value)>-1;el.classList.toggle('on',on);el.querySelectorAll('input,select').forEach(function(x){x.disabled=!on})});h.textContent=hints[k.value]||''}
 function g(){var o=p.options[p.selectedIndex];u.textContent=o&&o.dataset.unit?'('+o.dataset.unit+')':'';if(o&&o.dataset.cost&&c&&!c.dataset.touched)c.value=o.dataset.cost}
