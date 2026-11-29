@@ -1155,5 +1155,5 @@ class StickerAndControlsTests(Base):
         from django.conf import settings
         css = (settings.BASE_DIR / 'static' / 'css' / 'night.css').read_text(encoding='utf8')
         for needle in ('--ctl-h:48px', '--ctl-sm:38px', 'main.page :where(input:not(', 'main.page .inline>form{flex:none}',
-                       'main.page :is(form,div):has(>.btn.sm)>', '.stk .plate.lg{font-size:19px}'):
+                       'main.page :is(form,div):has(>.btn.sm)>', '.stk .plate.lg{font-size:17px}'):
             self.assertIn(needle, css, needle)

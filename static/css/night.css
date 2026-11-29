@@ -491,7 +491,7 @@ html.day .emptyfloor svg.tc{filter:drop-shadow(0 8px 10px rgba(15,27,43,.25))}
 
 /* plate always fits its bay card (bays board + dashboard): scale with the card width */
 .bay,.bayc{container-type:inline-size}
-.bay .bcar .plate,.bayc .plate{font-size:min(16px,6.2cqi)}
+.bay .bcar .plate,.bayc .plate{font-size:min(14px,5.4cqi)}
 
 /* ═════════════════════ AUTH: login · register · password reset ═════════════════════ */
 .authpage{min-height:100vh}
@@ -648,7 +648,7 @@ body{font-size:14px}
   .tabs{width:100%;margin-inline:0}
   .inline>*{min-width:0}
   .inline>.btn,.inline>button{flex:none!important;min-width:auto;padding-inline:16px}
-  .plate.lg{font-size:min(27px,6.2vw)}
+  .plate.lg{font-size:min(22px,5.6vw)}
   .pagehead .plate{max-width:100%}
   .split,.grid2{grid-template-columns:1fr}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -723,7 +723,7 @@ html.day .drop-zone{background:#fff}html.day .drop-btn{background:var(--paper)}h
 .inline>.drop{flex:1 1 100%}
 @media(max-width:600px){.drop-btn{display:none}.drop-zone{gap:10px;padding:10px 12px}}
 #pv{container-type:inline-size}
-#pv .plate.lg{font-size:min(27px,6.9cqi)}
+#pv .plate.lg{font-size:min(22px,5.6cqi)}
 input[type=color]{height:46px;padding:5px;border-radius:14px;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:9px}
 .inline>.drop~button,.inline>.drop~.btn{flex:none;padding-inline:30px}
@@ -1092,7 +1092,7 @@ main.page .pagehead form:has(input,select) .btn{height:var(--ctl-h);min-height:v
 .stk:before{display:none}
 .stk .muted{color:#5b6472}
 .stk .plate{max-width:100%}
-.stk .plate.lg{font-size:19px}
+.stk .plate.lg{font-size:17px}
 .stk .qrbox{background:#fff;border:1px solid #e3e6ec}
 
 /* a row whose button is small gets small fields too (same height, same centre line) */
