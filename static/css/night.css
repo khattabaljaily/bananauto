@@ -1228,6 +1228,7 @@ tr.fin-r td .fin-amt{color:var(--bad)}
 .itemf{display:contents}
 .itemform .itemf>*{flex:1;min-width:110px}   /* the wrapper is display:contents, so its fields are the form's own flex items */
 .itemform .itemf>.itemf-desc{flex:2 1 260px;min-width:200px;display:flex;flex-direction:column;gap:3px}
+main.page .itemform{align-items:flex-start}   /* the stock hint under the item box makes it taller; centring pushed that box above the others */
 .itemf-chip{font-size:.74rem;font-weight:700;color:var(--slate);min-height:1.1em}
 .itemf-chip.on{color:var(--ok)}.itemf-chip.on.low{color:var(--warn)}.itemf-chip.free{color:var(--slate)}
 @media(max-width:760px){.itemf-desc{grid-column:1/-1}}
