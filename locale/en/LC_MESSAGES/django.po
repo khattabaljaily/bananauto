@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 19:42+0300\n"
+"POT-Creation-Date: 2026-11-29 20:18+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,7 +26,7 @@ msgstr "Workshop name"
 #: apps/payroll/models.py:20 templates/console/quotes.html:4
 #: templates/console/reports.html:7 templates/core/notifications.html:3
 #: templates/customers/list.html:4 templates/inventory/suppliers.html:3
-#: templates/roadside/detail.html:23 templates/workorders/detail.html:74
+#: templates/roadside/detail.html:28 templates/workorders/detail.html:74
 msgid "الهاتف"
 msgstr "Phone"
 
@@ -149,7 +149,7 @@ msgstr "Date"
 #: apps/billing/views.py:27 templates/billing/list.html:3
 #: templates/customers/bookings.html:3 templates/customers/packages.html:9
 #: templates/customers/packages.html:18 templates/customers/reminders.html:3
-#: templates/roadside/detail.html:22 templates/roadside/list.html:4
+#: templates/roadside/detail.html:27 templates/roadside/list.html:7
 #: templates/workorders/detail.html:74 templates/workorders/quick.html:12
 msgid "العميل"
 msgstr "Customer"
@@ -157,8 +157,8 @@ msgstr "Customer"
 #: apps/billing/views.py:28 apps/workorders/forms.py:12
 #: templates/billing/list.html:3 templates/customers/bookings.html:3
 #: templates/customers/reminders.html:3 templates/finance/statement.html:8
-#: templates/reports/overview.html:25 templates/roadside/detail.html:23
-#: templates/roadside/list.html:4
+#: templates/reports/overview.html:25 templates/roadside/detail.html:28
+#: templates/roadside/list.html:7
 msgid "السيارة"
 msgstr "Vehicle"
 
@@ -461,7 +461,7 @@ msgstr "Leave empty to keep the current password."
 #: templates/console/staff.html:4 templates/customers/list.html:4
 #: templates/customers/packages.html:13 templates/finance/cashboxes.html:6
 #: templates/inventory/suppliers.html:3 templates/payroll/employees.html:9
-#: templates/roadside/detail.html:22 templates/team/list.html:3
+#: templates/roadside/detail.html:27 templates/team/list.html:3
 #: templates/workorders/detail.html:74 templates/workorders/quick.html:13
 msgid "الاسم"
 msgstr "Name"
@@ -615,7 +615,7 @@ msgstr "Payment reference (transfer number...)"
 #: apps/customers/models.py:45 apps/finance/models.py:52
 #: apps/inventory/models.py:62 apps/inventory/models.py:95
 #: apps/inventory/models.py:168 apps/payroll/models.py:65
-#: apps/payroll/models.py:93 apps/roadside/models.py:34
+#: apps/payroll/models.py:93 apps/roadside/models.py:35
 #: apps/workorders/forms.py:112 apps/workorders/models.py:134
 #: templates/console/receipt.html:12 templates/core/expenses.html:8
 #: templates/customers/bookings.html:3 templates/finance/home.html:34
@@ -644,7 +644,7 @@ msgstr "Closed"
 #: templates/core/notifications.html:3 templates/customers/packages.html:13
 #: templates/inventory/po_list.html:5 templates/payroll/advances.html:8
 #: templates/payroll/incentives.html:11 templates/payroll/payslips.html:3
-#: templates/roadside/detail.html:18 templates/roadside/list.html:4
+#: templates/roadside/detail.html:23 templates/roadside/list.html:7
 #: templates/team/list.html:3
 msgid "الحالة"
 msgstr "Status"
@@ -1834,8 +1834,8 @@ msgstr "Carton"
 msgid "كيلو"
 msgstr "Kilogram"
 
-#: apps/inventory/models.py:21 templates/roadside/detail.html:11
-#: templates/roadside/sos.html:23
+#: apps/inventory/models.py:21 templates/roadside/detail.html:12
+#: templates/roadside/sos.html:30
 msgid "متر"
 msgstr "m"
 
@@ -2277,7 +2277,7 @@ msgstr "No technician"
 msgid "غير محددة"
 msgstr "Unspecified"
 
-#: apps/roadside/forms.py:20
+#: apps/roadside/forms.py:25
 msgid "اختر العَرَض أو اكتب وصفاً للمشكلة."
 msgstr "Pick a symptom or describe the problem."
 
@@ -2350,15 +2350,15 @@ msgstr "Closed"
 msgid "دقة الموقع (م)"
 msgstr "Location accuracy (m)"
 
-#: apps/roadside/models.py:35 templates/roadside/sos.html:14
+#: apps/roadside/models.py:36 templates/roadside/sos.html:15
 msgid "هاتف للتواصل"
 msgstr "Contact phone"
 
-#: apps/roadside/models.py:37 templates/roadside/detail.html:16
+#: apps/roadside/models.py:38 templates/roadside/detail.html:21
 msgid "اسم السائق"
 msgstr "Driver name"
 
-#: apps/roadside/models.py:38 templates/roadside/detail.html:17
+#: apps/roadside/models.py:39 templates/roadside/detail.html:22
 msgid "هاتف السائق"
 msgstr "Driver phone"
 
@@ -2467,31 +2467,35 @@ msgstr ""
 msgid "ضع المثلث العاكس خلف السيارة بمسافة كافية إن توفر."
 msgstr "Place the warning triangle far enough behind the car if you have one."
 
-#: apps/roadside/views.py:35
+#: apps/roadside/views.py:49
 msgid "أرسلت عدة طلبات خلال الساعة الأخيرة. اتصل بنا مباشرة على رقم الطوارئ."
 msgstr ""
 "You sent several requests in the last hour. Please call our emergency number"
 " directly."
 
-#: apps/roadside/views.py:75
+#: apps/roadside/views.py:80
+msgid "فتح الطلب"
+msgstr "Open request"
+
+#: apps/roadside/views.py:94
 #, python-brace-format
 msgid "طلب سحب: {plate} ({car}). الموقع: {map}. العميل: {name} {phone}"
 msgstr ""
 "Tow request: {plate} ({car}). Location: {map}. Customer: {name} {phone}"
 
-#: apps/roadside/views.py:76
+#: apps/roadside/views.py:95
 msgid "غير محدد"
 msgstr "Not specified"
 
-#: apps/roadside/views.py:97
+#: apps/roadside/views.py:116
 msgid "اكتب اسم السائق قبل الإرسال."
 msgstr "Enter the driver name before dispatching."
 
-#: apps/roadside/views.py:118
+#: apps/roadside/views.py:137
 msgid "[طوارئ] "
 msgstr "[SOS] "
 
-#: apps/roadside/views.py:118
+#: apps/roadside/views.py:137
 msgid "[طوارئ] تعطل في الطريق"
 msgstr "[SOS] Broken down on the road"
 
@@ -3561,7 +3565,7 @@ msgstr ""
 
 #: templates/billing/list.html:6 templates/customers/list.html:5
 #: templates/inventory/po_list.html:9 templates/payroll/payslips.html:6
-#: templates/roadside/list.html:10
+#: templates/roadside/list.html:13
 msgid "فتح"
 msgstr "Open"
 
@@ -3668,7 +3672,7 @@ msgstr "File"
 
 #: templates/console/backups.html:4 templates/console/log.html:3
 #: templates/core/activity.html:3 templates/core/notifications.html:3
-#: templates/roadside/list.html:4
+#: templates/roadside/list.html:7
 msgid "الوقت"
 msgstr "Time"
 
@@ -3744,7 +3748,7 @@ msgstr "Back"
 #: templates/console/form.html:4 templates/console/workshop.html:18
 #: templates/finance/cashboxes.html:12 templates/form.html:3
 #: templates/inventory/po_detail.html:12 templates/platform/plate_form.html:6
-#: templates/roadside/detail.html:19 templates/workorders/bays.html:11
+#: templates/roadside/detail.html:24 templates/workorders/bays.html:11
 msgid "حفظ"
 msgstr "Save"
 
@@ -5989,45 +5993,53 @@ msgstr "What the customer reported"
 msgid "ما أُرشد به العميل"
 msgstr "What the customer was advised"
 
-#: templates/roadside/detail.html:10 templates/roadside/list.html:4
+#: templates/roadside/detail.html:10 templates/roadside/list.html:7
 msgid "الموقع"
 msgstr "Location"
 
-#: templates/roadside/detail.html:12
+#: templates/roadside/detail.html:13
+msgid "حدّده العميل على الخريطة"
+msgstr "Set by the customer on the map"
+
+#: templates/roadside/detail.html:13
+msgid "من GPS الهاتف"
+msgstr "From the phone's GPS"
+
+#: templates/roadside/detail.html:14
 msgid "افتح في الخرائط"
 msgstr "Open in maps"
 
-#: templates/roadside/detail.html:13
+#: templates/roadside/detail.html:18
 msgid "لم يحدد العميل موقعه — اتصل به."
 msgstr "The customer did not share a location: call them."
 
-#: templates/roadside/detail.html:14
+#: templates/roadside/detail.html:19
 msgid "السائق والحالة"
 msgstr "Driver and status"
 
-#: templates/roadside/detail.html:20
+#: templates/roadside/detail.html:25
 msgid "عند تغيير الحالة تُجهَّز رسالة للعميل في صندوق الرسائل."
 msgstr ""
 "When the status changes, a message to the customer is prepared in the "
 "message box."
 
-#: templates/roadside/detail.html:24
+#: templates/roadside/detail.html:29
 msgid "إجراءات"
 msgstr "Actions"
 
-#: templates/roadside/detail.html:25
+#: templates/roadside/detail.html:30
 msgid "أمر الشغل"
 msgstr "Work order"
 
-#: templates/roadside/detail.html:26
+#: templates/roadside/detail.html:31
 msgid "افتح أمر شغل مسبقاً"
 msgstr "Pre-open a work order"
 
-#: templates/roadside/detail.html:27
+#: templates/roadside/detail.html:32
 msgid "أرسل الموقع للسائق"
 msgstr "Send the location to the driver"
 
-#: templates/roadside/detail.html:28
+#: templates/roadside/detail.html:33
 msgid "أبلغ العميل بالسائق"
 msgstr "Tell the customer about the driver"
 
@@ -6038,14 +6050,18 @@ msgstr ""
 "automatically"
 
 #: templates/roadside/list.html:4
+msgid "الطلبات المفتوحة على الخريطة"
+msgstr "Open requests on the map"
+
+#: templates/roadside/list.html:7
 msgid "المشكلة"
 msgstr "Problem"
 
-#: templates/roadside/list.html:9
+#: templates/roadside/list.html:12
 msgid "خريطة"
 msgstr "Map"
 
-#: templates/roadside/list.html:11
+#: templates/roadside/list.html:14
 msgid "لا توجد طلبات طوارئ."
 msgstr "No emergency requests."
 
@@ -6065,7 +6081,7 @@ msgstr "Call us now"
 msgid "تعطلت في الطريق؟"
 msgstr "Broken down on the road?"
 
-#: templates/roadside/sos.html:9 templates/roadside/sos.html:25
+#: templates/roadside/sos.html:9 templates/roadside/sos.html:32
 msgid "نحدد موقعك…"
 msgstr "Finding your location…"
 
@@ -6078,35 +6094,53 @@ msgstr ""
 msgid "تحديد الموقع"
 msgstr "Share location"
 
-#: templates/roadside/sos.html:11
+#: templates/roadside/sos.html:10
+msgid "اسحب الدبوس أو اضغط على الخريطة لتصحيح مكانك إن لم يكن دقيقاً."
+msgstr ""
+"Drag the pin or tap the map to correct your position if it is not accurate."
+
+#: templates/roadside/sos.html:12
 msgid "ما المشكلة؟"
 msgstr "What is the problem?"
 
-#: templates/roadside/sos.html:13
+#: templates/roadside/sos.html:14
 msgid "وصف إضافي (اختياري)"
 msgstr "Additional details (optional)"
 
-#: templates/roadside/sos.html:15
+#: templates/roadside/sos.html:16
 msgid "أرسل طلب المساعدة"
 msgstr "Send help request"
 
-#: templates/roadside/sos.html:16
+#: templates/roadside/sos.html:17
 msgid "إن كان هناك خطر على الحياة أو مصابون فاتصل بالإسعاف والمرور أولاً."
 msgstr ""
 "If there is danger to life or anyone is injured, call the ambulance and "
 "traffic police first."
 
-#: templates/roadside/sos.html:23
+#: templates/roadside/sos.html:27
+msgid "حدّدت موقعك على الخريطة"
+msgstr "You set your location on the map"
+
+#: templates/roadside/sos.html:27
+msgid "يمكنك سحب الدبوس لتعديله"
+msgstr "You can drag the pin to adjust it"
+
+#: templates/roadside/sos.html:30
 msgid "تم تحديد موقعك"
 msgstr "Location found"
 
-#: templates/roadside/sos.html:24
-msgid "تعذّر تحديد الموقع"
-msgstr "Could not get your location"
+#: templates/roadside/sos.html:31
+msgid "تعذّر تحديد الموقع تلقائياً"
+msgstr "We could not find your location automatically"
 
-#: templates/roadside/sos.html:24
-msgid "اكتب مكانك في الوصف أو اتصل بنا"
-msgstr "Write where you are in the description or call us"
+#: templates/roadside/sos.html:31
+msgid "اضغط على الخريطة لتحديد مكانك، أو اكتبه في الوصف، أو اتصل بنا"
+msgstr ""
+"Tap the map to set where you are, or write it in the description, or call us"
+
+#: templates/roadside/sos.html:35
+msgid "موقعك على الخريطة"
+msgstr "Your location on the map"
 
 #: templates/roadside/status.html:1
 msgid "حالة طلب المساعدة"
@@ -6139,10 +6173,18 @@ msgid "الوضع آمن نسبياً"
 msgstr "Relatively safe"
 
 #: templates/roadside/status.html:12
+msgid "الموقع الذي أرسلته"
+msgstr "The location you sent"
+
+#: templates/roadside/status.html:12
+msgid "حدّدته بنفسك على الخريطة"
+msgstr "You set it yourself on the map"
+
+#: templates/roadside/status.html:15
 msgid "اتصل بنا"
 msgstr "Call us"
 
-#: templates/roadside/status.html:13
+#: templates/roadside/status.html:16
 msgid "ألغِ الطلب (تم حل المشكلة)"
 msgstr "Cancel the request (problem solved)"
 

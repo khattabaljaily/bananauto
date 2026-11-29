@@ -1236,3 +1236,89 @@ class HeaderAndCustomerLayoutTests(Base):
         css = (settings.BASE_DIR / 'static' / 'css' / 'night.css').read_text(encoding='utf8')
         for needle in ('.pagehead h1{font-size:1.45rem', '.ohead-t h1{font-size:1.35rem', '.pagehead.ohead{align-items:center}'):
             self.assertIn(needle, css, needle)
+
+
+class RoadsideMapTests(Base):
+    """The customer places the pin on a map; the workshop sees it on a map."""
+
+    def post(self, **extra):
+        data = {'symptoms': ['flat_tire'], 'lat': '25.285400', 'lng': '51.531000', 'accuracy': '40', 'phone': '55512345'}
+        data.update(extra)
+        self.public()
+        self.client.post(reverse('sos', args=[self.v.token]), data)
+        from apps.roadside.models import RoadsideRequest
+        return RoadsideRequest.objects.latest('id')
+
+    def test_gps_fix_keeps_its_accuracy_and_is_not_marked_manual(self):
+        r = self.post()
+        self.assertEqual((r.accuracy, r.location_manual), (40, False))
+
+    def test_pin_placed_by_hand_is_marked_and_has_no_accuracy(self):
+        r = self.post(manual='1')
+        self.assertEqual((r.accuracy, r.location_manual, round(r.lat, 4)), (None, True, 25.2854))
+
+    def test_manual_flag_without_a_position_is_ignored(self):
+        r = self.post(manual='1', lat='', lng='')
+        self.assertEqual((r.has_location, r.location_manual), (False, False))
+        r = self.post(manual='1', lat='25.2', lng='')                 # a half position is dropped, and with it the flag
+        self.assertEqual((r.has_location, r.location_manual), (False, False))
+
+    def test_customer_page_loads_the_map_and_centres_on_the_workshops_country(self):
+        self.public()
+        page = self.client.get(reverse('sos', args=[self.v.token]))
+        self.assertContains(page, 'vendor/leaflet/leaflet.js')
+        self.assertContains(page, 'id="sosMap"')
+        self.assertEqual(page.context['map_center'], [25.2854, 51.531, 10])
+        self.ws.timezone = 'Asia/Riyadh'
+        self.ws.save()
+        self.assertEqual(self.client.get(reverse('sos', args=[self.v.token])).context['map_center'][:2], [24.7136, 46.6753])
+        self.ws.timezone = 'Mars/Base'
+        self.ws.save()
+        self.assertEqual(self.client.get(reverse('sos', args=[self.v.token])).context['map_center'][:2], [25.2854, 51.531])
+
+    def test_a_pin_survives_a_form_error(self):
+        self.public()
+        r = self.client.post(reverse('sos', args=[self.v.token]), {'lat': '25.3', 'lng': '51.5', 'manual': '1'})   # no symptom, no note
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'value="25.3"')
+        self.assertContains(r, 'name="manual" id="f_man" value="1"')
+
+    def test_status_page_shows_the_map_only_when_there_is_a_position(self):
+        r = self.post()
+        page = self.client.get(reverse('sos_status', args=[self.v.token, r.token]))
+        self.assertContains(page, 'id="statusMap"')
+        self.assertEqual(page.context['pin'], {'lat': 25.2854, 'lng': 51.531, 'acc': 40})
+        r2 = self.post(lat='', lng='', accuracy='')
+        self.assertNotContains(self.client.get(reverse('sos_status', args=[self.v.token, r2.token])), 'statusMap')
+
+    def test_staff_request_page_has_map_waze_and_the_source_of_the_pin(self):
+        r = self.post(manual='1')
+        self.client.login(username='o_A', password='pass123')
+        page = self.client.get(reverse('roadside:detail', args=[r.pk]))
+        self.assertContains(page, 'id="reqMap"')
+        self.assertContains(page, 'https://waze.com/ul?ll=25.285400,51.531000&amp;navigate=yes')
+        self.assertContains(page, 'حدّده العميل على الخريطة')
+        r2 = self.post()                                              # posting as the customer logs the staff member out
+        self.client.login(username='o_A', password='pass123')
+        self.assertContains(self.client.get(reverse('roadside:detail', args=[r2.pk])), 'من GPS الهاتف')
+
+    def test_staff_board_lists_only_open_requests_with_a_position(self):
+        open_r = self.post()
+        closed = self.post()
+        closed.status = 'closed'
+        closed.save()
+        self.post(lat='', lng='', accuracy='')
+        self.client.login(username='o_A', password='pass123')
+        page = self.client.get(reverse('roadside:list'))
+        board = page.context['board']
+        self.assertEqual([b['url'] for b in board], [reverse('roadside:detail', args=[open_r.pk])])
+        self.assertEqual(board[0]['color'], '#ff5a4d')
+        self.assertContains(page, 'id="boardMap"')
+
+    def test_other_workshops_requests_are_never_on_my_map(self):
+        self.post()
+        ws2, owner2, c2, v2 = shop('B')
+        self.client.login(username='o_B', password='pass123')
+        page = self.client.get(reverse('roadside:list'))
+        self.assertEqual(page.context['board'], [])
+        self.assertNotContains(page, 'boardMap')

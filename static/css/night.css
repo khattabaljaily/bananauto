@@ -1307,3 +1307,10 @@ html.day .bubble{background:#f4f6f9}html.day .bubble.mine{background:var(--amber
 .pch-d,.pch-m{margin-bottom:18px}.pch-d>.card,.pch-m>.card{margin:0}
 .pch-note{margin:0 0 18px;color:var(--slate);font-size:.9rem}
 .pch{display:flex;flex-direction:column}.pch>.pch-svg{margin-block:auto}.pch>.pch-table{margin-top:auto;padding-top:8px}.pch-top{margin-block:auto}.pch-donut{margin-block:auto}
+
+/* roadside maps (Leaflet): the pin is a CSS teardrop so no marker images are needed */
+.sos-map{height:280px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);direction:ltr;z-index:0;position:relative;background:#0b1320}
+.sos-map.sm{height:220px}.sos-map.lg{height:420px}
+.sos-pin i{display:block;width:30px;height:30px;margin:2px 0 0;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c,#ff5a4d);border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.45);position:relative}
+.sos-pin i:after{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
+.leaflet-container{font-family:inherit}.sos-map .leaflet-popup-content a{color:#1d6fd6}

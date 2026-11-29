@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}{% block title %}SOS #{{ r.pk }}{% endblock %}{% block content %}
+{% extends "base.html" %}{% load i18n l10n static %}{% block title %}SOS #{{ r.pk }}{% endblock %}{% block content %}
 <div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=r.vehicle.plate s=r.vehicle.plate_style size="lg" %}
 <div class="ohead-t"><h1>{% translate "طلب طوارئ" %} #{{ r.pk }}</h1><div class="sub">{{ r.created_at|date:"Y-m-d H:i" }} · <span class="badge {% if r.status == 'new' %}received{% elif r.status == 'dispatched' %}in_progress{% elif r.status == 'cancelled' %}cancelled{% else %}ready{% endif %}">{{ r.get_status_display }}</span></div></div></div>
 <a class="btn sec" href="{% url 'roadside:list' %}">{% translate "كل الطلبات" %}</a></div>
@@ -8,8 +8,13 @@
 {% if r.note %}<p style="margin:0">{{ r.note }}</p>{% endif %}
 <h3>{% translate "ما أُرشد به العميل" %}</h3><ul style="margin:0;padding-inline-start:18px">{% for a in advice|slice:":3" %}<li>{{ a }}</li>{% endfor %}</ul></div>
 <div class="card"><h2>{% translate "الموقع" %}</h2>
-{% if r.has_location %}<p style="margin:0 0 10px"><bdi dir="ltr">{{ r.lat|floatformat:6 }}, {{ r.lng|floatformat:6 }}</bdi>{% if r.accuracy %} <span class="muted">±{{ r.accuracy }} {% translate "متر" %}</span>{% endif %}</p>
-<a class="btn" href="{{ r.maps_url }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "افتح في الخرائط" %}</a>
+{% if r.has_location %}{{ pin|json_script:"pin" }}<div id="reqMap" class="sos-map" style="margin-bottom:10px"></div>
+<p style="margin:0 0 10px"><bdi dir="ltr">{{ r.lat|unlocalize }}, {{ r.lng|unlocalize }}</bdi>{% if r.accuracy %} <span class="muted">±{{ r.accuracy }} {% translate "متر" %}</span>{% endif %}
+{% if r.location_manual %} <span class="badge quoted">{% translate "حدّده العميل على الخريطة" %}</span>{% else %} <span class="badge ready">{% translate "من GPS الهاتف" %}</span>{% endif %}</p>
+<div class="inline"><a class="btn" href="{{ r.maps_url }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "افتح في الخرائط" %}</a>
+<a class="btn sec" href="{{ r.waze_url }}" target="_blank" rel="noopener">Waze</a></div>
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><script src="{% static 'vendor/leaflet/leaflet.js' %}"></script><script src="{% static 'js/sosmap.js' %}"></script>
+<script>(function(){var p=JSON.parse(document.getElementById('pin').textContent);SosMap.view(document.getElementById('reqMap'),p.lat,p.lng,p.acc)})();</script>
 {% else %}<p class="muted" style="margin:0">{% translate "لم يحدد العميل موقعه — اتصل به." %}</p>{% endif %}</div>
 <div class="card"><h2>{% translate "السائق والحالة" %}</h2>
 <form method="post" action="{% url 'roadside:update' r.pk %}" class="formgrid">{% csrf_token %}

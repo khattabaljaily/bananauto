@@ -30,6 +30,7 @@ class RoadsideRequest(WorkshopOwned):
     lat = models.FloatField(null=True, blank=True)
     lng = models.FloatField(null=True, blank=True)
     accuracy = models.PositiveIntegerField(_('دقة الموقع (م)'), null=True, blank=True)
+    location_manual = models.BooleanField(default=False)   # the customer placed or moved the pin on the map instead of using the GPS fix
     symptoms = models.JSONField(default=list, blank=True)
     note = models.CharField(_('ملاحظة'), max_length=400, blank=True)
     contact_phone = models.CharField(_('هاتف للتواصل'), max_length=30, blank=True)
@@ -50,6 +51,10 @@ class RoadsideRequest(WorkshopOwned):
     @property
     def has_location(self):
         return self.lat is not None and self.lng is not None
+
+    @property
+    def waze_url(self):
+        return f'https://waze.com/ul?ll={self.lat:.6f},{self.lng:.6f}&navigate=yes' if self.has_location else ''
 
     @property
     def maps_url(self):

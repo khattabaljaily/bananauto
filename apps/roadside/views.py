@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -19,6 +20,19 @@ from .models import SYMPTOMS, RoadsideRequest
 from .triage import triage
 
 MAX_PER_HOUR = 3  # per car: stops a leaked link from flooding the front desk
+
+# Where the customer's map opens before there is a GPS fix: the middle of the workshop's country (lat, lng, zoom).
+MAP_CENTERS = {'Asia/Qatar': (25.2854, 51.5310, 10), 'Asia/Riyadh': (24.7136, 46.6753, 9), 'Asia/Dubai': (25.2048, 55.2708, 9),
+               'Asia/Kuwait': (29.3759, 47.9774, 10), 'Asia/Bahrain': (26.2285, 50.5860, 11), 'Asia/Muscat': (23.5880, 58.3829, 10),
+               'Africa/Cairo': (30.0444, 31.2357, 9), 'Africa/Khartoum': (15.5007, 32.5599, 9)}
+
+
+def _pin(r):
+    return {'lat': r.lat, 'lng': r.lng, 'acc': r.accuracy or 0} if r.has_location else None
+
+
+def map_center(workshop):
+    return list(MAP_CENTERS.get(workshop.timezone, MAP_CENTERS['Asia/Qatar']))
 
 
 # ── public (customer, no login) ─────────────────────────────────────
@@ -37,10 +51,10 @@ def sos(request, token):
             d = form.cleaned_data
             req = RoadsideRequest.objects.create(
                 workshop=ws, vehicle=v, symptoms=d['symptoms'], note=d['note'].strip(), lat=d['lat'], lng=d['lng'],
-                accuracy=d['accuracy'], contact_phone=(d['phone'] or v.customer.phone).strip())
+                accuracy=d['accuracy'], location_manual=d['manual'], contact_phone=(d['phone'] or v.customer.phone).strip())
             return redirect('sos_status', token=v.token, req_token=req.token)
     return render(request, 'roadside/sos.html', {
-        'v': v, 'ws': ws, 'form': form, 'symptoms': SYMPTOMS, 'error': error,
+        'v': v, 'ws': ws, 'form': form, 'symptoms': SYMPTOMS, 'error': error, 'map_center': map_center(ws),
         'emergency_phone': ws.emergency_phone or ws.phone})
 
 
@@ -53,7 +67,7 @@ def sos_status(request, token, req_token):
         return redirect('sos_status', token=token, req_token=req_token)
     severity, advice = triage(req.symptoms)
     return render(request, 'roadside/status.html', {
-        'v': v, 'ws': v.workshop, 'req': req, 'severity': severity, 'advice': advice,
+        'v': v, 'ws': v.workshop, 'req': req, 'severity': severity, 'advice': advice, 'pin': _pin(req),
         'emergency_phone': v.workshop.emergency_phone or v.workshop.phone})
 
 
@@ -61,7 +75,12 @@ def sos_status(request, token, req_token):
 @workshop_required(roles=STAFF)
 def roadside_list(request):
     items = list(RoadsideRequest.objects.filter(workshop=request.workshop).select_related('vehicle__customer', 'vehicle__plate_style'))
-    return render(request, 'roadside/list.html', {'items': items, 'open_count': sum(1 for r in items if r.is_open)})
+    colors = {'new': '#ff5a4d', 'dispatched': '#3b9bff', 'towed': '#2ee08a'}
+    board = [{'lat': r.lat, 'lng': r.lng, 'plate': r.vehicle.plate, 'status': str(r.get_status_display()), 'color': colors[r.status],
+              'url': reverse('roadside:detail', args=[r.pk]), 'label': str(_('فتح الطلب'))}
+             for r in items if r.is_open and r.has_location]
+    return render(request, 'roadside/list.html', {'items': items, 'open_count': sum(1 for r in items if r.is_open),
+                                                  'board': board, 'map_center': map_center(request.workshop)})
 
 
 @workshop_required(roles=STAFF)
@@ -76,7 +95,7 @@ def roadside_detail(request, pk):
         plate=r.vehicle.plate, car=f'{r.vehicle.make} {r.vehicle.model}'.strip(), map=r.maps_url or _('غير محدد'),
         name=r.vehicle.customer.name, phone=phone)
     return render(request, 'roadside/detail.html', {
-        'r': r, 'severity': severity, 'advice': advice, 'phone': phone, 'statuses': RoadsideRequest.STATUSES,
+        'r': r, 'pin': _pin(r), 'severity': severity, 'advice': advice, 'phone': phone, 'statuses': RoadsideRequest.STATUSES,
         'wa_customer': wa_url(phone, sos_text('dispatched', r.vehicle.plate, ws.name, r.driver_name, status_url), ws.phone_country_code)
                        if r.driver_name else '',
         'wa_driver': wa_url(r.driver_phone, driver_msg, ws.phone_country_code) if r.driver_phone else ''})

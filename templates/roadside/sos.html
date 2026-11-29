@@ -7,7 +7,8 @@
 <h2>{% translate "تعطلت في الطريق؟" %}</h2>
 {% if error %}<div class="msg error">{{ error }}</div>{% endif %}{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
 <div id="geo" class="card tight" style="margin:0 0 14px;display:flex;gap:10px;align-items:center"><span id="geoIcon" style="font-size:1.4rem">📍</span><div style="flex:1"><b id="geoTxt">{% translate "نحدد موقعك…" %}</b><div class="muted" id="geoSub" style="font-size:.82rem">{% translate "اسمح للمتصفح بالوصول للموقع ليصلك السائق أسرع" %}</div></div><button type="button" class="btn sm sec" id="geoBtn">{% translate "تحديد الموقع" %}</button></div>
-<input type="hidden" name="lat" id="f_lat"><input type="hidden" name="lng" id="f_lng"><input type="hidden" name="accuracy" id="f_acc">
+<div id="sosMap" class="sos-map"></div><p class="muted" id="mapHint" style="font-size:.82rem;margin:8px 0 14px">{% translate "اسحب الدبوس أو اضغط على الخريطة لتصحيح مكانك إن لم يكن دقيقاً." %}</p>
+<input type="hidden" name="lat" id="f_lat" value="{{ form.lat.value|default:'' }}"><input type="hidden" name="lng" id="f_lng" value="{{ form.lng.value|default:'' }}"><input type="hidden" name="accuracy" id="f_acc" value="{{ form.accuracy.value|default:'' }}"><input type="hidden" name="manual" id="f_man" value="{% if form.manual.value %}1{% endif %}">
 <p style="margin:0 0 6px;font-weight:700">{% translate "ما المشكلة؟" %}</p>
 <div class="sosgrid">{% for code, label in symptoms %}<label class="sosopt"><input type="checkbox" name="symptoms" value="{{ code }}"><span>{{ label }}</span></label>{% endfor %}</div>
 <p><label>{% translate "وصف إضافي (اختياري)" %}</label><textarea name="note" rows="3" maxlength="400">{{ form.note.value|default:"" }}</textarea></p>
@@ -17,11 +18,19 @@
 <style>.sosgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.sosopt{display:flex;margin:0;cursor:pointer}.sosopt input{position:absolute;opacity:0;pointer-events:none}
 .sosopt span{flex:1;display:flex;align-items:center;min-height:52px;padding:8px 12px;border:1.5px solid var(--line2);border-radius:14px;font-weight:600;font-size:.9rem;line-height:1.35;transition:.15s}
 .sosopt input:checked+span{border-color:var(--bad);background:var(--bad-bg);color:var(--ink)}.sosopt input:focus-visible+span{outline:2px solid var(--amber)}@media(max-width:420px){.sosgrid{grid-template-columns:1fr}}</style>
+{{ map_center|json_script:"mapc" }}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><script src="{% static 'vendor/leaflet/leaflet.js' %}"></script><script src="{% static 'js/sosmap.js' %}"></script>
 <script>
 (function(){var f=function(i){return document.getElementById(i)};
-function ok(p){f('f_lat').value=p.coords.latitude.toFixed(6);f('f_lng').value=p.coords.longitude.toFixed(6);f('f_acc').value=Math.round(p.coords.accuracy||0);
+var C=JSON.parse(document.getElementById('mapc').textContent);
+var picker=SosMap.pick(f('sosMap'),{center:C,onManual:function(lat,lng){
+  f('f_lat').value=lat.toFixed(6);f('f_lng').value=lng.toFixed(6);f('f_acc').value='';f('f_man').value='1';
+  f('geoIcon').textContent='📍';f('geoTxt').textContent='{% translate "حدّدت موقعك على الخريطة" %}';f('geoSub').textContent='{% translate "يمكنك سحب الدبوس لتعديله" %}'}});
+function ok(p){f('f_lat').value=p.coords.latitude.toFixed(6);f('f_lng').value=p.coords.longitude.toFixed(6);f('f_acc').value=Math.round(p.coords.accuracy||0);f('f_man').value='';
+ picker.gps(p.coords.latitude,p.coords.longitude,p.coords.accuracy||0);
  f('geoIcon').textContent='✅';f('geoTxt').textContent='{% translate "تم تحديد موقعك" %}';f('geoSub').textContent='±'+Math.round(p.coords.accuracy||0)+' {% translate "متر" %}'}
-function bad(){f('geoIcon').textContent='⚠️';f('geoTxt').textContent='{% translate "تعذّر تحديد الموقع" %}';f('geoSub').textContent='{% translate "اكتب مكانك في الوصف أو اتصل بنا" %}'}
+function bad(){f('geoIcon').textContent='⚠️';f('geoTxt').textContent='{% translate "تعذّر تحديد الموقع تلقائياً" %}';f('geoSub').textContent='{% translate "اضغط على الخريطة لتحديد مكانك، أو اكتبه في الوصف، أو اتصل بنا" %}'}
 function ask(){if(!navigator.geolocation)return bad();f('geoTxt').textContent='{% translate "نحدد موقعك…" %}';navigator.geolocation.getCurrentPosition(ok,bad,{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
-f('geoBtn').addEventListener('click',ask);ask()})();
+f('geoBtn').addEventListener('click',ask);
+var la=parseFloat(f('f_lat').value),ln=parseFloat(f('f_lng').value);
+if(!isNaN(la)&&!isNaN(ln)){picker.set(la,ln);f('geoIcon').textContent='📍';f('geoTxt').textContent='{% translate "موقعك على الخريطة" %}'}else ask()})();
 </script>{% endblock %}

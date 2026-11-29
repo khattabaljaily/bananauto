@@ -11,11 +11,16 @@ class SosForm(forms.Form):
     lat = forms.FloatField(required=False, min_value=-90, max_value=90)
     lng = forms.FloatField(required=False, min_value=-180, max_value=180)
     accuracy = forms.IntegerField(required=False, min_value=0, max_value=1_000_000)
+    manual = forms.BooleanField(required=False)      # the pin was placed by hand on the map
 
     def clean(self):
         d = super().clean()
         if (d.get('lat') is None) != (d.get('lng') is None):  # a half-sent position is worse than none
             d['lat'] = d['lng'] = None
+        if d.get('lat') is None:
+            d['manual'] = False
+        if d.get('manual'):
+            d['accuracy'] = None                         # a hand-placed pin has no GPS accuracy
         if not d.get('symptoms') and not (d.get('note') or '').strip():
             raise forms.ValidationError(_('اختر العَرَض أو اكتب وصفاً للمشكلة.'))
         return d

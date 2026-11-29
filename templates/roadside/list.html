@@ -1,6 +1,9 @@
-{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "طلبات الطوارئ" %}{% endblock %}{% block content %}
+{% extends "base.html" %}{% load i18n static %}{% block title %}{% translate "طلبات الطوارئ" %}{% endblock %}{% block content %}
 {% if open_count %}<meta http-equiv="refresh" content="60">{% endif %}
 <div class="pagehead"><div><h1>{% translate "طلبات الطوارئ" %}</h1><div class="sub">{% translate "عملاء تعطلوا في الطريق ويطلبون المساعدة — تتحدث الصفحة تلقائياً" %}</div></div></div>
+{% if board %}{{ board|json_script:"board" }}{{ map_center|json_script:"mapc" }}<div class="card"><h2>{% translate "الطلبات المفتوحة على الخريطة" %}</h2><div id="boardMap" class="sos-map lg"></div></div>
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><script src="{% static 'vendor/leaflet/leaflet.js' %}"></script><script src="{% static 'js/sosmap.js' %}"></script>
+<script>(function(){SosMap.board(document.getElementById('boardMap'),JSON.parse(document.getElementById('board').textContent),JSON.parse(document.getElementById('mapc').textContent))})();</script>{% endif %}
 <div class="card"><table class="dt"><thead><tr><th data-m="top">{% translate "الوقت" %}</th><th data-m="title">{% translate "السيارة" %}</th><th>{% translate "العميل" %}</th><th>{% translate "المشكلة" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "الموقع" %}</th><th></th></tr></thead><tbody>
 {% for r in items %}<tr><td data-order="{{ r.created_at|date:'Y-m-d H:i:s' }}">{{ r.created_at|date:"Y-m-d H:i" }}</td>
 <td>{% include "_plate.html" with p=r.vehicle.plate s=r.vehicle.plate_style size="" %}</td><td>{{ r.vehicle.customer.name }}</td>
