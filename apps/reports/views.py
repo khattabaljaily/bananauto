@@ -78,11 +78,14 @@ def overview(request):
     ratings = ServiceRating.objects.filter(workshop=ws, created_at__gte=t0, created_at__lt=t1)
     r_stats = ratings.aggregate(a=Avg('stars'), n=Count('id'))
     expenses = Expense.objects.filter(workshop=ws, date__gte=start, date__lt=end).aggregate(s=Sum('amount'))['s'] or Decimal('0')
+    # pay slips, bonuses and deductions booked in the ledger (see apps.payroll); the free-text 'salaries' expense stays an expense
+    from apps.finance.models import Entry
+    payroll = Entry.objects.filter(workshop=ws, kind__in=('salary', 'bonus', 'deduction'), date__gte=start, date__lt=end).aggregate(s=Sum('employee_amount'))['s'] or Decimal('0')
     packages_sold = PackagePurchase.objects.filter(workshop=ws, purchased_at__gte=t0, purchased_at__lt=t1).aggregate(s=Sum('price_paid'))['s'] or Decimal('0')
     return render(request, 'reports/overview.html', {
         'kinds': [(k, v['revenue'], v['cost'], v['revenue'] - v['cost']) for k, v in kinds.items()], 'timing': timing, 'faults': faults,
         'rating_avg': round(r_stats['a'], 1) if r_stats['a'] else None, 'rating_n': r_stats['n'], 'recent_ratings': ratings.select_related('order__customer')[:5],
-        'expenses': expenses, 'packages_sold': packages_sold, 'net': revenue - cost + packages_sold - expenses,
+        'expenses': expenses, 'payroll': payroll, 'packages_sold': packages_sold, 'net': revenue - cost + packages_sold - expenses - payroll,
         'month': start, 'revenue': revenue, 'cost': cost, 'profit': revenue - cost, 'collected': collected,
         'by_tech': sorted(by_tech.items(), key=lambda kv: -kv[1]['profit']), 'rows': rows,
         'top_parts': top_parts, 'ai_used': ai.used_this_month(ws), 'ai_limit': ws.ai_monthly_limit})

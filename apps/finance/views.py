@@ -20,7 +20,7 @@ from .services import ensure_cashboxes
 
 ZERO = Value(Decimal('0'), output_field=DecimalField(max_digits=12, decimal_places=2))
 CASH_IN = ('payment', 'package', 'income', 'owner_in', 'supplier_refund')
-CASH_OUT = ('expense', 'supplier_payment', 'owner_out', 'purchase')
+CASH_OUT = ('expense', 'supplier_payment', 'owner_out', 'purchase', 'advance', 'staff_payment')
 
 
 def _month(request):
@@ -51,7 +51,7 @@ def _entries(ws):
     return (Entry.objects.filter(workshop=ws)
             .annotate(was_reversed=Exists(Entry.objects.filter(reverses=OuterRef('pk'))))
             .select_related('cashbox', 'voucher__cashbox', 'voucher__to_cashbox', 'customer', 'vehicle', 'supplier',
-                            'created_by'))
+                            'employee', 'created_by'))
 
 
 def _balances(qs, key, field):
@@ -153,6 +153,16 @@ def supplier_statement(request, pk):
     return _statement(request, _entries(request.workshop).filter(supplier=sup), 'supplier_amount', {
         'title': _('كشف حساب مورّد'), 'subject': sup.name, 'supplier': sup,
         'dr_label': _('مشتريات (علينا)'), 'cr_label': _('مدفوعات (دفعنا)'), 'balance_hint': _('موجب = مستحق للمورّد')})
+
+
+@workshop_required(roles=OWNER)
+def employee_statement(request, pk):
+    from apps.payroll.models import Employee
+    emp = get_object_or_404(Employee, pk=pk, workshop=request.workshop)
+    return _statement(request, _entries(request.workshop).filter(employee=emp), 'employee_amount', {
+        'title': _('كشف حساب موظف'), 'subject': emp.name, 'employee': emp,
+        'dr_label': _('له (راتب وحوافز)'), 'cr_label': _('عليه (سلف وخصومات ومدفوعات)'),
+        'balance_hint': _('موجب = مستحق للموظف، سالب = عليه للورشة (سلف لم تُسترد)')})
 
 
 def _amount(raw):

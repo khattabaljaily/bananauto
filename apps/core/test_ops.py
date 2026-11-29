@@ -309,6 +309,25 @@ class EnglishUiTests(TestCase):
             {'op': 'add', 'desc': 'Wash', 'new': '1'}, {'op': 'remove', 'desc': 'Old', 'old': '1'},
             {'op': 'qty', 'desc': 'Pads', 'old': '2', 'new': '1'}, {'op': 'price', 'desc': 'Pads', 'old': '5', 'new': '4'},
             {'op': 'discount', 'desc': '', 'old': '0', 'new': '2'}])
+        from apps.finance.services import default_cashbox
+        from apps.payroll import services as pay
+        from apps.payroll.models import Employee
+        emp = Employee.objects.create(workshop=self.ws, name='Sam', job_title='Mechanic', pay_type='daily', rate=50)
+        day = timezone.localdate().replace(day=1)
+        cb = default_cashbox(self.ws.pk, 'cash')
+        adv = pay.create_advance(self.ws, self.owner, emp, 100, day, cb, 'rent')
+        bon = pay.create_incentive(self.ws, self.owner, emp, 'bonus', 30, 'good', day)
+        pay.create_incentive(self.ws, self.owner, emp, 'deduction', 10, 'late', day)
+        paid = pay.create_payslip(self.ws, self.owner, emp, day, day, 500, cb, advance_ids=[adv.pk], incentive_ids=[bon.pk], units=10)
+        pay.pay_payslip(paid)
+        pay.cancel_payslip(paid)     # a reversed pair of entries must read in English as well
+        draft = pay.create_payslip(self.ws, self.owner, emp, day, day, 400, cb)
+        paid2 = pay.create_payslip(self.ws, self.owner, emp, day, day, 100, cb)
+        pay.pay_payslip(paid2)
+        urls += [reverse('payroll:home'), reverse('payroll:advances'), reverse('payroll:incentives'), reverse('payroll:payslips'),
+                 reverse('payroll:payslip', args=[paid.pk]), reverse('payroll:payslip', args=[draft.pk]), reverse('payroll:payslip', args=[paid2.pk]),
+                 reverse('payroll:payslip_new') + f'?employee={emp.pk}', reverse('payroll:report'), reverse('payroll:technicians'),
+                 reverse('payroll:employee_new'), reverse('payroll:employee_edit', args=[emp.pk]), reverse('finance:employee', args=[emp.pk])]
         urls += [reverse('invoices:edit', args=[self.inv.pk]),
                  reverse('inventory:movements'), reverse('inventory:move'), reverse('inventory:count'), reverse('inventory:report'),
                  reverse('inventory:po_list'), reverse('inventory:po_detail', args=[po.pk]), reverse('inventory:suppliers'),
@@ -389,6 +408,7 @@ class DataTableMarkupTests(TestCase):
                   'reports:overview', 'team']
     # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
     NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html',
+                 'payroll/report.html',    # month tables that are read as a whole, never re-sorted or paged
                  'billing/edit.html',      # the invoice editor: inputs per line, all of them must be submitted
                  'inventory/count.html',   # an entry form: DataTables would drop the typed rows that sit on other pages
                  # account statements (running balance: never re-sorted or paged), the finance summary, cash-box edit rows

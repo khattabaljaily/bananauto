@@ -8,6 +8,7 @@
 <div class="kpi" style="--c:var(--violet)"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b>{{ ai_used }}/{{ ai_limit }}</b><span>{% translate "استخدام الذكاء الاصطناعي" %}</span></div></div>
 <div class="kpis" style="margin-top:0">
 <div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-coin"/></svg></div><b>{{ expenses|money }}</b><span>{% translate "المصروفات" %} · <a href="{% url 'expenses' %}?month={{ month|date:'Y-m' }}">{% translate "تفاصيل" %}</a></span></div>
+<div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ payroll|money }}</b><span>{% translate "الرواتب والحوافز" %} · <a href="{% url 'payroll:report' %}?month={{ month|date:'Y-m' }}">{% translate "تفاصيل" %}</a></span></div>
 <div class="kpi" style="--c:var(--brand)"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ packages_sold|money }}</b><span>{% translate "مبيعات الباقات" %}</span></div>
 <div class="kpi" style="--c:var(--ok)"><div class="ic"><svg class="ico"><use href="#i-chart"/></svg></div><b>{{ net|money }}</b><span>{% translate "صافي الربح" %}</span></div>
 <div class="kpi" style="--c:var(--violet)"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b>{% if rating_avg %}{{ rating_avg }}/5{% else %}—{% endif %}</b><span>{% translate "تقييم العملاء" %} ({{ rating_n }})</span></div></div>

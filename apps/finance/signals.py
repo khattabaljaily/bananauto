@@ -6,13 +6,14 @@ from apps.billing.models import Invoice, Payment
 from apps.core.models import Expense
 from apps.customers.models import PackagePurchase
 from apps.inventory.models import PurchaseOrder, StockMovement
+from apps.payroll.models import Advance, Incentive, Payslip
 from apps.workorders.models import WorkOrder, WorkOrderItem
 
 from . import services
 from .models import Cashbox, Voucher
 
 DOCS = {Invoice: 'invoice', Payment: 'payment', Expense: 'expense', PackagePurchase: 'package', PurchaseOrder: 'po',
-        Cashbox: 'cashbox', Voucher: 'voucher'}
+        Cashbox: 'cashbox', Voucher: 'voucher', Advance: 'advance', Incentive: 'incentive', Payslip: 'payslip'}
 
 
 def _saved(sender, instance, raw=False, **kw):

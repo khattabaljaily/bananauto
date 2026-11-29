@@ -70,7 +70,9 @@ class Entry(WorkshopOwned):
              ('package', _('بيع باقة')), ('expense', _('مصروف')), ('purchase', _('مشتريات')),
              ('income', _('إيراد آخر')), ('supplier_payment', _('دفع لمورد')), ('transfer', _('تحويل بين الخزائن')),
              ('owner_in', _('إيداع من المالك')), ('owner_out', _('سحب المالك')),
-             ('purchase_return', _('مرتجع مشتريات')), ('supplier_refund', _('استرداد من مورد'))]
+             ('purchase_return', _('مرتجع مشتريات')), ('supplier_refund', _('استرداد من مورد')),
+             ('advance', _('سلفة موظف')), ('salary', _('راتب')), ('bonus', _('حافز')), ('deduction', _('خصم')),
+             ('staff_payment', _('صرف لموظف'))]
     date = models.DateField(db_index=True)
     kind = models.CharField(max_length=20, choices=KINDS)
     source = models.CharField(max_length=40, db_index=True)   # "payment:12" — the document this entry mirrors
@@ -83,6 +85,9 @@ class Entry(WorkshopOwned):
     customer_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     supplier = models.ForeignKey('inventory.Supplier', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     supplier_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    employee = models.ForeignKey('payroll.Employee', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    employee_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)   # + we owe him / - he owes us
 
     invoice = models.ForeignKey('billing.Invoice', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     po = models.ForeignKey('inventory.PurchaseOrder', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
@@ -121,6 +126,16 @@ class Entry(WorkshopOwned):
             t = gettext('مرتجع مشتريات: %(name)s') % {'name': self.ref}
         elif k == 'supplier_refund':
             t = gettext('استرداد من مورد: %(name)s') % {'name': self.ref}
+        elif k == 'advance':
+            t = gettext('سلفة')
+        elif k == 'bonus':
+            t = gettext('حافز')
+        elif k == 'deduction':
+            t = gettext('خصم')
+        elif k == 'salary':
+            t = gettext('راتب عن الفترة %(p)s') % {'p': f'\u2066{self.ref}\u2069'}   # dates read left-to-right inside Arabic
+        elif k == 'staff_payment':
+            t = gettext('صرف راتب %(p)s') % {'p': f'\u2066{self.ref}\u2069'} if self.extra == 'salary' else gettext('صرف حافز')
         elif k == 'supplier_payment' and self.ref and not self.voucher_id:
             t = gettext('دفع لمورد: %(name)s') % {'name': self.ref}
         elif k == 'package':

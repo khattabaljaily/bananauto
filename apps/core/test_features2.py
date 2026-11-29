@@ -893,8 +893,8 @@ class NavGroupTests(Base):
         html = self.client.get(url).content.decode()
         return re.findall(r'<div class="ngrp( open)?" data-group="(\w+)"', html), html
 
-    def test_owner_sees_five_groups_advisor_four_technician_one(self):
-        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money', 'stock', 'admin'])
+    def test_owner_sees_six_groups_advisor_four_technician_one(self):
+        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money', 'stock', 'hr', 'admin'])
         self.staff('advisor')
         self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money', 'stock'])
         self.staff('technician', 'tech2')
@@ -903,6 +903,8 @@ class NavGroupTests(Base):
     def test_group_with_current_page_is_open_by_default(self):
         for url, expected in (('/orders/', 'ops'), ('/customers/', 'cust'), ('/invoices/', 'money'), ('/team/', 'admin'), ('/inventory/', 'stock'),
                               ('/inventory/movements/', 'stock'), ('/inventory/count/', 'stock'),
+                              ('/staff/', 'hr'), ('/staff/technicians/', 'hr'), ('/staff/advances/', 'money'), ('/staff/incentives/', 'money'),
+                              ('/staff/payslips/', 'money'), ('/staff/report/', 'money'),
                               (reverse('notifications'), 'cust'), (reverse('expenses'), 'money'), (reverse('roadside:list'), 'ops')):
             opened = [g for o, g in self.groups(url)[0] if o]
             self.assertEqual(opened, [expected], url)
@@ -918,6 +920,7 @@ class NavGroupTests(Base):
         for name in ('orders:list', 'orders:bays', 'orders:obd', 'roadside:list', 'customers:list', 'customers:bookings', 'customers:reminders',
                      'customers:packages', 'notifications', 'invoices:list', 'inventory:list', 'reports:overview', 'expenses', 'team',
                      'finance:home', 'inventory:po_list', 'inventory:suppliers', 'inventory:movements', 'inventory:count', 'inventory:report',
+                     'payroll:home', 'payroll:technicians', 'payroll:advances', 'payroll:incentives', 'payroll:payslips', 'payroll:report',
                      'workshop_settings', 'activity'):
             self.assertIn(f'href="{reverse(name)}"', html, name)
 
@@ -1075,7 +1078,7 @@ class RailGroupsAndLogoTests(Base):
     def test_each_group_carries_a_flyout_title_matching_its_header(self):
         html = self.client.get('/').content.decode()
         groups = re.findall(r'<div class="ngrp[^"]*" data-group="(\w+)">(.*?)<div class="ngb"><div class="ngt">(.*?)</div>', html, re.S)
-        self.assertEqual([g for g, _, _ in groups], ['ops', 'cust', 'money', 'stock', 'admin'])
+        self.assertEqual([g for g, _, _ in groups], ['ops', 'cust', 'money', 'stock', 'hr', 'admin'])
         for gid, header, title in groups:
             self.assertIn(f'<span class="lbl">{title}</span>', header, gid)
 

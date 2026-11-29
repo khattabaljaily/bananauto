@@ -1,25 +1,11 @@
-"""Post the ledger for money documents that existed before the finance app (idempotent).
+"""Superseded by 0006_backfill_ledger_v3 (see 0002 for why the backfill keeps moving later).
 
-Uses the live models on purpose (the sync rules live in services.py); if those ever change shape so this no longer
-runs, empty ``backfill`` — every workshop that ran it already has its ledger, and ``manage.py ledger_sync`` remains.
+The posting code reads columns that later migrations add (ledger entries gained employee columns in 0005), so running
+it at this point on a fresh database would fail. Kept empty so the history is unchanged.
 """
 from django.db import migrations
 
 
-def backfill(apps, schema_editor):
-    from apps.core.models import Workshop
-    from apps.finance.services import sync_workshop
-    for ws_id in Workshop.objects.values_list('pk', flat=True):
-        sync_workshop(ws_id)
-
-
 class Migration(migrations.Migration):
-    dependencies = [
-        ('finance', '0003_entry_kinds_purchase_return'),
-        ('billing', '0003_payment_cashbox'),
-        ('core', '0014_expense_cashbox'),
-        ('customers', '0007_packagepurchase_servicepackage_packageuse_and_more'),
-        ('inventory', '0005_backfill_received_and_opening'),
-        ('workorders', '0005_orderphoto_public_orderphoto_stage_and_more'),
-    ]
-    operations = [migrations.RunPython(backfill, migrations.RunPython.noop)]
+    dependencies = [('finance', '0003_entry_kinds_purchase_return')]
+    operations = []

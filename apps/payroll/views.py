@@ -1,0 +1,325 @@
+from datetime import date
+from decimal import Decimal
+
+from django.contrib import messages
+from django.db.models import Sum
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from apps.core.audit import log as audit
+from apps.core.dates import day_range
+from apps.core.decorators import OWNER, workshop_required
+from apps.finance.models import Cashbox, Entry
+from apps.finance.services import ensure_cashboxes
+from apps.accounts.models import User
+from apps.workorders.models import WorkOrder
+
+from . import services
+from .forms import EmployeeForm
+from .models import Advance, Employee, Incentive, Payslip
+from .services import PayrollError
+
+# Pay and staff money are owner-only for now; who else may see them is decided with the permissions work.
+ZERO = Decimal('0')
+
+
+def _date(raw, default=None):
+    try:
+        return date.fromisoformat(raw)
+    except (TypeError, ValueError):
+        return default
+
+
+def _month(request):
+    d = _date((request.GET.get('month') or '') + '-01', None)
+    if not d:
+        t = timezone.localdate()
+        d = date(t.year, t.month, 1)
+    return d, date(d.year + (d.month == 12), d.month % 12 + 1, 1)
+
+
+def _cost(ws, start, end):
+    """Staff cost booked in [start, end): basic pay + bonuses - deductions (all taken from the ledger)."""
+    return (Entry.objects.filter(workshop=ws, kind__in=('salary', 'bonus', 'deduction'), date__gte=start, date__lt=end)
+            .aggregate(s=Sum('employee_amount'))['s'] or ZERO)
+
+
+def _boxes(ws):
+    ensure_cashboxes(ws.pk)
+    return Cashbox.objects.filter(workshop=ws, is_active=True)
+
+
+def _emp(request, pk):
+    return get_object_or_404(Employee, pk=pk, workshop=request.workshop)
+
+
+def _fail(request, exc):
+    messages.error(request, str(exc))
+
+
+# ── employees ────────────────────────────────────────────────────────────────
+
+@workshop_required(roles=OWNER)
+def home(request):
+    ws = request.workshop
+    start, end = _month(request)
+    emps = list(Employee.objects.filter(workshop=ws))
+    bal = dict(Entry.objects.filter(workshop=ws, employee__isnull=False).values_list('employee').annotate(s=Sum('employee_amount')))
+    adv = dict(Advance.objects.filter(workshop=ws, status='pending').values_list('employee').annotate(s=Sum('amount')))
+    rows = [(e, bal.get(e.pk, ZERO), adv.get(e.pk, ZERO)) for e in emps]
+    return render(request, 'payroll/employees.html', {
+        'rows': rows, 'month': start, 'cost': _cost(ws, start, end), 'advances_total': sum(adv.values(), ZERO),
+        'owed': sum((b for _e, b, _a in rows if b > 0), ZERO),
+        'active': sum(1 for e in emps if e.is_active)})
+
+
+@workshop_required(roles=OWNER)
+def employee_save(request, pk=None):
+    emp = _emp(request, pk) if pk else None
+    form = EmployeeForm(request.POST or None, instance=emp, workshop=request.workshop)
+    if request.method == 'POST' and form.is_valid():
+        e = form.save(commit=False)
+        e.workshop = request.workshop
+        e.save()
+        audit(request, 'employee_save', e.name, e.get_pay_type_display())
+        return redirect('payroll:home')
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل موظف') if emp else _('موظف جديد')})
+
+
+# ── advances ─────────────────────────────────────────────────────────────────
+
+@workshop_required(roles=OWNER)
+def advances(request):
+    ws = request.workshop
+    boxes = _boxes(ws)
+    if request.method == 'POST':
+        emp = Employee.objects.filter(pk=request.POST.get('employee') or 0, workshop=ws).first()
+        box = boxes.filter(pk=request.POST.get('cashbox') or 0).first()
+        when = _date(request.POST.get('date'))
+        try:
+            if not (emp and box and when):
+                raise PayrollError(_('اختر الموظف والخزينة واكتب تاريخاً صحيحاً.'))
+            a = services.create_advance(ws, request.user, emp, request.POST.get('amount'), when, box, request.POST.get('note', ''))
+            audit(request, 'advance_add', emp.name, a.amount)
+            messages.success(request, _('سُجّلت السلفة.'))
+            return redirect('payroll:advances')
+        except PayrollError as exc:
+            _fail(request, exc)
+    qs = Advance.objects.filter(workshop=ws).select_related('employee', 'cashbox')
+    return render(request, 'payroll/advances.html', {
+        'items': qs, 'employees': Employee.objects.filter(workshop=ws, is_active=True), 'boxes': boxes,
+        'pending': qs.filter(status='pending').aggregate(s=Sum('amount'))['s'] or ZERO, 'today': timezone.localdate()})
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def advance_cancel(request, pk):
+    adv = get_object_or_404(Advance, pk=pk, workshop=request.workshop)
+    try:
+        services.cancel_advance(adv)
+        audit(request, 'advance_cancel', adv.employee.name, adv.amount)
+        messages.success(request, _('أُلغيت السلفة وسُجّل قيد عكسي.'))
+    except PayrollError as exc:
+        _fail(request, exc)
+    return redirect('payroll:advances')
+
+
+# ── bonuses and deductions ───────────────────────────────────────────────────
+
+@workshop_required(roles=OWNER)
+def incentives(request):
+    ws = request.workshop
+    boxes = _boxes(ws)
+    if request.method == 'POST':
+        emp = Employee.objects.filter(pk=request.POST.get('employee') or 0, workshop=ws).first()
+        when = _date(request.POST.get('date'))
+        kind = request.POST.get('kind')
+        try:
+            if not (emp and when and kind in dict(Incentive.KINDS)):
+                raise PayrollError(_('اختر الموظف والنوع واكتب تاريخاً صحيحاً.'))
+            i = services.create_incentive(ws, request.user, emp, kind, request.POST.get('amount'), request.POST.get('description', ''),
+                                          when, request.POST.get('payout', 'with_salary'),
+                                          boxes.filter(pk=request.POST.get('cashbox') or 0).first())
+            audit(request, 'incentive_add', f'{emp.name} · {i.get_kind_display()}', i.amount)
+            messages.success(request, _('سُجّل الحافز / الخصم.'))
+            return redirect('payroll:incentives')
+        except PayrollError as exc:
+            _fail(request, exc)
+    return render(request, 'payroll/incentives.html', {
+        'items': Incentive.objects.filter(workshop=ws).select_related('employee', 'cashbox'),
+        'employees': Employee.objects.filter(workshop=ws, is_active=True), 'boxes': boxes, 'today': timezone.localdate()})
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def incentive_cancel(request, pk):
+    inc = get_object_or_404(Incentive, pk=pk, workshop=request.workshop)
+    try:
+        services.cancel_incentive(inc)
+        audit(request, 'incentive_cancel', f'{inc.employee.name} · {inc.get_kind_display()}', inc.amount)
+        messages.success(request, _('أُلغي وسُجّل قيد عكسي.'))
+    except PayrollError as exc:
+        _fail(request, exc)
+    return redirect('payroll:incentives')
+
+
+# ── pay slips ────────────────────────────────────────────────────────────────
+
+@workshop_required(roles=OWNER)
+def payslips(request):
+    return render(request, 'payroll/payslips.html', {
+        'items': Payslip.objects.filter(workshop=request.workshop).select_related('employee')})
+
+
+@workshop_required(roles=OWNER)
+def payslip_new(request):
+    ws = request.workshop
+    boxes = _boxes(ws)
+    emp = Employee.objects.filter(pk=request.GET.get('employee') or request.POST.get('employee') or 0, workshop=ws).first()
+    today = timezone.localdate()
+    start = _date(request.GET.get('from') or request.POST.get('from'), today.replace(day=1))
+    end = _date(request.GET.get('to') or request.POST.get('to'), today)
+    if request.method == 'POST' and emp:
+        box = boxes.filter(pk=request.POST.get('cashbox') or 0).first()
+        try:
+            if not box:
+                raise PayrollError(_('اختر الخزينة.'))
+            slip = services.create_payslip(
+                ws, request.user, emp, start, end, request.POST.get('base'), box,
+                advance_ids=[int(x) for x in request.POST.getlist('advance') if x.isdigit()],
+                incentive_ids=[int(x) for x in request.POST.getlist('incentive') if x.isdigit()],
+                commission_pct=request.POST.get('commission') or None,
+                units=services._money(request.POST['units']) if request.POST.get('units') else None,
+                note=request.POST.get('note', ''))
+            audit(request, 'payslip_add', f'#{slip.number} {emp.name}', slip.net)
+            return redirect('payroll:payslip', pk=slip.pk)
+        except PayrollError as exc:
+            _fail(request, exc)
+    ctx = {'employees': Employee.objects.filter(workshop=ws, is_active=True), 'emp': emp, 'boxes': boxes, 'start': start, 'end': end}
+    if emp:
+        total, orders = services.technician_earnings(emp, start, end)
+        ctx.update({
+            'advances': emp.advances.filter(status='pending', payslip__isnull=True),
+            'incentives': emp.incentives.filter(status='pending', payslip__isnull=True, payout='with_salary'),
+            'earnings': total, 'earning_orders': orders,
+            'default_base': emp.rate if emp.pay_type == 'monthly' else ZERO})
+    return render(request, 'payroll/payslip_new.html', ctx)
+
+
+@workshop_required(roles=OWNER)
+def payslip_detail(request, pk):
+    slip = get_object_or_404(Payslip.objects.select_related('employee', 'cashbox'), pk=pk, workshop=request.workshop)
+    return render(request, 'payroll/payslip.html', {
+        'slip': slip, 'advances': slip.advance_items.all(), 'incentives': slip.incentive_items.all()})
+
+
+def _slip_action(request, pk, fn, done):
+    slip = get_object_or_404(Payslip, pk=pk, workshop=request.workshop)
+    try:
+        fn(slip)
+        audit(request, f'payslip_{fn.__name__.split("_")[0]}', f'#{slip.number} {slip.employee.name}', slip.net)
+        messages.success(request, done)
+    except PayrollError as exc:
+        _fail(request, exc)
+    return slip
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def payslip_pay(request, pk):
+    _slip_action(request, pk, services.pay_payslip, _('تم صرف الراتب وسُجّل في الحسابات.'))
+    return redirect('payroll:payslip', pk=pk)
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def payslip_cancel(request, pk):
+    _slip_action(request, pk, services.cancel_payslip, _('أُلغي الكشف وسُجّل قيد عكسي، وعادت السلف والحوافز قائمة.'))
+    return redirect('payroll:payslip', pk=pk)
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def payslip_delete(request, pk):
+    slip = get_object_or_404(Payslip, pk=pk, workshop=request.workshop)
+    try:
+        services.delete_draft(slip)
+        messages.success(request, _('حُذفت المسودة.'))
+        return redirect('payroll:payslips')
+    except PayrollError as exc:
+        _fail(request, exc)
+    return redirect('payroll:payslip', pk=pk)
+
+
+# ── report ───────────────────────────────────────────────────────────────────
+
+@workshop_required(roles=OWNER)
+def report(request):
+    """Staff cost: the last six months against what was invoiced, and the chosen month employee by employee."""
+    ws = request.workshop
+    start, end = _month(request)
+    months = []
+    y, m = start.year, start.month
+    for _i in range(6):
+        a, b = date(y, m, 1), date(y + (m == 12), m % 12 + 1, 1)
+        by = dict(Entry.objects.filter(workshop=ws, kind__in=('salary', 'bonus', 'deduction'), date__gte=a, date__lt=b)
+                  .values_list('kind').annotate(s=Sum('employee_amount')))
+        revenue = Entry.objects.filter(workshop=ws, kind='invoice', date__gte=a, date__lt=b).aggregate(s=Sum('customer_amount'))['s'] or ZERO
+        cost = sum(by.values(), ZERO)
+        months.append({'month': a, 'salary': by.get('salary', ZERO), 'bonus': by.get('bonus', ZERO), 'deduction': -by.get('deduction', ZERO),
+                       'cost': cost, 'revenue': revenue, 'pct': (cost * 100 / revenue).quantize(Decimal('0.1')) if revenue else None})
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    per = {}
+    for r in (Entry.objects.filter(workshop=ws, employee__isnull=False, date__gte=start, date__lt=end)
+              .values('employee', 'kind').annotate(s=Sum('employee_amount'))):
+        per.setdefault(r['employee'], {})[r['kind']] = r['s']
+    emps = {e.pk: e for e in Employee.objects.filter(workshop=ws)}
+    rows = []
+    for emp_id, k in per.items():
+        rows.append({'e': emps.get(emp_id), 'salary': k.get('salary', ZERO), 'bonus': k.get('bonus', ZERO), 'deduction': -k.get('deduction', ZERO),
+                     'cost': k.get('salary', ZERO) + k.get('bonus', ZERO) + k.get('deduction', ZERO),
+                     'advance': -k.get('advance', ZERO), 'paid': -k.get('staff_payment', ZERO)})
+    rows.sort(key=lambda r: -r['cost'])
+    return render(request, 'payroll/report.html', {
+        'month': start, 'months': months, 'rows': rows, 'total': sum((r['cost'] for r in rows), ZERO),
+        'advances_total': Advance.objects.filter(workshop=ws, status='pending').aggregate(s=Sum('amount'))['s'] or ZERO})
+
+
+# ── technicians ──────────────────────────────────────────────────────────────
+
+@workshop_required(roles=OWNER)
+def technicians(request):
+    """How each technician did in a month: cars delivered, the labour they billed, repair time against their own
+    estimate, and the customers' ratings. Pure reporting; what they are paid lives with the pay slips."""
+    ws = request.workshop
+    start, end = _month(request)
+    t0, t1 = day_range(start, end)
+    orders = (WorkOrder.objects.filter(workshop=ws, technician__isnull=False, delivered_at__gte=t0, delivered_at__lt=t1)
+              .select_related('rating').prefetch_related('items'))
+    per = {}
+    for o in orders:
+        r = per.setdefault(o.technician_id, {'orders': 0, 'labor': ZERO, 'mins': [], 'est': 0, 'over': 0, 'stars': []})
+        r['orders'] += 1
+        r['labor'] += sum((i.total for i in o.items.all() if i.approval == 'approved' and i.kind == 'labor'), ZERO)
+        if o.started_at:
+            m = ((o.ready_at or o.delivered_at) - o.started_at).total_seconds() / 60
+            r['mins'].append(m)
+            if o.estimated_minutes:
+                r['est'] += 1
+                r['over'] += m > o.estimated_minutes
+        if hasattr(o, 'rating'):
+            r['stars'].append(o.rating.stars)
+    files = dict(Employee.objects.filter(workshop=ws, user__isnull=False).values_list('user_id', 'pk'))
+    rows = []
+    for u in User.objects.filter(workshop=ws, role='technician'):
+        r = per.get(u.pk, {'orders': 0, 'labor': ZERO, 'mins': [], 'est': 0, 'over': 0, 'stars': []})
+        rows.append({'u': u, 'file': files.get(u.pk), 'orders': r['orders'], 'labor': r['labor'],
+                     'avg': round(sum(r['mins']) / len(r['mins'])) if r['mins'] else None,
+                     'over': r['over'], 'est': r['est'],
+                     'stars': round(sum(r['stars']) / len(r['stars']), 1) if r['stars'] else None, 'rated': len(r['stars']),
+                     'open': WorkOrder.objects.filter(workshop=ws, technician=u).exclude(status__in=('delivered', 'cancelled')).count()})
+    rows.sort(key=lambda r: -r['labor'])
+    return render(request, 'payroll/technicians.html', {'rows': rows, 'month': start})

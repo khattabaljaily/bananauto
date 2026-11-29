@@ -28,7 +28,7 @@ class defer_sync:
 
 # what makes two entries "the same" money-wise; a change in any of these means reverse + re-post
 MONEY = ('kind', 'date', 'cashbox_id', 'cash', 'customer_id', 'vehicle_id', 'customer_amount', 'supplier_id',
-         'supplier_amount', 'ref', 'extra')
+         'supplier_amount', 'employee_id', 'employee_amount', 'ref', 'extra')
 CENT = Decimal('0.01')
 DEFAULT = 'default'   # cashbox_id placeholder: "the box this already sits in, else the workshop's default of that kind"
 
@@ -49,10 +49,10 @@ def ensure_cashboxes(ws_id):
 
 
 def _norm(spec):
-    d = {'cash': 0, 'customer_amount': 0, 'supplier_amount': 0, 'cashbox_id': None, 'customer_id': None,
-         'vehicle_id': None, 'supplier_id': None, 'ref': '', 'extra': '', 'note': ''}
+    d = {'cash': 0, 'customer_amount': 0, 'supplier_amount': 0, 'employee_amount': 0, 'cashbox_id': None, 'customer_id': None,
+         'vehicle_id': None, 'supplier_id': None, 'employee_id': None, 'ref': '', 'extra': '', 'note': ''}
     d.update(spec)
-    for f in ('cash', 'customer_amount', 'supplier_amount'):
+    for f in ('cash', 'customer_amount', 'supplier_amount', 'employee_amount'):
         d[f] = Decimal(d[f]).quantize(CENT)
     d['ref'] = str(d['ref'])[:60]
     d['note'] = (d['note'] or '')[:200]
@@ -73,7 +73,7 @@ def _reverse(e, source, today, user):
         workshop_id=e.workshop_id, date=today, kind=e.kind, source=source, reverses=e,
         cashbox_id=e.cashbox_id, cash=-e.cash, customer_id=e.customer_id, vehicle_id=e.vehicle_id,
         customer_amount=-e.customer_amount, supplier_id=e.supplier_id, supplier_amount=-e.supplier_amount,
-        invoice_id=e.invoice_id, po_id=e.po_id, voucher_id=e.voucher_id, ref=e.ref, extra=e.extra, note=e.note,
+        employee_id=e.employee_id, employee_amount=-e.employee_amount, invoice_id=e.invoice_id, po_id=e.po_id, voucher_id=e.voucher_id, ref=e.ref, extra=e.extra, note=e.note,
         created_by=user)
 
 
@@ -188,6 +188,47 @@ def post_movement(m):
         sync(m.part.workshop_id, source, specs)
 
 
+# ── staff ────────────────────────────────────────────────────────────────────
+
+def advance_specs(a):
+    """An advance leaves a cash box and makes the employee owe the workshop; recovering it needs no entry of its own:
+    the pay slip just pays him less."""
+    if a.status == 'cancelled':
+        return []
+    return [dict(kind='advance', date=a.date, cashbox_id=a.cashbox_id, cash=-a.amount, employee_id=a.employee_id,
+                 employee_amount=-a.amount, note=a.note)]
+
+
+def incentive_specs(i):
+    """A bonus / deduction counts the day it is given; a bonus paid at once also leaves a cash box."""
+    if i.status == 'cancelled':
+        return []
+    base = dict(date=i.date, employee_id=i.employee_id, note=i.description)
+    if i.kind == 'deduction':
+        return [dict(base, kind='deduction', employee_amount=-i.amount)]
+    out = [dict(base, kind='bonus', employee_amount=i.amount)]
+    if i.payout == 'immediate' and i.cashbox_id:
+        out.append(dict(base, kind='staff_payment', extra='bonus', cashbox_id=i.cashbox_id, cash=-i.amount,
+                        employee_amount=-i.amount))
+    return out
+
+
+def payslip_specs(p):
+    """A paid pay slip books the basic pay at the end of its period (or the payment day, if earlier) and pays the net. Bonuses, deductions and
+    advances are already on the employee's account from the day they were made, so the net is what is left."""
+    if p.status != 'paid':
+        return []
+    period = f'{p.period_start:%Y-%m-%d} → {p.period_end:%Y-%m-%d}'
+    out = []
+    paid = p.paid_at or p.period_end
+    if p.base_amount:   # booked at the period's end, or the day it was paid when that comes first (a mid-month payment)
+        out.append(dict(kind='salary', date=min(p.period_end, paid), employee_id=p.employee_id, employee_amount=p.base_amount, ref=period))
+    if p.net > 0:
+        out.append(dict(kind='staff_payment', extra='salary', date=paid, cashbox_id=p.cashbox_id,
+                        cash=-p.net, employee_id=p.employee_id, employee_amount=-p.net, ref=period))
+    return out
+
+
 def cashbox_specs(box):
     if not box.opening_balance:
         return []
@@ -212,10 +253,12 @@ def sync_obj(obj):
     from apps.core.models import Expense
     from apps.customers.models import PackagePurchase
     from apps.inventory.models import PurchaseOrder
+    from apps.payroll.models import Advance, Incentive, Payslip
     from .models import Voucher
     table = {Invoice: ('invoice', invoice_specs), Payment: ('payment', payment_specs), Expense: ('expense', expense_specs),
              PackagePurchase: ('package', package_specs), PurchaseOrder: ('po', po_specs),
-             Cashbox: ('cashbox', cashbox_specs), Voucher: ('voucher', voucher_specs)}
+             Cashbox: ('cashbox', cashbox_specs), Voucher: ('voucher', voucher_specs),
+             Advance: ('advance', advance_specs), Incentive: ('incentive', incentive_specs), Payslip: ('payslip', payslip_specs)}
     prefix, fn = table[type(obj)]
     ws_id = obj.invoice.workshop_id if isinstance(obj, Payment) else obj.workshop_id
     return sync(ws_id, f'{prefix}:{obj.pk}', fn(obj))
@@ -227,6 +270,7 @@ def sync_workshop(ws_id):
     from apps.core.models import Expense
     from apps.customers.models import PackagePurchase
     from apps.inventory.models import PurchaseOrder
+    from apps.payroll.models import Advance, Incentive, Payslip
     from .models import Voucher
     ensure_cashboxes(ws_id)
     n = 0
@@ -236,7 +280,9 @@ def sync_workshop(ws_id):
                Expense.objects.filter(workshop_id=ws_id),
                PackagePurchase.objects.filter(workshop_id=ws_id).select_related('package'),
                PurchaseOrder.objects.filter(workshop_id=ws_id, status='received'),
-               Voucher.objects.filter(workshop_id=ws_id)):
+               Voucher.objects.filter(workshop_id=ws_id),
+               Advance.objects.filter(workshop_id=ws_id), Incentive.objects.filter(workshop_id=ws_id),
+               Payslip.objects.filter(workshop_id=ws_id)):
         for obj in qs:
             n += sync_obj(obj)
     from apps.inventory.models import StockMovement

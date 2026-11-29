@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n l10n %}{% block title %}{% translate "الفنيون" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "الفنيون" %}</h1><div class="sub">{% translate "أداء الفنيين" %} · {{ month|date:"Y-m" }}</div></div>
+<div class="inline noprint" style="flex:0"><form method="get" class="inline"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><button class="btn sec" style="flex:0">{% translate "عرض" %}</button></form><a class="btn sec" href="{% url 'payroll:home' %}">{% translate "الموظفون" %}</a></div></div>
+<div class="card"><table class="dt"><thead><tr><th data-m="title">{% translate "الفني" %}</th><th data-m="aside">{% translate "أجور الأعمال" %}</th><th>{% translate "أوامر مسلّمة" %}</th><th>{% translate "قيد العمل الآن" %}</th><th>{% translate "متوسط زمن الإصلاح (دقيقة)" %}</th><th>{% translate "تجاوز التقدير" %}</th><th>{% translate "التقييم" %}</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><b>{{ r.u.display_name }}</b></td><td data-order="{{ r.labor|unlocalize }}"><b>{{ r.labor|money }}</b></td><td>{{ r.orders }}</td><td>{{ r.open }}</td><td data-order="{{ r.avg|default:0 }}">{% if r.avg is not None %}{{ r.avg }}{% else %}—{% endif %}</td>
+<td>{% if r.est %}{{ r.over }} / {{ r.est }}{% else %}—{% endif %}</td><td data-order="{{ r.stars|default:0|unlocalize }}">{% if r.stars is not None %}{{ r.stars|unlocalize }} ★ <span class="muted">({{ r.rated }})</span>{% else %}—{% endif %}</td>
+<td>{% if r.file %}<a class="btn sm sec" href="{% url 'finance:employee' r.file %}">{% translate "كشف حساب" %}</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="empty"><svg class="ico"><use href="#i-tool"/></svg>{% translate "لا يوجد فنيون." %}</td></tr>{% endfor %}</tbody></table>
+<p class="muted" style="font-size:.82rem;margin:10px 0 0">{% translate "تُحسب الأرقام من الأوامر التي سُلّمت في الشهر لكل فني. أجور الأعمال دون قطع الغيار." %}</p></div>{% endblock %}
