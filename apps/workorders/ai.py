@@ -1,15 +1,19 @@
 """
 AI preliminary diagnosis (Claude).
 
+User-facing error texts never mention the provider, API keys or HTTP codes; the technical detail goes to the server log.
+
 The model only suggests: likely causes, checks, severity and candidate quote lines.
 Prices are never produced by the model — the workshop fills them in.
 """
 import json
+import logging
 
 import anthropic
 from django.conf import settings
 
 from django.utils import translation
+from django.utils.translation import gettext_lazy as _
 
 from .zones import ZONE_CODES, ZONE_LABELS
 
@@ -60,6 +64,10 @@ SCHEMA = {
 }
 
 
+log = logging.getLogger(__name__)
+UNAVAILABLE = _('التشخيص الذكي غير متاح حالياً. تواصل مع بنان لتفعيله.')
+
+
 class DiagnosisError(Exception):
     """Raised with a user-facing Arabic message."""
 
@@ -79,7 +87,7 @@ def used_this_month(workshop):
 
 def check_quota(workshop):
     if used_this_month(workshop) >= workshop.ai_monthly_limit:
-        raise DiagnosisError('استنفدت حد استخدامات الذكاء الاصطناعي لهذا الشهر.')
+        raise DiagnosisError(_('استنفدت حد استخدامات الذكاء الاصطناعي لهذا الشهر.'))
 
 
 def _history_text(order, limit=5):
@@ -128,7 +136,7 @@ def get_client():
 def _ask(content, system, schema=None, client=None, max_tokens=16000):
     """One Claude call. Returns (text_or_dict, usage). Raises DiagnosisError with an Arabic message."""
     if not is_enabled() and client is None:
-        raise DiagnosisError('ميزة الذكاء الاصطناعي غير مفعّلة: لم يُضبط مفتاح Claude في الإعدادات.')
+        raise DiagnosisError(UNAVAILABLE)
     client = client or get_client()
     output_config = {"effort": settings.AI_EFFORT}
     if schema:
@@ -138,22 +146,24 @@ def _ask(content, system, schema=None, client=None, max_tokens=16000):
             model=settings.AI_MODEL, max_tokens=max_tokens, system=system,
             output_config=output_config, messages=[{"role": "user", "content": content}])
     except anthropic.RateLimitError:
-        raise DiagnosisError('الخدمة مشغولة حالياً، حاول بعد دقيقة.')
+        raise DiagnosisError(_('الخدمة مشغولة حالياً، حاول بعد دقيقة.'))
     except anthropic.AuthenticationError:
-        raise DiagnosisError('مفتاح Claude غير صحيح، راجع الإعدادات.')
+        log.error('AI provider rejected the API key')
+        raise DiagnosisError(UNAVAILABLE)
     except anthropic.APIConnectionError:
-        raise DiagnosisError('تعذر الاتصال بخدمة الذكاء الاصطناعي، تحقق من الإنترنت.')
+        raise DiagnosisError(_('تعذر الاتصال بخدمة الذكاء الاصطناعي، تحقق من الإنترنت.'))
     except anthropic.APIStatusError as e:
-        raise DiagnosisError(f'خطأ من خدمة الذكاء الاصطناعي ({e.status_code}).')
+        log.error('AI provider error %s', e.status_code)
+        raise DiagnosisError(_('تعذّر إتمام الطلب الآن، حاول بعد قليل.'))
     if response.stop_reason in ('refusal', 'max_tokens'):
-        raise DiagnosisError('لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات.')
+        raise DiagnosisError(_('لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات.'))
     text = next((b.text for b in response.content if b.type == 'text'), '')
     if not schema:
         return text.strip(), response.usage
     try:
         return json.loads(text), response.usage
     except json.JSONDecodeError:
-        raise DiagnosisError('رد غير مفهوم من الخدمة، أعد المحاولة.')
+        raise DiagnosisError(_('رد غير مفهوم من الخدمة، أعد المحاولة.'))
 
 
 def diagnose(order, client=None):
@@ -221,9 +231,9 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024
 def analyze_photo(order, image_bytes, media_type, note='', client=None):
     import base64
     if media_type not in ALLOWED_IMAGE_TYPES:
-        raise DiagnosisError('نوع الصورة غير مدعوم (JPG أو PNG أو WebP).')
+        raise DiagnosisError(_('نوع الصورة غير مدعوم (JPG أو PNG أو WebP).'))
     if len(image_bytes) > MAX_IMAGE_BYTES:
-        raise DiagnosisError('الصورة كبيرة (الحد 5 ميجابايت).')
+        raise DiagnosisError(_('الصورة كبيرة (الحد 5 ميجابايت).'))
     v = order.vehicle
     content = [
         {"type": "image", "source": {"type": "base64", "media_type": media_type,
@@ -252,9 +262,9 @@ PLATE_SCHEMA = {
 def identify_plate(image_bytes, media_type, client=None):
     import base64
     if media_type not in ALLOWED_IMAGE_TYPES:
-        raise DiagnosisError('نوع الصورة غير مدعوم (JPG أو PNG أو WebP).')
+        raise DiagnosisError(_('نوع الصورة غير مدعوم (JPG أو PNG أو WebP).'))
     if len(image_bytes) > MAX_IMAGE_BYTES:
-        raise DiagnosisError('الصورة كبيرة (الحد 5 ميجابايت).')
+        raise DiagnosisError(_('الصورة كبيرة (الحد 5 ميجابايت).'))
     content = [{"type": "image", "source": {"type": "base64", "media_type": media_type,
                                             "data": base64.standard_b64encode(image_bytes).decode()}},
                {"type": "text", "text": "اقرأ اللوحة وبيانات السيارة."}]

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 06:31+0300\n"
+"POT-Creation-Date: 2026-11-29 06:38+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1044,6 +1044,44 @@ msgstr "[SOS] "
 msgid "[طوارئ] تعطل في الطريق"
 msgstr "[SOS] Broken down on the road"
 
+#: apps/workorders/ai.py:68 templates/workorders/detail.html:18
+msgid "التشخيص الذكي غير متاح حالياً. تواصل مع بنان لتفعيله."
+msgstr ""
+"Smart diagnosis is not available right now. Contact Banan to enable it."
+
+#: apps/workorders/ai.py:90
+msgid "استنفدت حد استخدامات الذكاء الاصطناعي لهذا الشهر."
+msgstr "You have used up this month's AI allowance."
+
+#: apps/workorders/ai.py:149
+msgid "الخدمة مشغولة حالياً، حاول بعد دقيقة."
+msgstr "The service is busy right now, try again in a minute."
+
+#: apps/workorders/ai.py:154
+msgid "تعذر الاتصال بخدمة الذكاء الاصطناعي، تحقق من الإنترنت."
+msgstr "Could not reach the AI service, check the internet connection."
+
+#: apps/workorders/ai.py:157
+msgid "تعذّر إتمام الطلب الآن، حاول بعد قليل."
+msgstr "The request could not be completed right now, please try again shortly."
+
+#: apps/workorders/ai.py:159
+msgid "لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات."
+msgstr "The answer was incomplete, try again or change the input."
+
+#: apps/workorders/ai.py:166
+msgid "رد غير مفهوم من الخدمة، أعد المحاولة."
+msgstr "The service sent an unreadable answer, please try again."
+
+#: apps/workorders/ai.py:234 apps/workorders/ai.py:265
+msgid "نوع الصورة غير مدعوم (JPG أو PNG أو WebP)."
+msgstr "Unsupported image type (JPG, PNG or WebP)."
+
+#: apps/workorders/ai.py:236 apps/workorders/ai.py:267
+#: apps/workorders/views.py:349
+msgid "الصورة كبيرة (الحد 5 ميجابايت)."
+msgstr "The photo is too large (5 MB max)."
+
 #: apps/workorders/forms.py:12 templates/billing/list.html:3
 #: templates/customers/bookings.html:3 templates/customers/reminders.html:3
 #: templates/reports/overview.html:24 templates/roadside/detail.html:23
@@ -1252,10 +1290,6 @@ msgstr "Diagnose the fault first, then ask for the customer explanation."
 #, python-format
 msgid "تمت إضافة %(n)s بند للعرض."
 msgstr "%(n)s items added to the quote."
-
-#: apps/workorders/views.py:349
-msgid "الصورة كبيرة (الحد 5 ميجابايت)."
-msgstr "The photo is too large (5 MB max)."
 
 #: apps/workorders/views.py:354
 msgid "ارفع صورة صحيحة."
@@ -3340,17 +3374,13 @@ msgstr "Diagnose again"
 msgid "شخّص العطل"
 msgstr "Diagnose fault"
 
-#: templates/workorders/detail.html:18
-msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)."
-msgstr "Feature disabled (Claude key not set)."
-
 #: templates/workorders/detail.html:19
 msgid ""
-"اضغط «شخّص العطل» ليحلل Claude الشكوى وبيانات السيارة وتاريخها ويقترح الأسباب "
-"والفحوصات."
+"اضغط «شخّص العطل» ليحلل الذكاء الاصطناعي الشكوى وبيانات السيارة وتاريخها "
+"ويقترح الأسباب والفحوصات."
 msgstr ""
-"Press Diagnose fault and Claude will analyse the complaint, the car data and "
-"its history, then suggest causes and checks."
+"Press \"Diagnose\" and the AI will analyse the complaint, the car data and "
+"its history, and suggest causes and checks."
 
 #: templates/workorders/detail.html:22
 msgid "لا تقد السيارة"
@@ -3537,8 +3567,8 @@ msgid "أكواد أعطال OBD"
 msgstr "OBD fault codes"
 
 #: templates/workorders/obd.html:2
-msgid "اكتب الكود من جهاز الفحص ويشرحه لك Claude"
-msgstr "Type the code from the scan tool and Claude explains it"
+msgid "اكتب الكود من جهاز الفحص ويشرحه لك الذكاء الاصطناعي"
+msgstr "Enter the code from the scan tool and the AI will explain it"
 
 #: templates/workorders/obd.html:4
 msgid "مثال: P0301"
@@ -3553,8 +3583,8 @@ msgid "اشرح الكود"
 msgstr "Explain code"
 
 #: templates/workorders/obd.html:6
-msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)"
-msgstr "Feature disabled (Claude key not set)"
+msgid "الشرح الذكي غير متاح حالياً."
+msgstr "Smart explanation is not available right now."
 
 #: templates/workorders/obd.html:9
 msgid "فحوصات مقترحة"
@@ -3693,3 +3723,9 @@ msgstr "Thanks for your rating!"
 #: templates/workorders/track.html:23
 msgid "إرسال التقييم"
 msgstr "Submit rating"
+
+#~ msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)."
+#~ msgstr "Feature disabled (Claude key not set)."
+
+#~ msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)"
+#~ msgstr "Feature disabled (Claude key not set)"

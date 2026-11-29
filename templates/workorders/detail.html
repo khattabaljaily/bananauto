@@ -15,8 +15,8 @@
 {# ── AI diagnosis ── #}
 <div class="aipanel noprint"><div class="row"><h2><svg class="ico"><use href="#i-spark"/></svg>{% translate "التشخيص الذكي المبدئي" %}</h2>
 {% if ai_enabled %}<form method="post" action="{% url 'orders:diagnose' order.pk %}">{% csrf_token %}<button class="btn ai sm"><svg class="ico"><use href="#i-spark"/></svg>{% if diagnosis %}{% translate "إعادة التشخيص" %}{% else %}{% translate "شخّص العطل" %}{% endif %}</button></form>{% endif %}</div>
-{% if not ai_enabled %}<p class="muted">{% translate "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)." %}</p>{% endif %}
-{% if not diagnosis and ai_enabled %}<p class="muted">{% translate "اضغط «شخّص العطل» ليحلل Claude الشكوى وبيانات السيارة وتاريخها ويقترح الأسباب والفحوصات." %}</p>{% endif %}
+{% if not ai_enabled %}<p class="muted">{% translate "التشخيص الذكي غير متاح حالياً. تواصل مع بنان لتفعيله." %}</p>{% endif %}
+{% if not diagnosis and ai_enabled %}<p class="muted">{% translate "اضغط «شخّص العطل» ليحلل الذكاء الاصطناعي الشكوى وبيانات السيارة وتاريخها ويقترح الأسباب والفحوصات." %}</p>{% endif %}
 {% if diagnosis %}{% with r=diagnosis.result %}
 <div class="sev {{ r.severity }}"><svg class="ico">{% if r.severity == 'stop_driving' %}<use href="#i-stop"/>{% elif r.severity == 'caution' %}<use href="#i-alert"/>{% else %}<use href="#i-shieldok"/>{% endif %}</svg>
 <div><b>{% if r.severity == 'stop_driving' %}{% translate "لا تقد السيارة" %}{% elif r.severity == 'caution' %}{% translate "يُصلح قريباً" %}{% else %}{% translate "آمن للقيادة" %}{% endif %}</b><span>{{ r.severity_reason }}</span></div></div>

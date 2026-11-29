@@ -142,4 +142,6 @@ class DiagnosisTests(TestCase):
     @override_settings(ANTHROPIC_API_KEY='')
     def test_disabled_without_key(self):
         r = self.client.post(reverse('orders:diagnose', args=[self.o.pk]), follow=True)
-        self.assertContains(r, 'غير مفعّلة')
+        self.assertContains(r, 'غير متاح حالياً')
+        for leak in ('Claude', 'مفتاح', 'الإعدادات'):
+            self.assertNotContains(r, leak)

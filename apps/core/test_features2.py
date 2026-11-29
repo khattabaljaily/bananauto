@@ -951,3 +951,57 @@ class OrderFilterTests(Base):
         self.assertEqual(values, ['', 'received', 'quoted', 'approved', 'in_progress', 'ready', 'delivered', 'cancelled'])
         self.assertRegex(picker, r'value="ready" selected>[^<]*\(2\)')
         self.assertRegex(picker, r'value="received" >[^<]*\(1\)')
+
+
+class AiMessagesAreNonTechnicalTests(Base):
+    """End users never see the provider's name, key problems or HTTP codes."""
+    LEAKS = ('Claude', 'Anthropic', 'مفتاح', 'API', 'الإعدادات', '401', '500', '529')
+
+    def setUp(self):
+        super().setUp()
+        self.o = order(self.ws, self.c, self.v)
+
+    def test_pages_without_ai_key_are_clean(self):
+        with override_settings(ANTHROPIC_API_KEY=''):
+            for url in (reverse('orders:detail', args=[self.o.pk]), reverse('orders:obd')):
+                html = self.client.get(url).content.decode()
+                body = re.sub(r'<[^>]+>', ' ', re.sub(r'<(script|style|svg)\b.*?</\1>', '', html, flags=re.S))  # visible text only
+                for leak in self.LEAKS[:5]:
+                    self.assertNotIn(leak, body, (url, leak))
+                self.assertIn('غير متاح', body)
+
+    def test_pages_with_ai_key_do_not_name_the_provider(self):
+        with override_settings(ANTHROPIC_API_KEY='k'):
+            for url in (reverse('orders:detail', args=[self.o.pk]), reverse('orders:obd')):
+                body = re.sub(r'<[^>]+>', ' ', re.sub(r'<(script|style|svg)\b.*?</\1>', '', self.client.get(url).content.decode(), flags=re.S))
+                self.assertNotIn('Claude', body, url)
+
+    def test_provider_errors_become_plain_messages_and_are_logged(self):
+        import anthropic
+        from apps.workorders import ai
+
+        def failing(exc):
+            class C:
+                class messages:
+                    @staticmethod
+                    def create(**kw):
+                        raise exc
+            return C
+
+        class Resp:  # the bits of an HTTP response the SDK's exceptions read
+            def __init__(self, code):
+                self.status_code, self.headers, self.request = code, {}, None
+
+        cases = [anthropic.AuthenticationError('bad key', response=Resp(401), body=None),
+                 anthropic.InternalServerError('boom', response=Resp(500), body=None)]
+        for exc in cases:
+            with self.assertLogs('apps.workorders.ai', level='ERROR'):
+                with self.assertRaises(ai.DiagnosisError) as cm:
+                    ai._ask('x', 'sys', client=failing(exc))
+            for leak in self.LEAKS:
+                self.assertNotIn(leak, str(cm.exception), leak)
+
+    def test_diagnose_view_shows_the_plain_message(self):
+        with override_settings(ANTHROPIC_API_KEY=''):
+            r = self.client.post(reverse('orders:diagnose', args=[self.o.pk]), follow=True)
+        self.assertContains(r, 'تواصل مع بنان')

@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% load i18n %}{% block content %}
-<div class="pagehead"><div><h1>{% translate "أكواد أعطال OBD" %}</h1><div class="sub">{% translate "اكتب الكود من جهاز الفحص ويشرحه لك Claude" %}</div></div></div>
+<div class="pagehead"><div><h1>{% translate "أكواد أعطال OBD" %}</h1><div class="sub">{% translate "اكتب الكود من جهاز الفحص ويشرحه لك الذكاء الاصطناعي" %}</div></div></div>
 <div class="card"><form method="post" class="inline">{% csrf_token %}
 <input name="code" value="{{ code }}" placeholder="{% translate "مثال: P0301" %}" required maxlength="10" style="font-weight:800;letter-spacing:.1em;max-width:200px;flex:0 0 200px">
 <select name="vehicle"><option value="">{% translate "السيارة (اختياري)" %}</option>{% for v in vehicles %}<option value="{{ v.pk }}">{{ v.plate }} — {{ v.make }} {{ v.model }}</option>{% endfor %}</select>
-{% if ai_enabled %}<button class="btn ai" style="flex:none;white-space:nowrap"><svg class="ico"><use href="#i-spark"/></svg>{% translate "اشرح الكود" %}</button>{% else %}<span class="muted">{% translate "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)" %}</span>{% endif %}</form></div>
+{% if ai_enabled %}<button class="btn ai" style="flex:none;white-space:nowrap"><svg class="ico"><use href="#i-spark"/></svg>{% translate "اشرح الكود" %}</button>{% else %}<span class="muted">{% translate "الشرح الذكي غير متاح حالياً." %}</span>{% endif %}</form></div>
 {% if result %}<div class="aipanel"><h2><svg class="ico"><use href="#i-cpu"/></svg>{{ result.code }}</h2><p>{{ result.meaning }}</p>
 <div class="sev {{ result.severity }}"><svg class="ico">{% if result.severity == 'stop_driving' %}<use href="#i-stop"/>{% elif result.severity == 'caution' %}<use href="#i-alert"/>{% else %}<use href="#i-shieldok"/>{% endif %}</svg><div><span>{{ result.severity_reason }}</span></div></div>
 <div class="grid2"><div><h3>{% translate "الأسباب المحتملة" %}</h3><ul>{% for c in result.causes %}<li>{{ c }}</li>{% endfor %}</ul></div><div><h3>{% translate "فحوصات مقترحة" %}</h3><ul>{% for c in result.checks %}<li>{{ c }}</li>{% endfor %}</ul></div></div>
