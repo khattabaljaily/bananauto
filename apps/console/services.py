@@ -8,7 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import AdminLog, PlatformSettings, SubscriptionPayment
 
-STATES = {'trial': _('تجريبي'), 'active': _('ساري'), 'grace': _('فترة سماح'), 'locked': _('منتهي'), 'suspended': _('موقوفة')}
+STATES = {'pending': _('بانتظار الموافقة'), 'trial': _('تجريبي'), 'active': _('ساري'), 'grace': _('فترة سماح'), 'locked': _('منتهي'), 'suspended': _('موقوفة')}
 
 
 def add_months(day, months):
@@ -19,6 +19,8 @@ def add_months(day, months):
 
 def state(ws, today=None, grace_days=None):
     """trial / active / grace / locked / suspended. A workshop with no end date never expires."""
+    if not ws.approved:
+        return 'pending'
     if not ws.is_active:
         return 'suspended'
     today = today or timezone.localdate()
@@ -63,7 +65,7 @@ def record_payment(ws, user, amount, months, currency='QAR', method='bank', paid
     end = add_months(start, months) - timedelta(days=1)
     paid_on = paid_on or today
     p = SubscriptionPayment.objects.create(
-        workshop=ws, number=_next_number(paid_on.year), amount=amount, currency=currency, method=method, months=months,
+        workshop=ws, workshop_name=ws.name, number=_next_number(paid_on.year), amount=amount, currency=currency, method=method, months=months,
         period_start=start, period_end=end, paid_on=paid_on, reference=reference, note=note, created_by=user)
     ws.subscription_ends = end
     ws.save(update_fields=['subscription_ends'])
@@ -92,3 +94,40 @@ def void_payment(p, user, reason):
     p.voided_at, p.voided_by, p.void_reason = timezone.now(), user, reason[:200]
     p.save(update_fields=['voided_at', 'voided_by', 'void_reason'])
     return p
+
+
+def _remove(model, pks, depth=0):
+    """Delete rows of ``model``; when a protected relation blocks it, delete the blocking rows first, then retry."""
+    from collections import defaultdict
+    from django.db.models import ProtectedError
+    for _try in range(30):
+        try:
+            model._default_manager.filter(pk__in=pks).delete()
+            return
+        except ProtectedError as e:
+            if depth > 12:
+                raise
+            blockers = defaultdict(set)
+            for o in e.protected_objects:
+                blockers[o.__class__].add(o.pk)
+            for m, ids in blockers.items():
+                _remove(m, list(ids), depth + 1)
+    raise RuntimeError('could not delete %s' % model.__name__)
+
+
+@transaction.atomic
+def purge_workshop(ws):
+    """Delete a workshop and everything in it. Customers, orders, invoices, ledger entries, cash boxes and staff files
+    protect each other (a ledger is never edited in normal use), so the protections are unwound here, inside one
+    transaction: any failure puts everything back. The ledger's own signals are silenced, since there is nothing left to
+    keep in step."""
+    from apps.finance.models import Entry
+    from apps.finance.services import suppressed
+    from apps.inventory.models import StockMovement
+    token = suppressed.set(True)
+    try:
+        Entry.objects.filter(workshop=ws).update(reverses=None)
+        StockMovement.objects.filter(part__workshop=ws).update(reverses=None)
+        _remove(type(ws), [ws.pk])
+    finally:
+        suppressed.reset(token)

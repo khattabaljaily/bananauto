@@ -22,6 +22,8 @@ def _saved(sender, instance, raw=False, **kw):
 
 
 def _deleted(sender, instance, **kw):
+    if services.suppressed.get():     # a whole workshop is being deleted: nothing to keep in step
+        return
     services.reverse_all(f'{DOCS[sender]}:{instance.pk}')
 
 

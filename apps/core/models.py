@@ -31,6 +31,8 @@ class Workshop(models.Model):
     queue_notifications = models.BooleanField(_('تجهيز رسائل العملاء تلقائياً'), default=True,
                                               help_text=_('عند تغيّر الحالة تُجهَّز رسالة في صندوق الرسائل لتُرسل بنقرة'))
     is_active = models.BooleanField(_('نشطة'), default=True)
+    # a self-registered workshop waits here until the platform approves it (when the platform setting asks for that)
+    approved = models.BooleanField(_('تمت الموافقة'), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

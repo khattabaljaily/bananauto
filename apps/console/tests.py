@@ -1,8 +1,9 @@
 import re
+import tempfile
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -308,6 +309,9 @@ class ConsolePagesTests(Base):
         b = Broadcast.objects.create(title='T', body='B', created_by=self.root)
         b.workshops.add(self.ws)
         helper = self.staff('support')
+        from apps.core.models import Workshop
+        pend = Workshop.objects.create(name='Pending Co', phone='5', approved=False)        # a sign-up waiting on the overview
+        User.objects.create_user('pend', password='pass123', workshop=pend)
         services.log(self.root, 'payment', self.ws, 'x')
         self.expire(self.ws2, 3)
         return p, t, helper
@@ -351,9 +355,194 @@ class ConsolePagesTests(Base):
         self.expire(self.ws, 2)    # grace banner
         for u in self.workshop_urls(p, t):
             bad += [(u, m) for m in self.leaks(self.client.get(u).content.decode())]
+        self.client.login(username='pend', password='pass123')            # the waiting-for-approval page
+        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
+        bad += [('pending', m) for m in self.leaks(self.client.get('/').content.decode())]
         self.client.logout()
         self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
         bad += [('quote', m) for m in self.leaks(self.client.get(reverse('quote')).content.decode())]
         PlatformSettings.objects.update_or_create(pk=1, defaults={'signup_open': False})
         bad += [('register', m) for m in self.leaks(self.client.get(reverse('register')).content.decode())]
         self.assertEqual(bad, [])
+
+
+class DeleteWorkshopTests(Base):
+    def full_workshop(self):
+        """A workshop with money in it: delivered order, invoice, payment, cash boxes, staff, an advance and a pay slip."""
+        from apps.billing.models import Invoice, Payment
+        from apps.core.test_ops import order
+        from apps.finance.services import default_cashbox
+        from apps.payroll import services as pay
+        from apps.payroll.models import Employee
+        from apps.workorders.models import WorkOrderItem
+        o = order(self.ws, self.c, self.v, status='delivered', odometer=1000)
+        WorkOrderItem.objects.create(order=o, kind='labor', description='Work', quantity=1, unit_price=100)
+        inv = Invoice.objects.create(workshop=self.ws, order=o)
+        Payment.objects.create(invoice=inv, amount=40, method='cash')
+        emp = Employee.objects.create(workshop=self.ws, name='Sam', job_title='Mechanic', pay_type='monthly', rate=500)
+        day = today().replace(day=1)
+        cb = default_cashbox(self.ws.pk, 'cash')
+        adv = pay.create_advance(self.ws, self.owner, emp, 50, day, cb, 'rent')
+        slip = pay.create_payslip(self.ws, self.owner, emp, day, day, 500, cb, advance_ids=[adv.pk])
+        pay.pay_payslip(slip)
+        from apps.core.models import Expense
+        from apps.inventory.models import Part, Supplier, move_stock, reverse_movement
+        sup = Supplier.objects.create(workshop=self.ws, name='Parts Co')
+        part = Part.objects.create(workshop=self.ws, name='Filter', quantity=0, min_quantity=1)
+        reverse_movement(move_stock(part, 5, 'purchase', unit_cost=4, supplier=sup))     # a reversed pair in the ledger and the stock trail
+        move_stock(part, 3, 'purchase', unit_cost=4, supplier=sup)
+        Expense.objects.create(workshop=self.ws, category='rent', amount=10, date=today(), cashbox=cb)
+        from apps.billing.models import Payment as P
+        P.objects.filter(invoice=inv).first().delete()                                    # a cancelled payment: reversal entries
+
+    def post(self, ws, name=None, password='pass123'):
+        return self.client.post(reverse('platform:workshop_delete', args=[ws.pk]), {'name': name if name is not None else ws.name, 'password': password})
+
+    def test_deletes_everything_keeps_payment_history_and_saves_a_zip(self):
+        from apps.core.models import Workshop
+        from apps.customers.models import Customer
+        self.full_workshop()
+        services.record_payment(self.ws, self.root, Decimal('300'), 1)
+        with tempfile.TemporaryDirectory() as tmp, override_settings(BASE_DIR=tmp):
+            self.client.login(username='root', password='pass123')
+            r = self.post(self.ws)
+            self.assertRedirects(r, reverse('platform:workshops'))
+            import os
+            kept = os.listdir(os.path.join(tmp, 'backups', 'deleted-workshops'))
+        self.assertEqual(len(kept), 1)
+        self.assertFalse(Workshop.objects.filter(pk=self.ws.pk).exists())
+        self.assertFalse(User.objects.filter(username='u_A').exists())
+        self.assertFalse(Customer.objects.filter(name='عميل', workshop_id=self.ws.pk).exists())
+        self.assertTrue(Workshop.objects.filter(pk=self.ws2.pk).exists())           # others untouched
+        self.assertTrue(User.objects.filter(username='u_B').exists())
+        p = SubscriptionPayment.objects.get()                                       # revenue history survives, by name
+        self.assertEqual((p.workshop_id, p.label), (None, 'A'))
+        from apps.finance.models import Cashbox, Entry
+        from apps.inventory.models import Part, StockMovement
+        from apps.payroll.models import Employee
+        from apps.workorders.models import WorkOrder
+        self.assertEqual([m.objects.filter(**{f: self.ws.pk}).count() for m, f in
+                          ((Entry, 'workshop_id'), (Cashbox, 'workshop_id'), (Employee, 'workshop_id'), (WorkOrder, 'workshop_id'),
+                           (Part, 'workshop_id'), (StockMovement, 'part__workshop_id'))], [0] * 6)
+        self.assertTrue(AdminLog.objects.filter(action='workshop_delete', workshop_name='').exists())
+        self.assertContains(self.client.get(reverse('platform:payments')), 'ورشة محذوفة')
+        self.assertContains(self.client.get(reverse('platform:receipt', args=[p.pk])), 'A')
+        self.assertEqual(self.client.get(reverse('platform:reports')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('platform:home')).status_code, 200)
+
+    def test_wrong_password_or_name_deletes_nothing(self):
+        from apps.core.models import Workshop
+        with tempfile.TemporaryDirectory() as tmp, override_settings(BASE_DIR=tmp):
+            self.client.login(username='root', password='pass123')
+            self.post(self.ws, password='nope')
+            self.post(self.ws, name='something else')
+            self.post(self.ws, name='')
+        self.assertTrue(Workshop.objects.filter(pk=self.ws.pk).exists())
+        self.assertFalse(AdminLog.objects.filter(action='workshop_delete').exists())
+
+    def test_only_the_superuser_can_delete(self):
+        from apps.core.models import Workshop
+        self.staff('workshops', 'billing', 'system', 'login_as')
+        self.client.login(username='helper', password='pass123')
+        self.assertEqual(self.post(self.ws).status_code, 403)
+        self.assertNotContains(self.client.get(reverse('platform:workshop', args=[self.ws.pk])), 'حذف الورشة')
+        self.client.login(username='u_A', password='pass123')
+        self.assertEqual(self.post(self.ws).status_code, 403)
+        self.assertTrue(Workshop.objects.filter(pk=self.ws.pk).exists())
+        self.client.login(username='root', password='pass123')
+        self.assertContains(self.client.get(reverse('platform:workshop', args=[self.ws.pk])), 'حذف الورشة')
+
+
+class SignupApprovalTests(Base):
+    REG = {'workshop_name': 'New Co', 'username': 'newbie', 'password1': 'secret123', 'password2': 'secret123', 'phone': '555'}
+
+    def register(self):
+        self.client.post(reverse('register'), self.REG)
+        return User.objects.get(username='newbie').workshop
+
+    def test_new_account_waits_for_approval_by_default(self):
+        w = self.register()
+        self.assertFalse(w.approved)
+        self.assertEqual(services.state(w), 'pending')
+        for url in ('/', reverse('orders:list'), reverse('customers:list')):
+            self.assertContains(self.client.get(url), 'وصلنا طلب تسجيلك', status_code=403)
+        self.assertEqual(self.client.get(reverse('support')).status_code, 200)       # can still write to Banan
+        self.assertEqual(self.client.get(reverse('platform:workshops')).status_code, 403)
+
+    def test_approve_opens_it_and_starts_the_trial_now(self):
+        PlatformSettings.objects.update_or_create(pk=1, defaults={'trial_days': 21})
+        w = self.register()
+        Workshop = type(w)
+        Workshop.objects.filter(pk=w.pk).update(subscription_ends=today() - timedelta(days=5))   # it waited longer than the trial
+        self.client.login(username='root', password='pass123')
+        self.assertContains(self.client.get(reverse('platform:home')), 'New Co')
+        self.client.post(reverse('platform:workshop_approve', args=[w.pk]))
+        w.refresh_from_db()
+        self.assertEqual((w.approved, w.subscription_ends), (True, today() + timedelta(days=21)))
+        self.assertTrue(AdminLog.objects.filter(action='workshop_approve', workshop=w).exists())
+        self.client.login(username='newbie', password='secret123')
+        self.assertEqual(self.client.get(reverse('orders:list')).status_code, 200)
+        self.client.login(username='root', password='pass123')
+        self.assertEqual(self.client.post(reverse('platform:workshop_approve', args=[w.pk])).status_code, 404)  # already approved
+
+    def test_reject_removes_the_request_only(self):
+        w = self.register()
+        self.client.login(username='root', password='pass123')
+        self.client.post(reverse('platform:workshop_reject', args=[w.pk]))
+        self.assertFalse(type(w).objects.filter(pk=w.pk).exists())
+        self.assertFalse(User.objects.filter(username='newbie').exists())
+        self.assertTrue(AdminLog.objects.filter(action='workshop_reject').exists())
+        self.assertEqual(self.client.post(reverse('platform:workshop_reject', args=[self.ws.pk])).status_code, 404)  # approved ones are never rejected
+        self.assertTrue(type(w).objects.filter(pk=self.ws.pk).exists())
+
+    def test_setting_off_opens_it_straight_away(self):
+        PlatformSettings.objects.update_or_create(pk=1, defaults={'signup_approval': False})
+        w = self.register()
+        self.assertTrue(w.approved)
+        self.assertEqual(self.client.get(reverse('orders:list')).status_code, 200)
+
+    def test_only_staff_with_the_workshops_section_decide(self):
+        w = self.register()
+        self.staff('billing')
+        self.client.login(username='helper', password='pass123')
+        self.assertEqual(self.client.post(reverse('platform:workshop_approve', args=[w.pk])).status_code, 403)
+        self.client.login(username='newbie', password='secret123')
+        self.assertEqual(self.client.post(reverse('platform:workshop_approve', args=[w.pk])).status_code, 403)
+        w.refresh_from_db()
+        self.assertFalse(w.approved)
+
+    def test_existing_workshops_are_unaffected(self):
+        self.client.login(username='u_A', password='pass123')
+        self.assertEqual(self.client.get(reverse('orders:list')).status_code, 200)
+
+
+class OverviewChartsTests(Base):
+    def test_charts_have_the_right_numbers(self):
+        services.record_payment(self.ws, self.root, Decimal('300'), 1)
+        services.record_payment(self.ws2, self.root, Decimal('200'), 1)
+        void = services.record_payment(self.ws2, self.root, Decimal('999'), 1)
+        services.void_payment(void, self.root, 'oops')                       # cancelled money is not revenue
+        self.client.login(username='root', password='pass123')
+        c = self.client.get(reverse('platform:home')).context['charts']
+        self.assertEqual((c['rev']['total'], c['cur']), (500.0, 'QAR'))
+        self.assertEqual(len(c['rev']['bars']), 12)
+        self.assertEqual(c['ring_total'], 2)
+        self.assertEqual(sum(g['n'] for g in c['ring']), 2)
+        self.assertEqual(c['new_ws']['total'], 2)                            # both workshops were created this month
+        self.assertEqual(c['orders']['total'], 0)
+
+    def test_empty_platform_still_renders(self):
+        from apps.core.models import Workshop
+        Workshop.objects.all().delete()
+        self.client.login(username='root', password='pass123')
+        r = self.client.get(reverse('platform:home'))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'pch-note')
+        self.assertNotContains(r, 'pch-svg')   # nothing to draw: no empty chart frames
+
+    def test_staff_without_billing_do_not_get_revenue(self):
+        self.staff('workshops')
+        self.client.login(username='helper', password='pass123')
+        r = self.client.get(reverse('platform:home'))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'BA-')

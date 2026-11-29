@@ -17,6 +17,9 @@ def console(request):
         if not user.is_platform_staff:
             return {}
         ctx = {}
+        if user.has_platform_perm('workshops'):
+            from apps.core.models import Workshop
+            ctx['con_pending'] = Workshop.objects.filter(approved=False).count()
         if user.has_platform_perm('support'):
             ctx['con_open_tickets'] = Ticket.objects.filter(status='open').count()
             ctx['con_new_quotes'] = QuoteRequest.objects.filter(handled=False).count()

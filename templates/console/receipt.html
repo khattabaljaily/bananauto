@@ -4,7 +4,7 @@
 <a class="btn sec" href="{% if console %}{% url 'platform:payments' %}{% else %}{% url 'subscription' %}{% endif %}">{% translate "رجوع" %}</a></div></div>
 <div class="card receipt{% if p.is_void %} void{% endif %}"><div class="r-head"><div><b style="font-size:1.2rem">{% translate "بنان أوتو" %}</b><div class="muted">{% translate "إيصال استلام اشتراك" %}</div></div>
 <div style="text-align:end"><b><bdi dir="ltr">{{ p.number }}</bdi></b><div class="muted"><bdi dir="ltr">{{ p.paid_on|date:"Y-m-d" }}</bdi></div>{% if p.is_void %}<div class="stamp-void" style="margin-top:8px">{% translate "ملغاة" %}</div>{% endif %}</div></div>
-<dl class="kv"><dt>{% translate "استلمنا من" %}</dt><dd><b>{{ p.workshop.name }}</b></dd>
+<dl class="kv"><dt>{% translate "استلمنا من" %}</dt><dd><b>{{ p.label }}</b></dd>
 <dt>{% translate "المبلغ" %}</dt><dd class="r-amount"><bdi dir="ltr">{{ p.amount|money }} {{ p.currency }}</bdi></dd>
 <dt>{% translate "مقابل" %}</dt><dd>{% blocktranslate count n=p.months %}اشتراك بنان أوتو لمدة شهر واحد{% plural %}اشتراك بنان أوتو لمدة {{ n }} أشهر{% endblocktranslate %}</dd>
 <dt>{% translate "الفترة" %}</dt><dd><bdi dir="ltr">{{ p.period_start|date:"Y-m-d" }} → {{ p.period_end|date:"Y-m-d" }}</bdi></dd>

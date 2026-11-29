@@ -15,6 +15,8 @@ class PlatformSettings(models.Model):
     KINDS = [('info', _('معلومة')), ('warning', _('تنبيه'))]
     signup_open = models.BooleanField(_('التسجيل الذاتي مفتوح'), default=True,
                                       help_text=_('إذا أُغلق لا تستطيع ورشة جديدة إنشاء حساب بنفسها.'))
+    signup_approval = models.BooleanField(_('الحسابات الجديدة تنتظر موافقتي'), default=True,
+                                          help_text=_('إذا فُعّل لا تعمل الورشة الجديدة إلا بعد أن توافق عليها؛ وإذا أُطفئ تبدأ تجربتها فور التسجيل.'))
     trial_days = models.PositiveSmallIntegerField(_('مدة التجربة للورش الجديدة (أيام)'), default=14)
     grace_days = models.PositiveSmallIntegerField(_('أيام السماح بعد انتهاء الاشتراك'), default=7,
                                                   help_text=_('في هذه الأيام تفتح الورشة وتطبع فقط، ثم يُقفل الحساب حتى التجديد.'))
@@ -40,7 +42,9 @@ class PlatformSettings(models.Model):
 class SubscriptionPayment(models.Model):
     """A payment the platform records by hand. Saving it extends the workshop; cancelling it gives the months back."""
     METHODS = [('cash', _('نقداً')), ('bank', _('تحويل بنكي')), ('card', _('بطاقة')), ('other', _('أخرى'))]
-    workshop = models.ForeignKey('core.Workshop', on_delete=models.PROTECT, related_name='payments', verbose_name=_('الورشة'))
+    # SET_NULL, not PROTECT: deleting a workshop must not erase the platform's revenue history, so the name is kept here
+    workshop = models.ForeignKey('core.Workshop', null=True, on_delete=models.SET_NULL, related_name='payments', verbose_name=_('الورشة'))
+    workshop_name = models.CharField(max_length=200, blank=True)
     number = models.CharField(_('رقم الإيصال'), max_length=20, unique=True, editable=False)
     amount = models.DecimalField(_('المبلغ'), max_digits=12, decimal_places=2)
     currency = models.CharField(_('العملة'), max_length=5, choices=CURRENCIES, default='QAR')
@@ -66,6 +70,10 @@ class SubscriptionPayment(models.Model):
     @property
     def is_void(self):
         return self.voided_at is not None
+
+    @property
+    def label(self):
+        return self.workshop.name if self.workshop_id else self.workshop_name
 
 
 class Ticket(models.Model):

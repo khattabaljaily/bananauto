@@ -129,7 +129,7 @@ class BroadcastForm(forms.ModelForm):
 class SettingsForm(forms.ModelForm):
     class Meta:
         model = PlatformSettings
-        fields = ('signup_open', 'trial_days', 'grace_days', 'maintenance_mode', 'maintenance_message',
+        fields = ('signup_open', 'signup_approval', 'trial_days', 'grace_days', 'maintenance_mode', 'maintenance_message',
                   'announcement_active', 'announcement_text', 'announcement_kind', 'contact_whatsapp', 'contact_email')
 
 
@@ -183,3 +183,8 @@ class QuoteForm(forms.ModelForm):
         model = QuoteRequest
         fields = ('name', 'workshop_name', 'phone', 'city', 'message')
         widgets = {'message': forms.Textarea(attrs={'rows': 4})}
+
+
+class DeleteWorkshopForm(forms.Form):
+    name = forms.CharField(label=_('اكتب اسم الورشة للتأكيد'), max_length=200)
+    password = forms.CharField(label=_('كلمة مرور السوبر يوزر'), widget=forms.PasswordInput)

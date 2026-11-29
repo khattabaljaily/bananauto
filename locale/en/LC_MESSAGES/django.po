@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 18:51+0300\n"
+"POT-Creation-Date: 2026-11-29 19:28+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: apps/accounts/forms.py:14 apps/console/forms.py:25
-#: apps/console/models.py:138 apps/core/models.py:13
+#: apps/console/models.py:146 apps/core/models.py:13
 msgid "اسم الورشة"
 msgstr "Workshop name"
 
@@ -46,7 +46,7 @@ msgstr "English letters, no spaces."
 msgid "٦ أحرف على الأقل."
 msgstr "At least 6 characters."
 
-#: apps/accounts/forms.py:51
+#: apps/accounts/forms.py:52
 msgid "اسم المستخدم أو البريد الإلكتروني"
 msgstr "Username or email"
 
@@ -88,11 +88,11 @@ msgstr "Invoice number"
 msgid "الخصم"
 msgstr "Discount"
 
-#: apps/billing/models.py:49 apps/console/models.py:42
+#: apps/billing/models.py:49 apps/console/models.py:44
 msgid "نقداً"
 msgstr "Cash"
 
-#: apps/billing/models.py:49 apps/console/models.py:42
+#: apps/billing/models.py:49 apps/console/models.py:44
 msgid "بطاقة"
 msgstr "Card"
 
@@ -100,7 +100,7 @@ msgstr "Card"
 msgid "تحويل"
 msgstr "Transfer"
 
-#: apps/billing/models.py:51 apps/console/models.py:45 apps/core/models.py:107
+#: apps/billing/models.py:51 apps/console/models.py:49 apps/core/models.py:109
 #: apps/finance/models.py:46 apps/payroll/models.py:90
 #: apps/payroll/models.py:109 templates/console/payments.html:4
 #: templates/console/receipt.html:8 templates/console/workshop.html:12
@@ -116,7 +116,7 @@ msgstr "Amount"
 msgid "الطريقة"
 msgstr "Method"
 
-#: apps/billing/models.py:54 apps/core/models.py:111 apps/finance/models.py:47
+#: apps/billing/models.py:54 apps/core/models.py:113 apps/finance/models.py:47
 #: apps/payroll/models.py:62 apps/payroll/models.py:92
 #: templates/core/expenses.html:8 templates/finance/entries.html:8
 #: templates/finance/home.html:29 templates/finance/home.html:46
@@ -135,7 +135,7 @@ msgstr "Reason for the edit"
 msgid "فاتورة"
 msgstr "Invoice"
 
-#: apps/billing/views.py:27 apps/core/models.py:108 apps/finance/models.py:45
+#: apps/billing/views.py:27 apps/core/models.py:110 apps/finance/models.py:45
 #: apps/payroll/models.py:91 apps/payroll/models.py:111
 #: templates/console/quotes.html:4 templates/console/workshop.html:12
 #: templates/core/expenses.html:8 templates/finance/entries.html:8
@@ -166,7 +166,7 @@ msgstr "Vehicle"
 msgid "اللوحة"
 msgstr "Plate"
 
-#: apps/billing/views.py:28 apps/core/models.py:106
+#: apps/billing/views.py:28 apps/core/models.py:108
 #: apps/workorders/models.py:102 templates/billing/detail.html:6
 #: templates/billing/edit.html:5 templates/core/expenses.html:8
 #: templates/workorders/track.html:9
@@ -229,7 +229,7 @@ msgstr "Tax no.:"
 msgid "امسح الرمز للتحقق من صحة الفاتورة"
 msgstr "Scan the code to verify this invoice"
 
-#: apps/billing/views.py:32 apps/console/models.py:47
+#: apps/billing/views.py:32 apps/console/models.py:51
 #: templates/billing/detail.html:13 templates/billing/verify.html:11
 #: templates/console/receipt.html:11
 msgid "طريقة الدفع"
@@ -361,7 +361,7 @@ msgstr ""
 msgid "هاتف الورشة"
 msgstr "Workshop phone"
 
-#: apps/console/forms.py:27 apps/console/models.py:46 apps/core/models.py:16
+#: apps/console/forms.py:27 apps/console/models.py:50 apps/core/models.py:16
 msgid "العملة"
 msgstr "Currency"
 
@@ -393,16 +393,15 @@ msgstr "0 = no trial (record a payment after creating it)."
 msgid "اسم الدخول مستخدم من قبل."
 msgstr "That username is already taken."
 
-#: apps/console/forms.py:50 apps/console/models.py:43
-#: templates/console/ai.html:3 templates/console/home.html:13
-#: templates/console/home.html:17 templates/console/log.html:3
+#: apps/console/forms.py:50 apps/console/models.py:46
+#: templates/console/ai.html:3 templates/console/log.html:3
 #: templates/console/payments.html:4 templates/console/quotes.html:4
 #: templates/console/reports.html:7 templates/console/tickets.html:4
 #: templates/console/workshops.html:5
 msgid "الورشة"
 msgstr "Workshop"
 
-#: apps/console/forms.py:51 apps/console/models.py:48
+#: apps/console/forms.py:51 apps/console/models.py:52
 msgid "عدد الأشهر"
 msgstr "Months"
 
@@ -410,7 +409,7 @@ msgstr "Months"
 msgid "المبلغ لا يكون سالباً."
 msgstr "The amount cannot be negative."
 
-#: apps/console/forms.py:70 apps/console/models.py:58
+#: apps/console/forms.py:70 apps/console/models.py:62
 #: templates/console/receipt.html:13
 msgid "سبب الإلغاء"
 msgstr "Reason for cancelling"
@@ -423,7 +422,7 @@ msgstr "Your password (to confirm)"
 msgid "الصورة أكبر من 5 ميجابايت."
 msgstr "The image is larger than 5 MB."
 
-#: apps/console/forms.py:84 apps/console/models.py:75
+#: apps/console/forms.py:84 apps/console/models.py:83
 #: templates/console/support.html:4 templates/console/tickets.html:4
 msgid "الموضوع"
 msgstr "Subject"
@@ -440,7 +439,7 @@ msgstr "Screenshot (optional)"
 msgid "الرد"
 msgstr "Reply"
 
-#: apps/console/forms.py:104 apps/core/models.py:38
+#: apps/console/forms.py:104 apps/core/models.py:40
 msgid "الورش"
 msgstr "Workshops"
 
@@ -456,7 +455,7 @@ msgstr "Allowed sections"
 msgid "اتركها فارغة للإبقاء على كلمة المرور الحالية."
 msgstr "Leave empty to keep the current password."
 
-#: apps/console/forms.py:144 apps/console/models.py:137 apps/core/models.py:76
+#: apps/console/forms.py:144 apps/console/models.py:145 apps/core/models.py:78
 #: apps/customers/models.py:8 apps/finance/models.py:21
 #: apps/payroll/models.py:18 templates/console/quotes.html:4
 #: templates/console/staff.html:4 templates/customers/list.html:4
@@ -480,17 +479,25 @@ msgstr "Active"
 msgid "اختر قسماً واحداً على الأقل."
 msgstr "Choose at least one section."
 
-#: apps/console/middleware.py:48
+#: apps/console/forms.py:189
+msgid "اكتب اسم الورشة للتأكيد"
+msgstr "Type the workshop name to confirm"
+
+#: apps/console/forms.py:190
+msgid "كلمة مرور السوبر يوزر"
+msgstr "Superuser password"
+
+#: apps/console/middleware.py:50
 msgid "انتهى اشتراك الورشة."
 msgstr "The workshop's subscription has ended."
 
-#: apps/console/middleware.py:51
+#: apps/console/middleware.py:53
 msgid "انتهى اشتراك الورشة: يمكنك التصفح والطباعة فقط حتى التجديد."
 msgstr ""
 "The workshop's subscription has ended: you can browse and print only until "
 "it is renewed."
 
-#: apps/console/models.py:15 apps/console/models.py:100
+#: apps/console/models.py:15 apps/console/models.py:108
 msgid "معلومة"
 msgstr "Information"
 
@@ -507,92 +514,104 @@ msgid "إذا أُغلق لا تستطيع ورشة جديدة إنشاء حسا
 msgstr "When closed, a new workshop cannot create an account by itself."
 
 #: apps/console/models.py:18
+msgid "الحسابات الجديدة تنتظر موافقتي"
+msgstr "New accounts wait for my approval"
+
+#: apps/console/models.py:19
+msgid ""
+"إذا فُعّل لا تعمل الورشة الجديدة إلا بعد أن توافق عليها؛ وإذا أُطفئ تبدأ "
+"تجربتها فور التسجيل."
+msgstr ""
+"When on, a new workshop only works after you approve it; when off, its trial"
+" starts as soon as it signs up."
+
+#: apps/console/models.py:20
 msgid "مدة التجربة للورش الجديدة (أيام)"
 msgstr "Trial length for new workshops (days)"
 
-#: apps/console/models.py:19
+#: apps/console/models.py:21
 msgid "أيام السماح بعد انتهاء الاشتراك"
 msgstr "Grace days after the subscription ends"
 
-#: apps/console/models.py:20
+#: apps/console/models.py:22
 msgid "في هذه الأيام تفتح الورشة وتطبع فقط، ثم يُقفل الحساب حتى التجديد."
 msgstr ""
 "During these days the workshop can open and print only; then the account is "
 "locked until renewal."
 
-#: apps/console/models.py:21 templates/console/settings.html:7
+#: apps/console/models.py:23 templates/console/settings.html:7
 msgid "وضع الصيانة"
 msgstr "Maintenance mode"
 
-#: apps/console/models.py:22
+#: apps/console/models.py:24
 msgid "يمنع دخول الورش مؤقتاً؛ طاقم المنصة يدخل عادي."
 msgstr "Keeps workshops out for a while; platform staff can still sign in."
 
-#: apps/console/models.py:23
+#: apps/console/models.py:25
 msgid "رسالة الصيانة"
 msgstr "Maintenance message"
 
-#: apps/console/models.py:24
+#: apps/console/models.py:26
 msgid "إظهار شريط الإعلان"
 msgstr "Show the announcement bar"
 
-#: apps/console/models.py:25
+#: apps/console/models.py:27
 msgid "نص الإعلان"
 msgstr "Announcement text"
 
-#: apps/console/models.py:26
+#: apps/console/models.py:28
 msgid "نوع الإعلان"
 msgstr "Announcement type"
 
-#: apps/console/models.py:27
+#: apps/console/models.py:29
 msgid "واتساب بنان (للتجديد وعروض الأسعار)"
 msgstr "Banan WhatsApp (renewals and quotes)"
 
-#: apps/console/models.py:28
+#: apps/console/models.py:30
 msgid "بالأرقام مع رمز الدولة، مثل 97450000000"
 msgstr "Digits with the country code, e.g. 97450000000"
 
-#: apps/console/models.py:29
+#: apps/console/models.py:31
 msgid "بريد بنان للتواصل"
 msgstr "Banan contact email"
 
-#: apps/console/models.py:32 templates/base.html:26
+#: apps/console/models.py:34 templates/base.html:26
 #: templates/console/settings.html:1 templates/console/settings.html:2
 msgid "إعدادات المنصة"
 msgstr "Platform settings"
 
-#: apps/console/models.py:42
+#: apps/console/models.py:44
 msgid "تحويل بنكي"
 msgstr "Bank transfer"
 
-#: apps/console/models.py:42 apps/core/models.py:105
+#: apps/console/models.py:44 apps/core/models.py:107
 msgid "أخرى"
 msgstr "Other"
 
-#: apps/console/models.py:44
+#: apps/console/models.py:48
 msgid "رقم الإيصال"
 msgstr "Receipt number"
 
-#: apps/console/models.py:49 apps/payroll/models.py:55
+#: apps/console/models.py:53 apps/payroll/models.py:55
 #: templates/console/log.html:3 templates/console/tickets.html:4
 #: templates/dashboard.html:51 templates/finance/statement.html:3
 msgid "من"
 msgstr "of"
 
-#: apps/console/models.py:50 apps/console/models.py:104
+#: apps/console/models.py:54 apps/console/models.py:112
 #: apps/payroll/models.py:56 templates/finance/statement.html:3
 msgid "إلى"
 msgstr "to"
 
-#: apps/console/models.py:51 templates/console/payments.html:4
+#: apps/console/models.py:55 templates/console/payments.html:4
 msgid "تاريخ الدفع"
 msgstr "Payment date"
 
-#: apps/console/models.py:52
+#: apps/console/models.py:56
 msgid "مرجع الدفع (رقم التحويل...)"
 msgstr "Payment reference (transfer number...)"
 
-#: apps/console/models.py:53 apps/core/models.py:109
+#: apps/console/models.py:57 apps/core/models.py:111
 #: apps/customers/models.py:45 apps/finance/models.py:52
 #: apps/inventory/models.py:62 apps/inventory/models.py:95
 #: apps/inventory/models.py:168 apps/payroll/models.py:65
@@ -605,20 +624,19 @@ msgstr "Payment reference (transfer number...)"
 msgid "ملاحظة"
 msgstr "Note"
 
-#: apps/console/models.py:73
+#: apps/console/models.py:81
 msgid "بانتظار رد بنان"
 msgstr "Waiting for Banan"
 
-#: apps/console/models.py:73
+#: apps/console/models.py:81
 msgid "تم الرد"
 msgstr "Answered"
 
-#: apps/console/models.py:73
+#: apps/console/models.py:81
 msgid "مغلقة"
 msgstr "Closed"
 
-#: apps/console/models.py:76 apps/workorders/models.py:42
-#: templates/console/home.html:13 templates/console/home.html:17
+#: apps/console/models.py:84 apps/workorders/models.py:42
 #: templates/console/payments.html:4 templates/console/reports.html:7
 #: templates/console/staff.html:4 templates/console/subscription.html:4
 #: templates/console/subscription.html:5 templates/console/support.html:4
@@ -631,49 +649,49 @@ msgstr "Closed"
 msgid "الحالة"
 msgstr "Status"
 
-#: apps/console/models.py:89 apps/console/models.py:102
+#: apps/console/models.py:97 apps/console/models.py:110
 #: templates/core/notifications.html:3
 msgid "الرسالة"
 msgstr "Message"
 
-#: apps/console/models.py:90
+#: apps/console/models.py:98
 msgid "صورة (اختياري)"
 msgstr "Image (optional)"
 
-#: apps/console/models.py:99
+#: apps/console/models.py:107
 msgid "كل الورش النشطة"
 msgstr "All active workshops"
 
-#: apps/console/models.py:99
+#: apps/console/models.py:107
 msgid "ورش ينتهي اشتراكها خلال 7 أيام"
 msgstr "Workshops whose subscription ends within 7 days"
 
-#: apps/console/models.py:99
+#: apps/console/models.py:107
 msgid "ورش أختارها"
 msgstr "Workshops I choose"
 
-#: apps/console/models.py:100
+#: apps/console/models.py:108
 msgid "مهم"
 msgstr "Important"
 
-#: apps/console/models.py:101 apps/core/models.py:15
+#: apps/console/models.py:109 apps/core/models.py:15
 msgid "العنوان"
 msgstr "Address"
 
-#: apps/console/models.py:103
+#: apps/console/models.py:111
 msgid "الأهمية"
 msgstr "Importance"
 
-#: apps/console/models.py:139 apps/customers/models.py:9
+#: apps/console/models.py:147 apps/customers/models.py:9
 #: apps/inventory/models.py:10 templates/workorders/quick.html:13
 msgid "الهاتف / واتساب"
 msgstr "Phone / WhatsApp"
 
-#: apps/console/models.py:140
+#: apps/console/models.py:148
 msgid "المدينة / الدولة"
 msgstr "City / country"
 
-#: apps/console/models.py:141
+#: apps/console/models.py:149
 msgid "ملاحظات (عدد الفنيين، الفروع...)"
 msgstr "Notes (number of technicians, branches...)"
 
@@ -702,6 +720,10 @@ msgid "إعدادات المنصة وسجل الإدارة والنسخ الاح
 msgstr "Platform settings, admin log, backups and plate looks"
 
 #: apps/console/services.py:11
+msgid "بانتظار الموافقة"
+msgstr "Waiting for approval"
+
+#: apps/console/services.py:11
 msgid "تجريبي"
 msgstr "Trial"
 
@@ -721,11 +743,11 @@ msgstr "Expired"
 msgid "موقوفة"
 msgstr "Suspended"
 
-#: apps/console/services.py:84
+#: apps/console/services.py:86
 msgid "الدفعة ملغاة من قبل."
 msgstr "The payment is already cancelled."
 
-#: apps/console/services.py:87
+#: apps/console/services.py:89
 msgid "ألغِ الدفعات الأحدث لهذه الورشة أولاً."
 msgstr "Cancel this workshop's newer payments first."
 
@@ -737,124 +759,173 @@ msgstr "Your ticket reached the Banan team; the reply will appear here."
 msgid "أُرسلت رسالتك."
 msgstr "Your message was sent."
 
-#: apps/console/views.py:30
+#: apps/console/views.py:31
 msgid "إنشاء ورشة"
 msgstr "Workshop created"
 
-#: apps/console/views.py:30
+#: apps/console/views.py:31
+msgid "الموافقة على ورشة"
+msgstr "Approving a workshop"
+
+#: apps/console/views.py:32
+msgid "رفض طلب تسجيل"
+msgstr "Rejecting a sign-up"
+
+#: apps/console/views.py:32
+msgid "حذف ورشة"
+msgstr "Workshop deleted"
+
+#: apps/console/views.py:32
 msgid "تعديل ورشة"
 msgstr "Workshop edited"
 
-#: apps/console/views.py:31
+#: apps/console/views.py:33
 msgid "إيقاف ورشة"
 msgstr "Workshop suspended"
 
-#: apps/console/views.py:31
+#: apps/console/views.py:33
 msgid "تفعيل ورشة"
 msgstr "Workshop activated"
 
-#: apps/console/views.py:32 templates/console/workshop.html:19
+#: apps/console/views.py:34 templates/console/workshop.html:19
 msgid "تمديد مجاني"
 msgstr "Free extension"
 
-#: apps/console/views.py:32
+#: apps/console/views.py:34
 msgid "تنزيل بيانات ورشة"
 msgstr "Workshop data downloaded"
 
-#: apps/console/views.py:33 templates/billing/detail.html:18
-#: templates/console/home.html:3 templates/console/payments.html:3
-#: templates/console/workshop.html:3
+#: apps/console/views.py:35 templates/billing/detail.html:18
+#: templates/console/home.html:5 templates/console/home.html:35
+#: templates/console/payments.html:3 templates/console/workshop.html:3
 msgid "تسجيل دفعة"
 msgstr "Record payment"
 
-#: apps/console/views.py:33
+#: apps/console/views.py:35
 msgid "إلغاء دفعة"
 msgstr "Payment cancelled"
 
-#: apps/console/views.py:34
+#: apps/console/views.py:36
 msgid "دخول بصفة الورشة"
 msgstr "Signed in as the workshop"
 
-#: apps/console/views.py:34
+#: apps/console/views.py:36
 msgid "رد على تذكرة"
 msgstr "Ticket reply"
 
-#: apps/console/views.py:35
+#: apps/console/views.py:37
 msgid "إغلاق تذكرة"
 msgstr "Ticket closed"
 
-#: apps/console/views.py:35
+#: apps/console/views.py:37
 msgid "إعادة فتح تذكرة"
 msgstr "Ticket reopened"
 
-#: apps/console/views.py:36
+#: apps/console/views.py:38
 msgid "إرسال تعميم"
 msgstr "Notice sent"
 
-#: apps/console/views.py:36
+#: apps/console/views.py:38
 msgid "تعديل إعدادات المنصة"
 msgstr "Platform settings changed"
 
-#: apps/console/views.py:37
+#: apps/console/views.py:39
 msgid "إضافة عضو طاقم"
 msgstr "Staff member added"
 
-#: apps/console/views.py:37 apps/console/views.py:412
+#: apps/console/views.py:39 apps/console/views.py:565
 msgid "تعديل عضو طاقم"
 msgstr "Staff member edited"
 
-#: apps/console/views.py:38
+#: apps/console/views.py:40
 msgid "نسخة احتياطية"
 msgstr "Backup"
 
-#: apps/console/views.py:38
+#: apps/console/views.py:40
 msgid "تنزيل نسخة احتياطية"
 msgstr "Backup downloaded"
 
-#: apps/console/views.py:39
+#: apps/console/views.py:41
 msgid "معالجة طلب عرض سعر"
 msgstr "Quote request handled"
 
-#: apps/console/views.py:126
+#: apps/console/views.py:203
+msgid "دخل الاشتراكات شهرياً"
+msgstr "Subscription revenue by month"
+
+#: apps/console/views.py:203
+msgid "أوامر الشغل في كل الورش شهرياً"
+msgstr "Work orders in all workshops by month"
+
+#: apps/console/views.py:203
+msgid "ورش جديدة شهرياً"
+msgstr "New workshops by month"
+
+#: apps/console/views.py:223
 msgid "تم إنشاء الورشة وحساب مالكها."
 msgstr "The workshop and its owner's account were created."
 
-#: apps/console/views.py:128 templates/console/home.html:4
+#: apps/console/views.py:225 templates/console/home.html:6
 #: templates/console/workshops.html:3
 msgid "ورشة جديدة"
 msgstr "New workshop"
 
-#: apps/console/views.py:140
+#: apps/console/views.py:237
 msgid "تم حفظ بيانات الورشة."
 msgstr "Workshop details saved."
 
-#: apps/console/views.py:176
+#: apps/console/views.py:260
+#, python-format
+msgid "تمت الموافقة على «%(n)s» وبدأت تجربتها."
+msgstr "“%(n)s” was approved and its trial has started."
+
+#: apps/console/views.py:272
+msgid "رُفض الطلب وحُذف الحساب."
+msgstr "The request was rejected and the account deleted."
+
+#: apps/console/views.py:299
 #, python-format
 msgid "تم التمديد حتى %(d)s."
 msgstr "Extended until %(d)s."
 
-#: apps/console/views.py:201
+#: apps/console/views.py:312
+msgid "اسم الورشة غير مطابق."
+msgstr "The workshop name does not match."
+
+#: apps/console/views.py:315 apps/console/views.py:354
 msgid "كلمة المرور غير صحيحة."
 msgstr "Wrong password."
 
-#: apps/console/views.py:205
+#: apps/console/views.py:327
+#, python-format
+msgid "تعذّر حذف الورشة ولم يتغير شيء: %(e)s"
+msgstr "The workshop could not be deleted and nothing changed: %(e)s"
+
+#: apps/console/views.py:329
+#, python-format
+msgid "حُذفت الورشة «%(n)s». حُفظت نسخة من بياناتها على الخادم."
+msgstr ""
+"The workshop “%(n)s” was deleted. A copy of its data was saved on the "
+"server."
+
+#: apps/console/views.py:358
 msgid "لا يوجد مالك نشط لهذه الورشة."
 msgstr "This workshop has no active owner."
 
-#: apps/console/views.py:211
+#: apps/console/views.py:364
 msgid "دخول من فريق بنان للمساعدة"
 msgstr "Signed in by the Banan team to help"
 
-#: apps/console/views.py:250
+#: apps/console/views.py:403
 #, python-format
 msgid "تم تسجيل الدفعة %(n)s، والاشتراك ساري حتى %(d)s."
 msgstr "Payment %(n)s recorded; the subscription runs until %(d)s."
 
-#: apps/console/views.py:252
+#: apps/console/views.py:405
 msgid "تسجيل دفعة اشتراك"
 msgstr "Record a subscription payment"
 
-#: apps/console/views.py:253
+#: apps/console/views.py:406
 msgid ""
 "السعر حسب الاتفاق مع الورشة. الدفعة تمدّد الاشتراك من نهاية الفترة الحالية "
 "(أو من اليوم إن كانت انتهت)."
@@ -862,36 +933,36 @@ msgstr ""
 "The price is as agreed with the workshop. A payment extends the subscription"
 " from the end of the current period (or from today if it has ended)."
 
-#: apps/console/views.py:268
+#: apps/console/views.py:421
 msgid "اكتب سبب الإلغاء."
 msgstr "Write the reason for cancelling."
 
-#: apps/console/views.py:276
+#: apps/console/views.py:429
 msgid "أُلغيت الدفعة وأُعيدت نهاية الاشتراك."
 msgstr "The payment was cancelled and the subscription end restored."
 
-#: apps/console/views.py:341
+#: apps/console/views.py:494
 msgid "أُرسل الرد للورشة."
 msgstr "The reply was sent to the workshop."
 
-#: apps/console/views.py:380
+#: apps/console/views.py:533
 msgid "لا توجد ورش تطابق هذا الاختيار."
 msgstr "No workshops match this choice."
 
-#: apps/console/views.py:387
+#: apps/console/views.py:540
 #, python-format
 msgid "أُرسل التعميم إلى %(n)s ورشة."
 msgstr "The notice was sent to %(n)s workshop(s)."
 
-#: apps/console/views.py:410
+#: apps/console/views.py:563
 msgid "تم حفظ عضو الطاقم."
 msgstr "Staff member saved."
 
-#: apps/console/views.py:412
+#: apps/console/views.py:565
 msgid "عضو طاقم جديد"
 msgstr "New staff member"
 
-#: apps/console/views.py:414
+#: apps/console/views.py:567
 msgid ""
 "طاقم المنصة يدير المنصة فقط، ولا يرى إلا الأقسام المختارة. حسابات الورش "
 "تُدار من داخل كل ورشة."
@@ -899,16 +970,16 @@ msgstr ""
 "Platform staff run the platform only and see only the sections chosen. "
 "Workshop accounts are managed inside each workshop."
 
-#: apps/console/views.py:427
+#: apps/console/views.py:580
 msgid "تم حفظ إعدادات المنصة."
 msgstr "Platform settings saved."
 
-#: apps/console/views.py:460
+#: apps/console/views.py:613
 #, python-format
 msgid "تعذّر إنشاء النسخة: %(e)s"
 msgstr "The backup could not be created: %(e)s"
 
-#: apps/console/views.py:463
+#: apps/console/views.py:616
 msgid "تم إنشاء نسخة احتياطية كاملة."
 msgstr "A full backup was created."
 
@@ -984,8 +1055,8 @@ msgstr "Tax / Commercial registration no."
 msgid "ملاحظة أسفل الفاتورة"
 msgstr "Invoice footer note"
 
-#: apps/core/models.py:21 templates/console/home.html:13
-#: templates/console/workshop.html:7 templates/console/workshops.html:5
+#: apps/core/models.py:21 templates/console/workshop.html:7
+#: templates/console/workshops.html:5
 msgid "نهاية الاشتراك"
 msgstr "Subscription ends"
 
@@ -1040,137 +1111,142 @@ msgstr ""
 msgid "نشطة"
 msgstr "Active"
 
-#: apps/core/models.py:37 templates/console/broadcasts.html:4
+#: apps/core/models.py:35 apps/workorders/models.py:31
+msgid "تمت الموافقة"
+msgstr "Approved"
+
+#: apps/core/models.py:39 templates/console/broadcasts.html:4
+#: templates/console/home.html:26
 msgid "ورشة"
 msgstr "Workshop"
 
-#: apps/core/models.py:68
+#: apps/core/models.py:70
 msgid "صف واحد: شريط العلم + «قطر» + الرقم"
 msgstr "Single row: flag band + Qatar + number"
 
-#: apps/core/models.py:69
+#: apps/core/models.py:71
 msgid "لوحة جانبية (أجرة / تصدير): خانتان على الجانب + الرقم"
 msgstr "Side panel (taxi / export): two side boxes + number"
 
-#: apps/core/models.py:70
+#: apps/core/models.py:72
 msgid "الرقم فوق وخانتان تحته (شرطة)"
 msgstr "Number on top, two boxes below (police)"
 
-#: apps/core/models.py:71
+#: apps/core/models.py:73
 msgid "رأس + أرقام عربية فوق لاتينية (الجيش)"
 msgstr "Header + Arabic digits over Latin (army)"
 
-#: apps/core/models.py:72
+#: apps/core/models.py:74
 msgid "ثلاثة أعمدة: قطر | رقم فوق خط | هيئة سياسية CD (دبلوماسي)"
 msgstr "Three columns: Qatar | number over line | CD (diplomatic)"
 
-#: apps/core/models.py:73
+#: apps/core/models.py:75
 msgid "شبه مربعة: QATAR عمودي + «قطر» فوق الرقم (نقل عام / شاحنة)"
 msgstr "Squarish: vertical QATAR + Qatar above number (transport / truck)"
 
-#: apps/core/models.py:75
+#: apps/core/models.py:77
 msgid "الرمز"
 msgstr "Code"
 
-#: apps/core/models.py:77
+#: apps/core/models.py:79
 msgid "التخطيط"
 msgstr "Layout"
 
-#: apps/core/models.py:78
+#: apps/core/models.py:80
 msgid "لون الخلفية"
 msgstr "Background color"
 
-#: apps/core/models.py:79
+#: apps/core/models.py:81
 msgid "لون الكتابة"
 msgstr "Text color"
 
-#: apps/core/models.py:80
+#: apps/core/models.py:82
 msgid "لون الإطار"
 msgstr "Border color"
 
-#: apps/core/models.py:81
+#: apps/core/models.py:83
 msgid "شريط العلم (يسار اللوحة)"
 msgstr "Flag band (left side of plate)"
 
-#: apps/core/models.py:82
+#: apps/core/models.py:84
 msgid "لون الشريط"
 msgstr "Band color"
 
-#: apps/core/models.py:83
+#: apps/core/models.py:85
 msgid "حافة مسنّنة للشريط"
 msgstr "Zigzag band edge"
 
-#: apps/core/models.py:84
+#: apps/core/models.py:86
 msgid "كتابة الشريط"
 msgstr "Band text"
 
-#: apps/core/models.py:85
+#: apps/core/models.py:87
 msgid "الكلمة العربية (قطر)"
 msgstr "Arabic word (Qatar)"
 
-#: apps/core/models.py:86
+#: apps/core/models.py:88
 msgid "الكلمة الإنجليزية"
 msgstr "English word"
 
-#: apps/core/models.py:87
+#: apps/core/models.py:89
 msgid "الخانة الجانبية — عربي"
 msgstr "Side box, Arabic"
 
-#: apps/core/models.py:88
+#: apps/core/models.py:90
 msgid "الخانة الجانبية — إنجليزي"
 msgstr "Side box, English"
 
-#: apps/core/models.py:89
+#: apps/core/models.py:91
 msgid "صورة وجه اللوحة (اختياري)"
 msgstr "Plate face image (optional)"
 
-#: apps/core/models.py:90
+#: apps/core/models.py:92
 msgid "إن رفعتها تحل محل لون الخلفية"
 msgstr "If uploaded, it replaces the background color"
 
-#: apps/core/models.py:91 apps/customers/models.py:60
+#: apps/core/models.py:93 apps/customers/models.py:60
 #: templates/customers/packages.html:15
 msgid "مفعّلة"
 msgstr "Enabled"
 
-#: apps/core/models.py:92
+#: apps/core/models.py:94
 msgid "تم التحقق من الشكل"
 msgstr "Shape verified"
 
-#: apps/core/models.py:93
+#: apps/core/models.py:95
 msgid "الترتيب"
 msgstr "Order"
 
-#: apps/core/models.py:104
+#: apps/core/models.py:106
 msgid "إيجار"
 msgstr "Rent"
 
-#: apps/core/models.py:104
+#: apps/core/models.py:106
 msgid "رواتب"
 msgstr "Salaries"
 
-#: apps/core/models.py:104
+#: apps/core/models.py:106
 msgid "كهرباء وماء وإنترنت"
 msgstr "Electricity, water and internet"
 
-#: apps/core/models.py:105
+#: apps/core/models.py:107
 msgid "معدات وأدوات"
 msgstr "Equipment and tools"
 
-#: apps/core/models.py:105
+#: apps/core/models.py:107
 msgid "تسويق"
 msgstr "Marketing"
 
-#: apps/core/models.py:132 templates/base.html:134
+#: apps/core/models.py:134 templates/base.html:134
 #: templates/core/notifications.html:2
 msgid "بانتظار الإرسال"
 msgstr "Waiting to send"
 
-#: apps/core/models.py:132
+#: apps/core/models.py:134
 msgid "أُرسلت"
 msgstr "Sent"
 
-#: apps/core/models.py:132
+#: apps/core/models.py:134
 msgid "تم التجاهل"
 msgstr "Skipped"
 
@@ -1185,8 +1261,8 @@ msgstr "Banan Auto — workshop management"
 #: apps/core/ops_views.py:211 templates/auth/base.html:3
 #: templates/auth/base.html:8 templates/base.html:3 templates/base.html:10
 #: templates/base_public.html:3 templates/console/maintenance.html:2
-#: templates/console/quote.html:2 templates/console/receipt.html:5
-#: templates/suspended.html:2
+#: templates/console/pending.html:2 templates/console/quote.html:2
+#: templates/console/receipt.html:5 templates/suspended.html:2
 msgid "بنان أوتو"
 msgstr "Banan Auto"
 
@@ -2507,10 +2583,6 @@ msgstr "Bay name"
 msgid "بانتظار موافقة العميل"
 msgstr "Awaiting customer approval"
 
-#: apps/workorders/models.py:31
-msgid "تمت الموافقة"
-msgstr "Approved"
-
 #: apps/workorders/models.py:32 templates/dashboard.html:6
 #: templates/dashboard.html:19
 msgid "قيد الإصلاح"
@@ -3019,7 +3091,8 @@ msgstr "Banan Auto Platform"
 msgid "لوحة المالك"
 msgstr "Owner console"
 
-#: templates/base.html:15
+#: templates/base.html:15 templates/console/home.html:1
+#: templates/console/home.html:3
 msgid "نظرة عامة"
 msgstr "Overview"
 
@@ -3038,8 +3111,9 @@ msgstr "Subscriptions & payments"
 msgid "التقارير"
 msgstr "Reports"
 
-#: templates/base.html:19 templates/console/tickets.html:1
-#: templates/console/tickets.html:2 templates/console/workshop.html:15
+#: templates/base.html:19 templates/console/home.html:7
+#: templates/console/tickets.html:1 templates/console/tickets.html:2
+#: templates/console/workshop.html:15
 msgid "تذاكر الدعم"
 msgstr "Support tickets"
 
@@ -3245,7 +3319,8 @@ msgid "الدعم الفني"
 msgstr "Support"
 
 #: templates/base.html:91 templates/console/maintenance.html:5
-#: templates/console/subscription.html:15 templates/suspended.html:5
+#: templates/console/pending.html:6 templates/console/subscription.html:15
+#: templates/suspended.html:5
 msgid "تسجيل الخروج"
 msgstr "Sign out"
 
@@ -3523,6 +3598,14 @@ msgstr "Fully paid"
 msgid "متبقي"
 msgstr "Balance due"
 
+#: templates/console/_barchart.html:5
+msgid "عرض الأرقام"
+msgstr "Show the numbers"
+
+#: templates/console/_barchart.html:5
+msgid "لا توجد بيانات بعد."
+msgstr "No data yet."
+
 #: templates/console/_thread.html:2
 msgid "فريق بنان"
 msgstr "Banan team"
@@ -3532,7 +3615,8 @@ msgstr "Banan team"
 msgid "استخدام الذكاء الاصطناعي"
 msgstr "AI usage"
 
-#: templates/console/ai.html:2 templates/console/workshop.html:8
+#: templates/console/ai.html:2 templates/console/home.html:41
+#: templates/console/workshop.html:8
 msgid "هذا الشهر"
 msgstr "This month"
 
@@ -3659,102 +3743,129 @@ msgstr "Back"
 msgid "حفظ"
 msgstr "Save"
 
-#: templates/console/home.html:1 templates/console/home.html:2
-msgid "لوحة المنصة"
-msgstr "Platform dashboard"
+#: templates/console/home.html:4
+#, python-format
+msgid "<b>%(n)s</b> ورشة على المنصة"
+msgstr "<b>%(n)s</b> workshops on the platform"
 
-#: templates/console/home.html:2
-msgid "كل الورش المشتركة في بنان أوتو"
-msgstr "All workshops subscribed to Banan Auto"
+#: templates/console/home.html:4 templates/console/home.html:34
+msgid "تحتاج متابعة"
+msgstr "Need attention"
 
-#: templates/console/home.html:6
-msgid "ورش مسجلة"
-msgstr "registered workshops"
+#: templates/console/home.html:4
+msgid "تذكرة بانتظار الرد"
+msgstr "ticket(s) waiting for a reply"
 
-#: templates/console/home.html:6 templates/console/payments.html:8
-msgid "سارية"
-msgstr "current"
+#: templates/console/home.html:9
+msgid "طلبات تسجيل بانتظار موافقتك"
+msgstr "Sign-up requests waiting for your approval"
 
-#: templates/console/home.html:6
-msgid "تجريبية"
-msgstr "on trial"
+#: templates/console/home.html:10 templates/console/workshop.html:3
+msgid "موافقة"
+msgstr "Approve"
 
-#: templates/console/home.html:7
+#: templates/console/home.html:10
+msgid "رفض"
+msgstr "Reject"
+
+#: templates/console/home.html:13
+msgid "اشتراكات سارية"
+msgstr "Active subscriptions"
+
+#: templates/console/home.html:14
+msgid "ورش على التجربة"
+msgstr "Workshops on trial"
+
+#: templates/console/home.html:15
 msgid "تنتهي خلال 7 أيام"
 msgstr "Ending within 7 days"
 
-#: templates/console/home.html:7
-msgid "في السماح"
-msgstr "in grace"
+#: templates/console/home.html:16
+msgid "في فترة السماح"
+msgstr "In grace period"
 
-#: templates/console/home.html:7
-msgid "مقفلة"
-msgstr "locked"
+#: templates/console/home.html:17
+msgid "حسابات مقفلة"
+msgstr "Locked accounts"
 
-#: templates/console/home.html:8
+#: templates/console/home.html:18
 msgid "دخل هذا الشهر"
 msgstr "Revenue this month"
 
-#: templates/console/home.html:9
+#: templates/console/home.html:19
 msgid "تذاكر بانتظار الرد"
 msgstr "Tickets waiting for a reply"
 
-#: templates/console/home.html:9
+#: templates/console/home.html:20
 msgid "طلبات أسعار جديدة"
 msgstr "new quote requests"
 
-#: templates/console/home.html:10
-msgid "أوامر شغل هذا الشهر"
-msgstr "work orders this month"
+#: templates/console/home.html:24
+msgid "ستظهر رسوم الدخل والأوامر والورش الجديدة هنا عندما تتوفر بيانات."
+msgstr ""
+"Charts for revenue, work orders and new workshops will appear here once "
+"there is data."
 
-#: templates/console/home.html:10 templates/console/reports.html:3
-msgid "ورش جديدة"
-msgstr "new workshops"
+#: templates/console/home.html:26
+msgid "الورش حسب الحالة"
+msgstr "Workshops by status"
 
-#: templates/console/home.html:11
-msgid "استخدامات الذكاء الاصطناعي"
-msgstr "AI uses"
-
-#: templates/console/home.html:13
-msgid "تنتهي قريباً أو في فترة السماح"
-msgstr "Ending soon or in grace"
-
-#: templates/console/home.html:13 templates/console/workshops.html:5
-msgid "المالك"
-msgstr "Owner"
-
-#: templates/console/home.html:16
-msgid "لا توجد اشتراكات قريبة من الانتهاء."
-msgstr "No subscriptions are close to ending."
-
-#: templates/console/home.html:17
-msgid "أحدث الورش"
-msgstr "Newest workshops"
-
-#: templates/console/home.html:17
-msgid "مسجلة في"
-msgstr "Joined"
-
-#: templates/console/home.html:17 templates/console/workshops.html:5
-msgid "أوامر (الشهر)"
-msgstr "Orders (month)"
-
-#: templates/console/home.html:19
+#: templates/console/home.html:27 templates/console/home.html:38
 msgid "لا توجد ورش بعد."
 msgstr "No workshops yet."
 
-#: templates/console/home.html:20
+#: templates/console/home.html:30
+msgid "أنشط الورش هذا الشهر"
+msgstr "Most active workshops this month"
+
+#: templates/console/home.html:30 templates/console/workshop.html:8
+msgid "أوامر شغل"
+msgstr "work orders"
+
+#: templates/console/home.html:30
+msgid "لا توجد أوامر شغل هذا الشهر."
+msgstr "No work orders this month."
+
+#: templates/console/home.html:34 templates/customers/packages.html:18
+msgid "ينتهي"
+msgstr "Expires"
+
+#: templates/console/home.html:36
+msgid "لا توجد اشتراكات تحتاج متابعة. كل شيء سارٍ."
+msgstr "No subscriptions need attention. Everything is current."
+
+#: templates/console/home.html:37
+msgid "أحدث الورش"
+msgstr "Newest workshops"
+
+#: templates/console/home.html:37
+msgid "أمر هذا الشهر"
+msgstr "work order(s) this month"
+
+#: templates/console/home.html:39
 msgid "آخر المدفوعات"
 msgstr "Latest payments"
 
-#: templates/console/home.html:22 templates/console/payments.html:9
+#: templates/console/home.html:40 templates/console/payments.html:9
 #: templates/console/subscription.html:10
 msgid "لا توجد مدفوعات بعد."
 msgstr "No payments yet."
 
-#: templates/console/home.html:23
+#: templates/console/home.html:40
 msgid "كل المدفوعات"
 msgstr "All payments"
+
+#: templates/console/home.html:41
+msgid "أوامر شغل في كل الورش"
+msgstr "Work orders in all workshops"
+
+#: templates/console/home.html:41 templates/console/reports.html:3
+msgid "ورش جديدة"
+msgstr "new workshops"
+
+#: templates/console/home.html:41
+msgid "استخدامات الذكاء الاصطناعي"
+msgstr "AI uses"
 
 #: templates/console/log.html:2
 msgid "كل ما فعله طاقم المنصة (آخر 1000 حركة). لا يُعدَّل ولا يُحذف."
@@ -3815,6 +3926,34 @@ msgstr "Period"
 #: templates/console/payments.html:4 templates/console/receipt.html:14
 msgid "سجّلها"
 msgstr "Recorded by"
+
+#: templates/console/payments.html:5
+msgid "ورشة محذوفة"
+msgstr "Deleted workshop"
+
+#: templates/console/payments.html:8
+msgid "سارية"
+msgstr "current"
+
+#: templates/console/pending.html:1
+msgid "طلبك قيد المراجعة"
+msgstr "Your request is under review"
+
+#: templates/console/pending.html:4
+msgid "وصلنا طلب تسجيلك"
+msgstr "We received your sign-up request"
+
+#: templates/console/pending.html:4
+msgid ""
+"سيراجع فريق بنان طلبك ويفتح حساب ورشتك، وتبدأ فترة التجربة من لحظة الموافقة."
+" حاول الدخول مرة أخرى بعد قليل."
+msgstr ""
+"The Banan team will review your request and open your workshop's account; "
+"your trial starts the moment it is approved. Try signing in again shortly."
+
+#: templates/console/pending.html:5 templates/console/subscription.html:12
+msgid "واتساب بنان"
+msgstr "Banan WhatsApp"
 
 #: templates/console/quote.html:1
 msgid "اطلب عرض سعر — بنان أوتو"
@@ -4077,10 +4216,6 @@ msgstr ""
 "Contact the Banan team; once you pay, your subscription is recorded and a "
 "receipt appears here."
 
-#: templates/console/subscription.html:12
-msgid "واتساب بنان"
-msgstr "Banan WhatsApp"
-
 #: templates/console/subscription.html:13
 msgid "البريد:"
 msgstr "Email:"
@@ -4155,6 +4290,10 @@ msgstr "No tickets here."
 msgid "مسجلة منذ"
 msgstr "Registered since"
 
+#: templates/console/workshop.html:3
+msgid "رفض وحذف"
+msgstr "Reject and delete"
+
 #: templates/console/workshop.html:4
 msgid "تنزيل بياناتها (ZIP)"
 msgstr "Download its data (ZIP)"
@@ -4174,10 +4313,6 @@ msgstr "All workshops"
 #: templates/console/workshop.html:7
 msgid "يُقفل في"
 msgstr "locks on"
-
-#: templates/console/workshop.html:8
-msgid "أوامر شغل"
-msgstr "work orders"
 
 #: templates/console/workshop.html:9 templates/console/workshops.html:5
 msgid "مستخدمون"
@@ -4237,9 +4372,36 @@ msgstr ""
 msgid "ادخل الورشة"
 msgstr "Enter the workshop"
 
+#: templates/console/workshop.html:23
+msgid "حذف الورشة"
+msgstr "Delete the workshop"
+
+#: templates/console/workshop.html:24
+msgid ""
+"يحذف الورشة وكل ما فيها: المستخدمين والعملاء والأوامر والفواتير والمخزن "
+"والحسابات. لا يمكن التراجع. تُحفظ نسخة ZIP من بياناتها على الخادم قبل الحذف،"
+" ويبقى سجل مدفوعاتها في تقارير المنصة."
+msgstr ""
+"Deletes the workshop and everything in it: users, customers, orders, "
+"invoices, stock and accounts. This cannot be undone. A ZIP copy of its data "
+"is saved on the server before deleting, and its payment history stays in the"
+" platform reports."
+
+#: templates/console/workshop.html:25
+msgid "احذف الورشة نهائياً"
+msgstr "Delete the workshop permanently"
+
 #: templates/console/workshops.html:2
 msgid "باقة واحدة بكل المزايا؛ السعر حسب الاتفاق مع كل ورشة."
 msgstr "One plan with every feature; the price is agreed with each workshop."
+
+#: templates/console/workshops.html:5
+msgid "المالك"
+msgstr "Owner"
+
+#: templates/console/workshops.html:5
+msgid "أوامر (الشهر)"
+msgstr "Orders (month)"
 
 #: templates/console/workshops.html:6
 msgid "منذ"
@@ -4451,10 +4613,6 @@ msgstr "No packages yet."
 #: templates/customers/packages.html:18
 msgid "الباقات المباعة"
 msgstr "Packages sold"
-
-#: templates/customers/packages.html:18
-msgid "ينتهي"
-msgstr "Expires"
 
 #: templates/customers/packages.html:20
 msgid "منتهية"
@@ -6540,6 +6698,27 @@ msgstr "Thanks for your rating!"
 #: templates/workorders/track.html:23
 msgid "إرسال التقييم"
 msgstr "Submit rating"
+
+#~ msgid "لوحة المنصة"
+#~ msgstr "Platform dashboard"
+
+#~ msgid "كل الورش المشتركة في بنان أوتو"
+#~ msgstr "All workshops subscribed to Banan Auto"
+
+#~ msgid "ورش مسجلة"
+#~ msgstr "registered workshops"
+
+#~ msgid "تجريبية"
+#~ msgstr "on trial"
+
+#~ msgid "مقفلة"
+#~ msgstr "locked"
+
+#~ msgid "تنتهي قريباً أو في فترة السماح"
+#~ msgstr "Ending soon or in grace"
+
+#~ msgid "مسجلة في"
+#~ msgstr "Joined"
 
 #~ msgid "أساسي"
 #~ msgstr "Basic"

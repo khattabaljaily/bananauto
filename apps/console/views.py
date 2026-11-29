@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.core.management import call_command
+from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -20,14 +21,15 @@ from apps.core.models import Workshop
 from apps.workorders import ai
 from apps.workorders.models import AiRequest, Diagnosis, WorkOrder
 from . import services
-from .forms import (BroadcastForm, LoginAsForm, PaymentForm, ReplyForm, SettingsForm, StaffForm, VoidForm,
+from .forms import (BroadcastForm, DeleteWorkshopForm, LoginAsForm, PaymentForm, ReplyForm, SettingsForm, StaffForm, VoidForm,
                     WorkshopCreateForm, WorkshopEditForm)
 from .middleware import IMPERSONATOR_KEY
 from .models import AdminLog, Broadcast, PlatformSettings, QuoteRequest, SubscriptionPayment, Ticket, TicketMessage
 from .perms import PERMS
 
 ACTIONS = {
-    'workshop_new': gettext_lazy('إنشاء ورشة'), 'workshop_edit': gettext_lazy('تعديل ورشة'),
+    'workshop_new': gettext_lazy('إنشاء ورشة'), 'workshop_approve': gettext_lazy('الموافقة على ورشة'),
+    'workshop_reject': gettext_lazy('رفض طلب تسجيل'), 'workshop_delete': gettext_lazy('حذف ورشة'), 'workshop_edit': gettext_lazy('تعديل ورشة'),
     'workshop_suspend': gettext_lazy('إيقاف ورشة'), 'workshop_activate': gettext_lazy('تفعيل ورشة'),
     'workshop_extend': gettext_lazy('تمديد مجاني'), 'workshop_export': gettext_lazy('تنزيل بيانات ورشة'),
     'payment': gettext_lazy('تسجيل دفعة'), 'payment_void': gettext_lazy('إلغاء دفعة'),
@@ -72,7 +74,9 @@ def _rows(qs=None):
         owners.setdefault(u.workshop_id, u)
     rows = []
     for w in qs:
-        if not w.is_active:
+        if not w.approved:
+            st = 'pending'
+        elif not w.is_active:
             st = 'suspended'
         elif w.subscription_ends is None or w.subscription_ends >= today:
             st = 'active' if w.pk in paid or w.subscription_ends is None else 'trial'
@@ -82,6 +86,95 @@ def _rows(qs=None):
                      'orders': orders.get(w.pk, 0), 'orders_month': orders_month.get(w.pk, 0),
                      'days_left': (w.subscription_ends - today).days if w.subscription_ends else None})
     return rows
+
+
+
+# ── charts (plain SVG built here, no JS library) ─────────────────────
+STATE_COLORS = {'pending': '#8d6bff', 'trial': '#3b9bff', 'active': '#2ee08a', 'grace': '#ffb81f', 'locked': '#ff5a4d', 'suspended': '#8b9ab0'}
+
+
+def _nice_max(v):
+    """Round a maximum up to 1, 2, 2.5, 5 or 10 times a power of ten so the grid lines land on clean numbers."""
+    if v <= 0:
+        return 1
+    mag = 10 ** (len(str(int(v))) - 1) if v >= 1 else 1
+    for step in (1, 2, 2.5, 5, 10):
+        if v <= step * mag:
+            return step * mag
+    return 10 * mag
+
+
+def _short(v):
+    v = float(v)
+    return f'{v / 1000:.1f}k'.replace('.0k', 'k') if v >= 1000 else f'{v:g}'
+
+
+def _bars(points, unit='', w=460, h=210):
+    """Vertical bars: ``points`` is [(axis label, full label, value)]. Returns the geometry for _barchart.html: bars with a
+    rounded data end anchored on the baseline, three recessive grid lines, and a full-height hit area per column (tooltip)."""
+    pl, pr, pt, pb = 46, 6, 10, 26
+    top = _nice_max(max((float(p[2]) for p in points), default=0))
+    iw, ih = w - pl - pr, h - pt - pb
+    step = iw / max(len(points), 1)
+    bw = min(step * 0.6, 34)
+    bars = []
+    for i, (axis, full, v) in enumerate(points):
+        v = float(v)
+        bh = ih * v / top
+        x, y = pl + i * step + (step - bw) / 2, pt + ih - bh
+        r = min(4, bw / 2, bh)
+        d = (f'M{x:.1f},{y + bh:.1f}V{y + r:.1f}Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f}H{x + bw - r:.1f}Q{x + bw:.1f},{y:.1f} {x + bw:.1f},{y + r:.1f}V{y + bh:.1f}Z'
+             if bh > 0.5 else '')
+        bars.append({'d': d, 'cx': f'{pl + i * step + step / 2:.1f}', 'hx': f'{pl + i * step:.1f}', 'hw': f'{step:.1f}', 'axis': axis,
+                     'tip': f'{full}: {v:,.0f} {unit}'.strip(), 'full': full, 'v': v, 'last': i == len(points) - 1})
+    grid = [{'y': f'{pt + ih - ih * f:.1f}', 'label': _short(top * f)} for f in (0, .5, 1)]
+    return {'w': w, 'h': h, 'bars': bars, 'grid': grid, 'pl': pl, 'pr': w - pr, 'base': f'{pt + ih:.1f}', 'ytext': h - 8,
+            'total': sum(b['v'] for b in bars), 'unit': unit, 'hit_h': f'{ih:.1f}', 'hit_y': pt}
+
+
+def _months(n=12):
+    first = _month_start()
+    out = [first]
+    for _i in range(n - 1):
+        out.append(_month_start(out[-1] - timedelta(days=1)))
+    return out[::-1]
+
+
+def _charts(rows):
+    months = _months(12)
+    since = timezone.make_aware(datetime.combine(months[0], time.min))
+    label = lambda m: (m.strftime('%m'), m.strftime('%Y-%m'))
+    # revenue: the currency with most money in it (a single axis; other currencies are in the reports)
+    live = list(SubscriptionPayment.objects.filter(voided_at__isnull=True, paid_on__gte=months[0]).values_list('paid_on', 'amount', 'currency'))
+    by_cur = defaultdict(float)
+    for _d, a, c in live:
+        by_cur[c] += float(a)
+    cur = max(by_cur, key=by_cur.get) if by_cur else 'QAR'
+    rev = defaultdict(float)
+    for d, a, c in live:
+        if c == cur:
+            rev[_month_start(d)] += float(a)
+    new_ws, orders = defaultdict(int), defaultdict(int)
+    for c in Workshop.objects.filter(created_at__gte=since).values_list('created_at', flat=True):
+        new_ws[_month_start(timezone.localtime(c).date())] += 1
+    for c in WorkOrder.objects.filter(created_at__gte=since).values_list('created_at', flat=True):
+        orders[_month_start(timezone.localtime(c).date())] += 1
+    series = lambda data, unit='', w=460, h=210: _bars([(label(m)[0], label(m)[1], data.get(m, 0)) for m in months], unit, w, h)
+    counts = defaultdict(int)
+    for r in rows:
+        counts[r['state']] += 1
+    total = sum(counts.values())
+    ring, off = [], 0.0
+    for k in STATE_COLORS:
+        if counts[k]:
+            share = counts[k] * 100 / total
+            ring.append({'k': k, 'label': services.STATES[k], 'n': counts[k], 'c': STATE_COLORS[k], 'dash': f'{max(share - 1.2, 0.8):.1f} 100',
+                         'off': f'{-off:.1f}', 'pct': round(share)})
+            off += share
+    top = sorted(rows, key=lambda r: -r['orders_month'])[:6]
+    peak = max((r['orders_month'] for r in top), default=0) or 1
+    return {'rev': series(rev, cur, 1200, 230), 'rev_m': series(rev, cur), 'new_ws': series(new_ws), 'orders': series(orders), 'ring': ring, 'ring_total': total, 'cur': cur,
+            'top': [{'w': r['w'], 'n': r['orders_month'], 'pct': round(r['orders_month'] * 100 / peak)} for r in top if r['orders_month']]}
 
 
 # ── dashboard ────────────────────────────────────────────────────────
@@ -96,15 +189,19 @@ def home(request):
     month_rev = live.filter(paid_on__gte=_month_start()).values('currency').annotate(s=Sum('amount')).order_by('currency')
     calls, cost = _ai_cost()
     expiring = [r for r in rows if r['state'] in ('trial', 'active') and r['days_left'] is not None and r['days_left'] <= 7]
+    # one list for what needs a call today: locked first, then grace, then the ones ending soonest
+    order = {'locked': 0, 'grace': 1}
+    attention = sorted([r for r in rows if r['state'] in order] + expiring,
+                       key=lambda r: (order.get(r['state'], 2), r['w'].subscription_ends or today))
     return render(request, 'console/home.html', {
         'total': len(rows), 'by_state': by_state, 'month_rev': month_rev, 'ai_calls': calls, 'ai_cost': cost,
         'new_month': sum(1 for r in rows if r['w'].created_at.date() >= _month_start()),
-        'orders_month': sum(r['orders_month'] for r in rows),
-        'expiring': sorted(expiring, key=lambda r: r['days_left']),
-        'grace': [r for r in rows if r['state'] == 'grace'],
+        'orders_month': sum(r['orders_month'] for r in rows), 'expiring_n': len(expiring), 'attention': attention,
         'recent_payments': live.select_related('workshop')[:6] if request.user.has_platform_perm('billing') else None,
-        'recent_workshops': rows[:6], 'open_tickets': Ticket.objects.filter(status='open').count(),
-        'new_quotes': QuoteRequest.objects.filter(handled=False).count(), 'today': today})
+        'recent_workshops': rows[:6], 'pending': [r for r in rows if r['state'] == 'pending'], 'open_tickets': Ticket.objects.filter(status='open').count(),
+        'new_quotes': QuoteRequest.objects.filter(handled=False).count(), 'today': today,
+        'charts': _charts(rows), 't_rev': _('دخل الاشتراكات شهرياً'), 't_orders': _('أوامر الشغل في كل الورش شهرياً'), 't_new': _('ورش جديدة شهرياً'), 'can_billing': request.user.has_platform_perm('billing'), 'can_workshops': request.user.has_platform_perm('workshops'),
+        'can_support': request.user.has_platform_perm('support')})
 
 
 # ── workshops ────────────────────────────────────────────────────────
@@ -147,7 +244,33 @@ def workshop_detail(request, pk):
         'payments': w.payments.all() if request.user.has_platform_perm('billing') else None,
         'tickets': w.tickets.all()[:10] if request.user.has_platform_perm('support') else None,
         'log': AdminLog.objects.filter(workshop=w).select_related('user')[:15], 'actions': ACTIONS,
-        'login_form': LoginAsForm() if request.user.has_platform_perm('login_as') else None})
+        'login_form': LoginAsForm() if request.user.has_platform_perm('login_as') else None,
+        'delete_form': DeleteWorkshopForm() if request.user.is_superuser else None})
+
+
+@platform_required(perm='workshops')
+@require_POST
+def workshop_approve(request, pk):
+    """Let a self-registered workshop in. Its trial starts now, not when it signed up, so waiting does not use it up."""
+    w = get_object_or_404(Workshop, pk=pk, approved=False)
+    w.approved = True
+    w.subscription_ends = timezone.localdate() + timedelta(days=PlatformSettings.get().trial_days)
+    w.save(update_fields=['approved', 'subscription_ends'])
+    services.log(request, 'workshop_approve', w, f'trial until {w.subscription_ends}')
+    messages.success(request, _('تمت الموافقة على «%(n)s» وبدأت تجربتها.') % {'n': w.name})
+    return redirect(request.POST.get('next') if request.POST.get('next', '').startswith('/platform/') else 'platform:home')
+
+
+@platform_required(perm='workshops')
+@require_POST
+def workshop_reject(request, pk):
+    """Refuse a sign-up that was never approved: the workshop and its owner's account are removed (nothing was ever entered)."""
+    w = get_object_or_404(Workshop, pk=pk, approved=False)
+    owner = User.objects.filter(workshop=w, role='owner').order_by('id').first()
+    services.log(request, 'workshop_reject', None, f'{w.name} · {owner.username if owner else ""} · {w.phone}')
+    services.purge_workshop(w)
+    messages.success(request, _('رُفض الطلب وحُذف الحساب.'))
+    return redirect('platform:home')
 
 
 @platform_required(perm='workshops')
@@ -175,6 +298,36 @@ def workshop_extend(request, pk):
     services.log(request, 'workshop_extend', w, f'+{days} → {w.subscription_ends}')
     messages.success(request, _('تم التمديد حتى %(d)s.') % {'d': w.subscription_ends})
     return redirect('platform:workshop', pk=w.pk)
+
+
+@superuser_required
+@require_POST
+def workshop_delete(request, pk):
+    """Delete a workshop with everything in it. Only the platform owner, who must type the workshop's name and their own
+    password. A ZIP of the workshop's data is saved on the server first, and the platform's payment history stays."""
+    from apps.core.ops_views import build_export
+    w = get_object_or_404(Workshop, pk=pk)
+    form = DeleteWorkshopForm(request.POST)
+    if not form.is_valid() or form.cleaned_data['name'].strip() != w.name:
+        messages.error(request, _('اسم الورشة غير مطابق.'))
+        return redirect('platform:workshop', pk=w.pk)
+    if not request.user.check_password(form.cleaned_data['password']):
+        messages.error(request, _('كلمة المرور غير صحيحة.'))
+        return redirect('platform:workshop', pk=w.pk)
+    keep = Path(settings.BASE_DIR) / 'backups' / 'deleted-workshops'
+    keep.mkdir(parents=True, exist_ok=True)
+    saved = keep / f'ws{w.pk}-{timezone.localtime():%Y%m%d-%H%M%S}.zip'
+    saved.write_bytes(build_export(w))
+    name, n_users, n_orders = w.name, w.users.count(), WorkOrder.objects.filter(workshop=w).count()
+    try:
+        with transaction.atomic():
+            services.log(request, 'workshop_delete', None, f'{name} (#{w.pk}): {n_users} users, {n_orders} orders; data saved in {saved.name}')
+            services.purge_workshop(w)
+    except Exception as e:   # noqa: BLE001 — everything was rolled back; say why instead of a server error page
+        messages.error(request, _('تعذّر حذف الورشة ولم يتغير شيء: %(e)s') % {'e': e})
+        return redirect('platform:workshop', pk=w.pk)
+    messages.success(request, _('حُذفت الورشة «%(n)s». حُفظت نسخة من بياناتها على الخادم.') % {'n': name})
+    return redirect('platform:workshops')
 
 
 @platform_required

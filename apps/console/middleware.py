@@ -41,6 +41,8 @@ class PlatformRulesMiddleware:
         request.sub_state = state(ws, grace_days=cfg.grace_days)
         if request.path_info.startswith(OPEN_PREFIXES):
             return self.get_response(request)
+        if request.sub_state == 'pending':
+            return render(request, 'console/pending.html', {'cfg': cfg}, status=403)
         if cfg.maintenance_mode:
             return render(request, 'console/maintenance.html', {'cfg': cfg}, status=503)
         if request.sub_state == 'locked':

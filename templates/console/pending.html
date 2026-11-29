@@ -1,0 +1,6 @@
+{% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "طلبك قيد المراجعة" %}{% endblock %}
+{% block bar %}<div class="pubbar"><img src="{% static 'img/mark-white.png' %}" alt=""><div><b>{% translate "بنان أوتو" %}</b><small>Banan Auto</small></div></div>{% endblock %}
+{% block content %}<div class="card track" style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;background:var(--info-bg);color:#3b9bff;display:grid;place-items:center;margin:0 auto 10px"><svg class="ico" style="width:32px;height:32px"><use href="#i-check"/></svg></div>
+<h1>{% translate "وصلنا طلب تسجيلك" %}</h1><p class="muted">{{ request.workshop.name }}</p><p>{% translate "سيراجع فريق بنان طلبك ويفتح حساب ورشتك، وتبدأ فترة التجربة من لحظة الموافقة. حاول الدخول مرة أخرى بعد قليل." %}</p>
+{% if cfg.contact_whatsapp %}<p><a class="btn amber" href="https://wa.me/{{ cfg.contact_whatsapp }}" target="_blank" rel="noopener">{% translate "واتساب بنان" %}</a></p>{% endif %}
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn sec">{% translate "تسجيل الخروج" %}</button></form></div>{% endblock %}
