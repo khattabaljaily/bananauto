@@ -98,12 +98,10 @@ def dashboard(request):
     late = sum(1 for o in orders.filter(status='in_progress', started_at__isnull=False, estimated_minutes__isnull=False)
                if o.started_at + timedelta(minutes=o.estimated_minutes) < now)
     receivable = None
-    if staff:  # unpaid balance across all invoices = items - discounts - payments (three aggregates, no per-invoice loop)
-        billed = WorkOrderItem.objects.filter(order__invoice__workshop=ws, approval='approved').aggregate(
-            s=Sum(F('quantity') * F('unit_price')))['s'] or 0
-        discounts = Invoice.objects.filter(workshop=ws).aggregate(s=Sum('discount'))['s'] or 0
-        paid = Payment.objects.filter(invoice__workshop=ws).aggregate(s=Sum('amount'))['s'] or 0
-        receivable = max(billed - discounts - paid, 0)
+    if staff:  # what customers owe: the sum of the balances that are positive (one customer's credit never hides another's debt)
+        from apps.finance.models import Entry
+        owed = Entry.objects.filter(workshop=ws, customer__isnull=False).values('customer').annotate(s=Sum('customer_amount'))
+        receivable = sum((r['s'] for r in owed if r['s'] > 0), 0)
     rating = ServiceRating.objects.filter(workshop=ws).aggregate(a=Avg('stars'), n=Count('id')) if staff else {'a': None, 'n': 0}
     rating_avg, rating_n = (round(rating['a'], 1) if rating['a'] else None), rating['n']
     return render(request, 'dashboard.html', {

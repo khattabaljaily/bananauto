@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:24+0300\n"
+"POT-Creation-Date: 2026-11-29 17:38+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -78,7 +78,7 @@ msgid "رقم الفاتورة"
 msgstr "Invoice number"
 
 #: apps/billing/models.py:14 apps/billing/views.py:30
-#: templates/billing/detail.html:8 templates/billing/detail.html:14
+#: templates/billing/detail.html:9 templates/billing/detail.html:15
 #: templates/billing/edit.html:15 templates/billing/edit.html:17
 msgid "الخصم"
 msgstr "Discount"
@@ -122,7 +122,7 @@ msgid "سبب التعديل"
 msgstr "Reason for the edit"
 
 #: apps/billing/views.py:27 apps/finance/models.py:69
-#: templates/auth/_garage.html:18 templates/billing/detail.html:2
+#: templates/auth/_garage.html:18 templates/billing/detail.html:3
 #: templates/reports/overview.html:25
 msgid "فاتورة"
 msgstr "Invoice"
@@ -158,15 +158,15 @@ msgid "اللوحة"
 msgstr "Plate"
 
 #: apps/billing/views.py:28 apps/core/models.py:107
-#: apps/workorders/models.py:102 templates/billing/detail.html:5
+#: apps/workorders/models.py:102 templates/billing/detail.html:6
 #: templates/billing/edit.html:5 templates/core/expenses.html:8
 #: templates/workorders/track.html:9
 msgid "البند"
 msgstr "Item"
 
 #: apps/billing/views.py:29 apps/workorders/forms.py:58
-#: apps/workorders/models.py:103 templates/billing/detail.html:5
-#: templates/billing/detail.html:14 templates/billing/edit.html:5
+#: apps/workorders/models.py:103 templates/billing/detail.html:6
+#: templates/billing/detail.html:15 templates/billing/edit.html:5
 #: templates/billing/edit.html:7 templates/billing/edit.html:8
 #: templates/inventory/list.html:4 templates/inventory/move.html:6
 #: templates/inventory/po_detail.html:5 templates/inventory/report.html:8
@@ -175,14 +175,14 @@ msgid "الكمية"
 msgstr "Quantity"
 
 #: apps/billing/views.py:29 apps/customers/models.py:57
-#: templates/billing/detail.html:5 templates/billing/detail.html:14
+#: templates/billing/detail.html:6 templates/billing/detail.html:15
 #: templates/customers/packages.html:5 templates/customers/packages.html:13
 #: templates/workorders/detail.html:31
 msgid "السعر"
 msgstr "Price"
 
 #: apps/billing/views.py:29 apps/billing/views.py:30
-#: templates/billing/detail.html:5 templates/billing/detail.html:9
+#: templates/billing/detail.html:6 templates/billing/detail.html:10
 #: templates/billing/edit.html:5 templates/billing/edit.html:7
 #: templates/billing/edit.html:10 templates/billing/list.html:3
 #: templates/core/expenses.html:2 templates/finance/home.html:17
@@ -194,38 +194,38 @@ msgstr "Price"
 msgid "الإجمالي"
 msgstr "Total"
 
-#: apps/billing/views.py:30 templates/billing/detail.html:7
+#: apps/billing/views.py:30 templates/billing/detail.html:8
 #: templates/billing/edit.html:17
 msgid "الإجمالي الفرعي"
 msgstr "Subtotal"
 
-#: apps/billing/views.py:31 templates/billing/detail.html:10
+#: apps/billing/views.py:31 templates/billing/detail.html:11
 #: templates/billing/edit.html:19 templates/customers/packages.html:18
 #: templates/payroll/report.html:6
 msgid "المدفوع"
 msgstr "Paid"
 
-#: apps/billing/views.py:31 templates/billing/detail.html:11
+#: apps/billing/views.py:31 templates/billing/detail.html:12
 #: templates/billing/edit.html:20 templates/billing/list.html:3
 #: templates/customers/packages.html:18
 msgid "المتبقي"
 msgstr "Balance"
 
 #: apps/billing/views.py:31 templates/base.html:92
-#: templates/billing/detail.html:3
+#: templates/billing/detail.html:4
 msgid "الرقم الضريبي:"
 msgstr "Tax no.:"
 
-#: apps/billing/views.py:32 templates/billing/detail.html:12
+#: apps/billing/views.py:32 templates/billing/detail.html:13
 msgid "امسح الرمز للتحقق من صحة الفاتورة"
 msgstr "Scan the code to verify this invoice"
 
-#: apps/billing/views.py:32 templates/billing/detail.html:12
-#: templates/billing/verify.html:9
+#: apps/billing/views.py:32 templates/billing/detail.html:13
+#: templates/billing/verify.html:11
 msgid "طريقة الدفع"
 msgstr "How to pay"
 
-#: apps/billing/views.py:33 templates/billing/detail.html:15
+#: apps/billing/views.py:33 templates/billing/detail.html:16
 msgid "الدفعات"
 msgstr "Payments"
 
@@ -258,6 +258,11 @@ msgstr "Unpaid"
 msgid "شكراً لثقتكم"
 msgstr "Thank you for your business"
 
+#: apps/billing/views.py:36 apps/payroll/models.py:88
+#: templates/billing/list.html:5
+msgid "ملغاة"
+msgstr "Cancelled"
+
 #: apps/billing/views.py:37
 msgid "نسخة معدّلة"
 msgstr "Revised copy"
@@ -266,32 +271,32 @@ msgstr "Revised copy"
 msgid "أضف بنوداً للأمر قبل إصدار الفاتورة."
 msgstr "Add items to the order before issuing the invoice."
 
-#: apps/billing/views.py:134
+#: apps/billing/views.py:135
 msgid "أمر الشغل ملغي، لا يمكن تعديل فاتورته."
 msgstr "The work order is cancelled; its invoice cannot be edited."
 
-#: apps/billing/views.py:151
+#: apps/billing/views.py:152
 #, python-format
 msgid "كمية أو سعر غير صحيح في «%(name)s»."
 msgstr "Invalid quantity or price in \"%(name)s\"."
 
-#: apps/billing/views.py:161
+#: apps/billing/views.py:162
 msgid "كمية أو سعر غير صحيح في البند الجديد."
 msgstr "Invalid quantity or price in the new line."
 
-#: apps/billing/views.py:163
+#: apps/billing/views.py:164
 msgid "بيانات البند الجديد غير صحيحة: "
 msgstr "The new line is not valid: "
 
-#: apps/billing/views.py:166
+#: apps/billing/views.py:167
 msgid "يجب أن تبقى في الفاتورة مادة واحدة على الأقل."
 msgstr "At least one line must stay on the invoice."
 
-#: apps/billing/views.py:168
+#: apps/billing/views.py:169
 msgid "الخصم يجب أن يكون بين صفر وإجمالي البنود."
 msgstr "The discount must be between zero and the lines total."
 
-#: apps/billing/views.py:170
+#: apps/billing/views.py:171
 #, python-format
 msgid ""
 "الإجمالي الجديد (%(t)s) أقل من المدفوع (%(p)s). ألغِ أو عدّل الدفعات أولاً."
@@ -299,33 +304,38 @@ msgstr ""
 "The new total (%(t)s) is below what was paid (%(p)s). Cancel or change the "
 "payments first."
 
-#: apps/billing/views.py:173
+#: apps/billing/views.py:174
 msgid "اكتب سبب التعديل."
 msgstr "Enter the reason for the edit."
 
-#: apps/billing/views.py:189
+#: apps/billing/views.py:190
 msgid "لا توجد تغييرات لحفظها."
 msgstr "There is nothing to save."
 
-#: apps/billing/views.py:204
+#: apps/billing/views.py:205
 #, python-format
 msgid "تعديل الفاتورة #%(n)s"
 msgstr "Invoice #%(n)s edit"
 
-#: apps/billing/views.py:213
+#: apps/billing/views.py:214
 #, python-format
 msgid "تنبيه: رصيد «%(name)s» في المخزن أصبح %(q)s."
 msgstr "Warning: the stock of \"%(name)s\" is now %(q)s."
 
-#: apps/billing/views.py:214
+#: apps/billing/views.py:215
 msgid "تم حفظ تعديل الفاتورة."
 msgstr "Invoice edit saved."
 
-#: apps/billing/views.py:230
+#: apps/billing/views.py:228
+msgid "أمر الشغل ملغي: لا تُقبل دفعات على فاتورته."
+msgstr ""
+"The work order is cancelled: payments are not accepted on its invoice."
+
+#: apps/billing/views.py:234
 msgid "المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المتبقي."
 msgstr "The amount must be greater than zero and not exceed the balance."
 
-#: apps/billing/views.py:247
+#: apps/billing/views.py:251
 msgid "أُلغيت الدفعة وسُجّل قيد عكسي في الحسابات."
 msgstr "Payment cancelled; a reversal was posted to the accounts."
 
@@ -670,7 +680,7 @@ msgstr "Banan Auto"
 msgid "استقبال سيارة"
 msgstr "Receive a car"
 
-#: apps/core/ops_views.py:210 apps/core/views.py:178 templates/base.html:21
+#: apps/core/ops_views.py:210 apps/core/views.py:176 templates/base.html:21
 #: templates/base.html:104 templates/dashboard.html:11
 #: templates/workorders/list.html:2
 msgid "أوامر الشغل"
@@ -689,11 +699,11 @@ msgstr "Extended until %(d)s."
 msgid "تم حفظ شكل اللوحة."
 msgstr "Plate style saved."
 
-#: apps/core/views.py:147
+#: apps/core/views.py:145
 msgid "تم حفظ إعدادات الورشة."
 msgstr "Workshop settings saved."
 
-#: apps/core/views.py:183 templates/base.html:29 templates/base.html:106
+#: apps/core/views.py:181 templates/base.html:29 templates/base.html:106
 #: templates/customers/list.html:2 templates/dashboard.html:12
 msgid "العملاء"
 msgstr "Customers"
@@ -1548,10 +1558,6 @@ msgstr "Outstanding"
 msgid "مخصومة"
 msgstr "Deducted"
 
-#: apps/payroll/models.py:88
-msgid "ملغاة"
-msgstr "Cancelled"
-
 #: apps/payroll/models.py:105 templates/payroll/incentives.html:8
 msgid "مع الراتب"
 msgstr "With the salary"
@@ -1694,11 +1700,11 @@ msgstr ""
 msgid "حُذفت المسودة."
 msgstr "Draft deleted."
 
-#: apps/reports/views.py:51
+#: apps/reports/views.py:52
 msgid "بدون فني"
 msgstr "No technician"
 
-#: apps/reports/views.py:74
+#: apps/reports/views.py:75
 msgid "غير محددة"
 msgstr "Unspecified"
 
@@ -1954,7 +1960,7 @@ msgid "نوع الصورة غير مدعوم (JPG أو PNG أو WebP)."
 msgstr "Unsupported image type (JPG, PNG or WebP)."
 
 #: apps/workorders/ai.py:236 apps/workorders/ai.py:267
-#: apps/workorders/views.py:354
+#: apps/workorders/views.py:367
 msgid "الصورة كبيرة (الحد 5 ميجابايت)."
 msgstr "The photo is too large (5 MB max)."
 
@@ -2106,7 +2112,7 @@ msgid "قراءة لوحة"
 msgstr "Plate reading"
 
 #: apps/workorders/views.py:112 apps/workorders/views.py:175
-#: apps/workorders/views.py:326
+#: apps/workorders/views.py:339
 msgid "لا يمكن تعديل البنود بعد موافقة العميل."
 msgstr "Items cannot be changed after the customer approves."
 
@@ -2137,53 +2143,58 @@ msgstr "The package has expired or is used up."
 msgid "تم استهلاك زيارة من الباقة."
 msgstr "One package visit redeemed."
 
-#: apps/workorders/views.py:308
+#: apps/workorders/views.py:211
+#, python-format
+msgid "إلغاء الأمر #%(n)s"
+msgstr "Order #%(n)s cancelled"
+
+#: apps/workorders/views.py:321
 msgid "شخّص العطل أولاً ثم اطلب الشرح للعميل."
 msgstr "Diagnose the fault first, then ask for the customer explanation."
 
-#: apps/workorders/views.py:342
+#: apps/workorders/views.py:355
 #, python-format
 msgid "تمت إضافة %(n)s بند للعرض."
 msgstr "%(n)s items added to the quote."
 
-#: apps/workorders/views.py:359
+#: apps/workorders/views.py:372
 msgid "ارفع صورة صحيحة."
 msgstr "Upload a valid image."
 
-#: apps/workorders/views.py:416
+#: apps/workorders/views.py:429
 msgid "تم حفظ مناطق العطل."
 msgstr "Fault areas saved."
 
-#: apps/workorders/views.py:449
+#: apps/workorders/views.py:462
 msgid "لم تصل صورة."
 msgstr "No photo received."
 
-#: apps/workorders/views.py:472
+#: apps/workorders/views.py:485
 msgid "اكتب رقم اللوحة أو صوّرها."
 msgstr "Enter the plate number or take a photo of it."
 
-#: apps/workorders/views.py:474
+#: apps/workorders/views.py:487
 msgid "اكتب شكوى العميل (يمكنك الإملاء بالصوت)."
 msgstr "Enter the customer complaint (you can dictate it)."
 
-#: apps/workorders/views.py:476
+#: apps/workorders/views.py:489
 msgid "سيارة جديدة: أدخل اسم العميل وهاتفه."
 msgstr "New vehicle: enter the customer name and phone."
 
-#: apps/workorders/views.py:504
+#: apps/workorders/views.py:517
 #, python-format
 msgid "تم فتح الأمر، لكن التشخيص تعذّر: %(e)s"
 msgstr "The order was opened, but the diagnosis failed: %(e)s"
 
-#: apps/workorders/views.py:545
+#: apps/workorders/views.py:558
 msgid "المنصة مشغولة، أخلِها أولاً."
 msgstr "The bay is occupied, clear it first."
 
-#: apps/workorders/views.py:570
+#: apps/workorders/views.py:583
 msgid "المنصة مشغولة بسيارة أخرى."
 msgstr "The bay is occupied by another vehicle."
 
-#: apps/workorders/views.py:572
+#: apps/workorders/views.py:585
 msgid "لا يمكن وضع أمر منتهٍ على منصة."
 msgstr "A finished order cannot be placed on a bay."
 
@@ -2780,12 +2791,19 @@ msgstr "Could not send now; will retry."
 msgid "لا نتائج"
 msgstr "No results"
 
-#: templates/billing/detail.html:2 templates/billing/edit.html:1
+#: templates/billing/detail.html:2
+msgid ""
+"أمر الشغل ملغي: هذه الفاتورة غير سارية ولا تدخل في الإيرادات أو المستحقات."
+msgstr ""
+"The work order is cancelled: this invoice is void and is not counted in "
+"revenue or receivables."
+
+#: templates/billing/detail.html:3 templates/billing/edit.html:1
 #: templates/billing/edit.html:2
 msgid "تعديل الفاتورة"
 msgstr "Edit invoice"
 
-#: templates/billing/detail.html:2 templates/billing/print.html:102
+#: templates/billing/detail.html:3 templates/billing/print.html:103
 #: templates/customers/sticker.html:2 templates/finance/entries.html:3
 #: templates/finance/statement.html:4 templates/inventory/history.html:3
 #: templates/inventory/movements.html:3 templates/inventory/report.html:2
@@ -2793,45 +2811,45 @@ msgstr "Edit invoice"
 msgid "طباعة"
 msgstr "Print"
 
-#: templates/billing/detail.html:4
+#: templates/billing/detail.html:5
 msgid "العميل:"
 msgstr "Customer:"
 
-#: templates/billing/detail.html:12
+#: templates/billing/detail.html:13
 msgid "وبدلاً من الأختام والتواقيع."
 msgstr "instead of stamps and signatures."
 
-#: templates/billing/detail.html:13
+#: templates/billing/detail.html:14
 msgid "سجل التعديلات"
 msgstr "Edit history"
 
-#: templates/billing/detail.html:14 templates/core/expenses.html:7
+#: templates/billing/detail.html:15 templates/core/expenses.html:7
 #: templates/finance/cashboxes.html:5 templates/workorders/bays.html:3
 #: templates/workorders/detail.html:51
 msgid "إضافة"
 msgstr "Add"
 
-#: templates/billing/detail.html:14 templates/billing/edit.html:5
+#: templates/billing/detail.html:15 templates/billing/edit.html:5
 #: templates/billing/edit.html:10 templates/core/expenses.html:10
 #: templates/inventory/po_detail.html:9 templates/workorders/detail.html:42
 msgid "حذف"
 msgstr "Delete"
 
-#: templates/billing/detail.html:16
+#: templates/billing/detail.html:17
 msgid "إلغاء هذه الدفعة؟ سيُسجّل قيد عكسي في الحسابات."
 msgstr "Cancel this payment? A reversal will be posted to the accounts."
 
-#: templates/billing/detail.html:16 templates/inventory/po_detail.html:13
+#: templates/billing/detail.html:17 templates/inventory/po_detail.html:13
 #: templates/inventory/po_detail.html:17 templates/payroll/advances.html:11
 #: templates/payroll/incentives.html:15
 msgid "إلغاء"
 msgstr "Cancel"
 
-#: templates/billing/detail.html:16
+#: templates/billing/detail.html:17
 msgid "لا توجد دفعات."
 msgstr "No payments."
 
-#: templates/billing/detail.html:17
+#: templates/billing/detail.html:18
 msgid "تسجيل دفعة"
 msgstr "Record payment"
 
@@ -2904,22 +2922,32 @@ msgid "التحقق من الفاتورة"
 msgstr "Invoice verification"
 
 #: templates/billing/verify.html:4
-msgid "فاتورة صحيحة"
-msgstr "Valid invoice"
+msgid "فاتورة ملغاة"
+msgstr "Cancelled invoice"
 
-#: templates/billing/verify.html:4
+#: templates/billing/verify.html:4 templates/billing/verify.html:6
 msgid "صادرة عن"
 msgstr "Issued by"
 
-#: templates/billing/verify.html:5
+#: templates/billing/verify.html:5 templates/billing/verify.html:7
 msgid "فاتورة رقم"
 msgstr "Invoice no."
 
-#: templates/billing/verify.html:8
+#: templates/billing/verify.html:5
+msgid "هذه الفاتورة لم تعد سارية ولا يُطلب سدادها. للاستفسار تواصل مع الورشة."
+msgstr ""
+"This invoice is no longer valid and nothing is due on it. Please contact the"
+" workshop with any question."
+
+#: templates/billing/verify.html:6
+msgid "فاتورة صحيحة"
+msgstr "Valid invoice"
+
+#: templates/billing/verify.html:10
 msgid "مدفوعة بالكامل"
 msgstr "Fully paid"
 
-#: templates/billing/verify.html:8
+#: templates/billing/verify.html:10
 msgid "متبقي"
 msgstr "Balance due"
 

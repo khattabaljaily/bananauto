@@ -16,7 +16,7 @@ from apps.core.audit import log as audit
 from apps.core.outbox import enqueue
 from apps.core.wamsg import extra_text, status_text
 from apps.customers.models import Customer, PackageUse, Vehicle
-from apps.inventory.models import move_stock
+from apps.inventory.models import apply_stock_delta, move_stock, order_parts
 from . import ai
 from .forms import ExtraItemForm, ItemForm, PhotoForm, WorkOrderForm
 from .models import AiRequest, Bay, Diagnosis, OrderPhoto, ServiceRating, WorkOrder, WorkOrderItem, pipeline_steps
@@ -202,6 +202,17 @@ def _on_delivered(order):
         v.save(update_fields=['next_service_km', 'next_service_date'])
 
 
+def _on_cancelled(order, user=None):
+    """A job cancelled after delivery: the parts it took go back on the shelf (like a customer return), so stock never
+    shrinks for a sale that no longer exists. Delivering it again takes them again."""
+    if not order.stock_deducted:
+        return
+    with transaction.atomic():
+        apply_stock_delta(order, order_parts(order), {}, user=user, note=_('إلغاء الأمر #%(n)s') % {'n': order.number})
+        order.stock_deducted = False
+        order.save(update_fields=['stock_deducted'])
+
+
 def _apply_status(o, new, request=None):
     """Change status with the floor side effects: job clock, bay, stock on delivery, timestamps, customer message, audit."""
     old = o.status
@@ -227,6 +238,8 @@ def _apply_status(o, new, request=None):
     o.save(update_fields=fields)
     if new == 'delivered':
         _on_delivered(o)
+    elif new == 'cancelled':
+        _on_cancelled(o, request.user if request is not None else None)
     if new != old:
         ws = o.workshop
         url = f'/t/{o.token}/'

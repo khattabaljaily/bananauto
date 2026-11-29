@@ -32,7 +32,8 @@ def overview(request):
     start = _month(request)
     end = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
     t0, t1 = day_range(start, end)
-    invoices = (Invoice.objects.filter(workshop=ws, issued_at__gte=t0, issued_at__lt=t1)
+    # a cancelled job is not revenue (its invoice is reversed in the accounts), whichever month it was invoiced in
+    invoices = (Invoice.objects.filter(workshop=ws, issued_at__gte=t0, issued_at__lt=t1).exclude(order__status='cancelled')
                 .select_related('order__technician', 'order__vehicle').prefetch_related('order__items'))
 
     revenue = cost = Decimal('0')
@@ -58,7 +59,7 @@ def overview(request):
                                        paid_at__lt=t1).aggregate(s=Sum('amount'))['s'] or 0
     top_parts = (WorkOrderItem.objects.filter(order__workshop=ws, kind='part', approval='approved',
                                               order__invoice__issued_at__gte=t0,
-                                              order__invoice__issued_at__lt=t1)
+                                              order__invoice__issued_at__lt=t1).exclude(order__status='cancelled')
                  .values('description').annotate(n=Sum('quantity')).order_by('-n')[:5])
     # repair time: from "in progress" to "ready" (or delivery), against what the technician estimated
     done = list(WorkOrder.objects.filter(workshop=ws, delivered_at__gte=t0, delivered_at__lt=t1, started_at__isnull=False))

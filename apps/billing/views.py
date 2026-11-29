@@ -33,7 +33,7 @@ INVOICE_LABELS = {
     'payments': gettext_noop('الدفعات'), 'order': gettext_noop('أمر شغل'), 'method': gettext_noop('الطريقة'),
     'vin': gettext_noop('رقم الشاسيه'), 'odometer': gettext_noop('قراءة العداد (كم)'),
     'st_paid': gettext_noop('مدفوعة'), 'st_partial': gettext_noop('مدفوعة جزئياً'),
-    'st_unpaid': gettext_noop('غير مدفوعة'), 'thanks': gettext_noop('شكراً لثقتكم'),
+    'st_unpaid': gettext_noop('غير مدفوعة'), 'thanks': gettext_noop('شكراً لثقتكم'), 'st_cancelled': gettext_noop('ملغاة'),
     'revised': gettext_noop('نسخة معدّلة'),
 }
 
@@ -105,7 +105,8 @@ def invoice_print(request, pk):
         with translation.override('en'):
             en = str(lazy)
         payments.append({'p': p, 'method': ar if mode == 'ar' else en if mode == 'en' else f'{ar} · {en}'})
-    status = 'paid' if inv.balance <= 0 else 'partial' if inv.paid > 0 else 'unpaid'
+    status = ('cancelled' if inv.order.status == 'cancelled' else 'paid' if inv.balance <= 0
+              else 'partial' if inv.paid > 0 else 'unpaid')
     L = _labels(mode)
     return render(request, 'billing/print.html', {
         'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.filter(approval='approved'), 'payments': payments,
@@ -222,7 +223,10 @@ def invoice_edit(request, pk):
 @workshop_required(roles=STAFF)
 @require_POST
 def payment_add(request, pk):
-    inv = get_object_or_404(Invoice, pk=pk, workshop=request.workshop)
+    inv = get_object_or_404(Invoice.objects.select_related('order'), pk=pk, workshop=request.workshop)
+    if inv.order.status == 'cancelled':
+        messages.error(request, _('أمر الشغل ملغي: لا تُقبل دفعات على فاتورته.'))
+        return redirect('invoices:detail', pk=inv.pk)
     form = PaymentForm(request.POST, workshop=request.workshop)
     if form.is_valid():
         amount = form.cleaned_data['amount']

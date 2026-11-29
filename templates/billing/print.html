@@ -38,7 +38,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:20p
 .doc .no span{color:var(--soft);font-weight:700;margin-inline-end:2px}
 .doc .d{color:var(--mute);font-size:.84rem}
 .pill{display:inline-block;margin-top:8px;padding:3px 12px;border-radius:999px;font-size:.78rem;font-weight:800;border:1.5px solid currentColor}
-.pill.paid{color:var(--ok);background:#e6f5ec}.pill.partial{color:#b26a00;background:#fff4dc}.pill.unpaid{color:var(--bad);background:#fdeee6}
+.pill.cancelled{color:#6b7280;background:#eef0f3}.pill.paid{color:var(--ok);background:#e6f5ec}.pill.partial{color:#b26a00;background:#fff4dc}.pill.unpaid{color:var(--bad);background:#fdeee6}
 .pill i[lang=en]{color:inherit;opacity:.8}
 
 .info{display:grid;grid-template-columns:1.1fr 1.3fr .9fr;border:1px solid var(--line);border-radius:12px;background:var(--tint);margin-bottom:7mm}
@@ -83,6 +83,7 @@ table.items{width:100%;border-collapse:separate;border-spacing:0}
 .totals .bal.due .num{color:var(--bad)}.totals .bal.clear .num{color:var(--ok)}
 .stamp{position:absolute;top:36%;inset-inline-start:22%;transform:rotate(-14deg);border:3px solid var(--ok);color:var(--ok);border-radius:10px;padding:2px 14px;font-weight:900;font-size:1.25rem;letter-spacing:.12em;opacity:.22;pointer-events:none;white-space:nowrap}
 
+.stamp.cancelled{border-color:#6b7280;color:#6b7280;opacity:.35}
 .spacer{flex:1}
 footer{display:flex;gap:14px;align-items:center;margin-top:9mm;padding-top:6mm;border-top:1px dashed #c9d1dc;break-inside:avoid}
 .qr{width:82px;height:82px;flex:none;padding:4px;border:1px solid var(--line);border-radius:10px}.qr svg{width:100%;height:100%;display:block}
@@ -135,7 +136,7 @@ footer .note{color:var(--ink);font-weight:700;margin-top:2px}
     <div class="r g"><span>{{ L.total }}</span><span><span class="num">{{ invoice.total|money }}</span><small>{{ ws.currency }}</small></span></div>
     <div class="r"><span>{{ L.paid }}</span><span class="num">{{ invoice.paid|money }}</span></div>
     <div class="r bal {% if invoice.balance > 0 %}due{% else %}clear{% endif %}"><span>{{ L.balance }}</span><span class="num">{{ invoice.balance|money }}</span></div>
-    {% if status == 'paid' %}<div class="stamp">{{ status_label }}</div>{% endif %}
+    {% if status == 'paid' or status == 'cancelled' %}<div class="stamp {{ status }}">{{ status_label }}</div>{% endif %}
   </div>
 </div>
 
