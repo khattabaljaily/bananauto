@@ -1,0 +1,89 @@
+{% load i18n %}{% load static %}<aside class="auth-show garage" id="garage" aria-hidden="true">
+  <svg class="g-ceil" viewBox="0 0 700 120" preserveAspectRatio="xMidYMid slice"></svg>
+  <div class="g-wall"></div>
+  <div class="g-floor"></div>
+  <canvas class="g-dust"></canvas>
+
+  <div class="show-in">
+    <span class="show-tag"><i class="live"></i>{% translate "الورشة الآن" %}</span>
+    <h2>{% translate "ورشتك كلها" %}<br><em class="neon">{% translate "في شاشة واحدة." %}</em></h2>
+    <p>{% translate "من لحظة استلام السيارة حتى تسليمها: المنصات، الفنيين، موافقة العميل، والفاتورة." %}</p>
+  </div>
+
+  <div class="g-stage">
+    <div class="g-pool"></div>
+    <div class="g-cone l"></div><div class="g-cone r"></div>
+    <div class="g-car" title="">
+      <svg class="lc" viewBox="0 0 640 400">
+        <defs>
+          <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fb"/><stop offset=".45" stop-color="#dfe4eb"/><stop offset="1" stop-color="#a7b0bc"/></linearGradient>
+          <linearGradient id="gBump" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dee6"/><stop offset="1" stop-color="#8e98a5"/></linearGradient>
+          <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".16" stop-color="#000" stop-opacity="0"/><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+          <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22354d"/><stop offset="1" stop-color="#070d16"/></linearGradient>
+          <linearGradient id="gChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#97a2af"/><stop offset=".6" stop-color="#e9edf2"/><stop offset="1" stop-color="#5d6773"/></linearGradient>
+          <radialGradient id="gLens"><stop offset="0" stop-color="#fffef6"/><stop offset=".55" stop-color="#e8f2ff"/><stop offset="1" stop-color="#9fb4cc"/></radialGradient>
+          <clipPath id="cHL"><path d="M100 160 L222 156 Q228 156 228 162 L226 192 Q226 198 220 198 L112 202 Q102 202 100 194Z"/></clipPath>
+          <clipPath id="cHR"><path d="M540 160 L418 156 Q412 156 412 162 L414 192 Q414 198 420 198 L528 202 Q538 202 540 194Z"/></clipPath>
+          <filter id="fSoft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+          <filter id="fLed" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <ellipse cx="320" cy="352" rx="268" ry="18" fill="#000" opacity=".8" filter="url(#fSoft)"/>
+        <!-- tyres -->
+        <g fill="#0c0e12"><rect x="102" y="290" width="66" height="64" rx="12"/><rect x="472" y="290" width="66" height="64" rx="12"/></g>
+        <g stroke="#23272e" stroke-width="3"><path d="M108 316h54M108 328h54M108 340h54M478 316h54M478 328h54M478 340h54"/></g>
+        <!-- roof + cabin -->
+        <rect x="190" y="22" width="260" height="8" rx="4" fill="#2a3038"/>
+        <path d="M176 32 H464 Q473 32 476 41 L507 134 H133 L164 41 Q167 32 176 32Z" fill="url(#gBody)"/>
+        <path d="M187 43 H453 L486 128 H154Z" fill="url(#gGlass)"/>
+        <path class="g-refl" d="M206 46 H262 L214 126 H168Z" fill="#fff" opacity=".07"/>
+        <path d="M240 126 L330 116 M330 120 L420 112" stroke="#05080d" stroke-width="3" stroke-linecap="round"/>
+        <!-- mirrors -->
+        <path d="M152 104 L108 98 Q95 98 95 111 L97 124 Q99 133 110 133 L152 128Z" fill="url(#gBody)"/>
+        <path d="M488 104 L532 98 Q545 98 545 111 L543 124 Q541 133 530 133 L488 128Z" fill="url(#gBody)"/>
+        <path class="g-ind" d="M100 129 L132 130 M540 129 L508 130" stroke-width="3.5" stroke-linecap="round"/>
+        <!-- body -->
+        <path d="M136 128 H504 Q520 128 528 140 L548 170 Q552 176 552 186 V292 Q552 300 544 300 H96 Q88 300 88 292 V186 Q88 176 92 170 L112 140 Q120 128 136 128Z" fill="url(#gBody)"/>
+        <path d="M140 130 H500 L512 146 H128Z" fill="#fff" opacity=".45"/>
+        <path d="M204 132 L216 150 M436 132 L424 150" stroke="#000" stroke-opacity=".14" stroke-width="2"/>
+        <path d="M136 128 H504 Q520 128 528 140 L548 170 Q552 176 552 186 V292 Q552 300 544 300 H96 Q88 300 88 292 V186 Q88 176 92 170 L112 140 Q120 128 136 128Z" fill="url(#gSide)"/>
+        <!-- headlights -->
+        <g class="g-hl">
+          <path d="M100 160 L222 156 Q228 156 228 162 L226 192 Q226 198 220 198 L112 202 Q102 202 100 194Z" fill="#0f151e" stroke="#59636f" stroke-width="1.5"/>
+          <path d="M540 160 L418 156 Q412 156 412 162 L414 192 Q414 198 420 198 L528 202 Q538 202 540 194Z" fill="#0f151e" stroke="#59636f" stroke-width="1.5"/>
+          <g class="g-lamp"><circle cx="142" cy="182" r="11"/><circle cx="186" cy="180" r="11"/><circle cx="498" cy="182" r="11"/><circle cx="454" cy="180" r="11"/></g>
+          <path class="g-drl" filter="url(#fLed)" d="M110 168 L218 164 M110 170 L112 194 M530 168 L422 164 M530 170 L528 194" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+          <path class="g-ind" d="M103 172 L105 194 M537 172 L535 194" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <!-- eyelids (close while a password is typed) -->
+        <g clip-path="url(#cHL)"><rect class="g-lid" x="96" y="150" width="136" height="56" fill="url(#gBody)"/></g>
+        <g clip-path="url(#cHR)"><rect class="g-lid" x="408" y="150" width="136" height="56" fill="url(#gBody)"/></g>
+        <!-- grille -->
+        <path d="M236 150 H404 L418 264 H222Z" fill="#090d13" stroke="url(#gChrome)" stroke-width="3"/>
+        <g fill="url(#gChrome)"><rect x="237" y="166" width="166" height="9" rx="2"/><rect x="234" y="190" width="172" height="9" rx="2"/><rect x="231" y="214" width="178" height="9" rx="2"/><rect x="228" y="238" width="184" height="9" rx="2"/></g>
+        <path class="g-grille-glow" d="M240 156 H400 L412 258 H228Z"/>
+        <circle cx="320" cy="206" r="19" fill="#0b1018" stroke="url(#gChrome)" stroke-width="2.5"/>
+        <image href="{% static 'img/mark-white.png' %}" x="307" y="193" width="26" height="26"/>
+        <!-- bumper -->
+        <path d="M92 262 H548 L552 300 Q552 316 538 318 H102 Q88 316 88 300Z" fill="url(#gBump)"/>
+        <path d="M196 284 H444 L436 316 H204Z" fill="#0a0e14"/>
+        <path class="g-fog" d="M112 280 L166 276 L168 288 L114 292Z M528 280 L474 276 L472 288 L526 292Z"/>
+        <path d="M240 318 H400 L388 334 H252Z" fill="url(#gChrome)"/>
+        <!-- plate -->
+        <g class="g-plate"><rect x="258" y="268" width="124" height="34" rx="4" fill="#fff" stroke="#1b1d22" stroke-width="2"/>
+          <path d="M260 270 h22 v30 h-22Z" fill="#8a1538"/>
+          <text x="271" y="283" fill="#fff" font-size="7.5" font-weight="800" text-anchor="middle">قطر</text><text x="271" y="294" fill="#fff" font-size="5.6" font-weight="800" text-anchor="middle">QATAR</text>
+          <text id="g-plate" x="331" y="292.5" fill="#111" font-size="19" font-weight="900" text-anchor="middle" font-family="Plus Jakarta Sans, Cairo, sans-serif">BANAN</text></g>
+      </svg>
+      <i class="g-glow l"></i><i class="g-glow r"></i><i class="g-flare"></i>
+    </div>
+  </div>
+
+  <div class="g-hud">
+    <div class="toasts">
+      <div class="toast t1"><i style="--c:#8d6bff"><svg class="ico"><use href="#i-tool"/></svg></i><span><b>{% translate "بدأ الإصلاح" %} · 7733</b><small>{% translate "مرسيدس C200 — منصة 2" %}</small></span></div>
+      <div class="toast t2"><i style="--c:#2ee08a"><svg class="ico"><use href="#i-chat"/></svg></i><span><b>{% translate "جاهزة للتسليم" %} · 3310</b><small>{% translate "أُرسل إشعار واتساب للعميل" %}</small></span></div>
+      <div class="toast t3"><i style="--c:#fba51a"><svg class="ico"><use href="#i-coin"/></svg></i><span><b>{% translate "تم تحصيل 450 ر.ق" %}</b><small>{% translate "فاتورة" %} #128 · {% translate "موثّقة برمز QR" %}</small></span></div>
+    </div>
+    <ul class="show-feats"><li><svg class="ico"><use href="#i-spark"/></svg>{% translate "تشخيص بالذكاء الاصطناعي" %}</li><li><svg class="ico"><use href="#i-chat"/></svg>{% translate "تحديثات واتساب" %}</li><li><svg class="ico"><use href="#i-chart"/></svg>{% translate "أرباح كل أمر" %}</li></ul>
+  </div>
+</aside>
