@@ -28,25 +28,11 @@
     var eye=pw.parentNode.querySelector('[data-eye]');if(eye)eye.addEventListener('click',function(){setTimeout(function(){pw.focus();sync()},0)});
   });
 
-  // press the car: dual-tone horn (Land Cruiser style, ~415/495 Hz disc horns) for as long as it is held, with high beam + indicators
-  var hit=g.querySelector('.g-hit'),AC=window.AudioContext||window.webkitAudioContext,ac,hornOn=null,t0h=0;
-  function hornStart(e){if(e.button>0)return;e.preventDefault();if(hornOn)return;pulse('chirp',1000);on('honk');t0h=performance.now();
-    if(!AC)return;ac=ac||new AC();if(ac.state==='suspended')ac.resume();
-    var t=ac.currentTime,out=ac.createGain(),lp=ac.createBiquadFilter(),pk=ac.createBiquadFilter(),sh=ac.createWaveShaper(),c=new Float32Array(256);
-    for(var i=0;i<256;i++){var x=i/128-1;c[i]=Math.tanh(x*2.6)}sh.curve=c;
-    lp.type='lowpass';lp.frequency.value=2600;pk.type='peaking';pk.frequency.value=1150;pk.Q.value=1.2;pk.gain.value=7;
-    sh.connect(pk);pk.connect(lp);lp.connect(out);out.connect(ac.destination);
-    out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.22,t+.018);
-    var oscs=[415,417.5,495,498].map(function(f){var o=ac.createOscillator(),v=ac.createGain();o.type='sawtooth';o.frequency.value=f;
-      o.frequency.setValueAtTime(f*.97,t);o.frequency.exponentialRampToValueAtTime(f,t+.04);v.gain.value=.3;o.connect(v);v.connect(sh);o.start(t);return o});
-    hornOn={out:out,oscs:oscs}}
-  function hornStop(){if(!hornOn&&!g.classList.contains('honk'))return;var h=hornOn;hornOn=null;
-    var wait=Math.max(0,180-(performance.now()-t0h));   // a tap still gives a short honk
-    setTimeout(function(){off('honk');if(!h)return;var t=ac.currentTime;h.out.gain.cancelScheduledValues(t);h.out.gain.setValueAtTime(h.out.gain.value,t);
-      h.out.gain.linearRampToValueAtTime(0,t+.06);h.oscs.forEach(function(o){o.stop(t+.08)})},wait)}
-  hit.addEventListener('pointerdown',hornStart);
-  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){hit.addEventListener(ev,hornStop)});
-  addEventListener('blur',hornStop);
+  // press the car: the real Land Cruiser horn, two quick beeps (ti-teet) with an echo tail, headlights flash on each beep
+  var hit=g.querySelector('.g-hit'),horn=new Audio(g.dataset.horn);horn.preload='auto';horn.volume=.9;
+  hit.addEventListener('pointerdown',function(e){if(e.button>0)return;e.preventDefault();
+    try{horn.currentTime=0;var p=horn.play();if(p&&p.catch)p.catch(function(){})}catch(x){}
+    pulse('chirp',1000);[[10,150],[235,405]].forEach(function(b){setTimeout(function(){on('honk')},b[0]);setTimeout(function(){off('honk')},b[1])})});
 
   // submit: ignition, then go
   document.querySelectorAll('.auth-form form').forEach(function(f){
