@@ -20,9 +20,10 @@
 .g-glow.l{left:18.4%;top:27.9%}.g-glow.r{left:52.6%;top:28.3%}
 .g-fogl{width:7%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;mix-blend-mode:screen;opacity:0;transition:opacity .6s;background:radial-gradient(circle,#fff7e0 0,rgba(255,230,180,.5) 25%,transparent 65%)}
 .g-fogl.l{left:16.6%;top:35.4%}.g-fogl.r{left:53.4%;top:36.1%}
-.g-flare{left:-30%;width:160%;top:28.1%;height:.7%;translate:0 -50%;mix-blend-mode:screen;opacity:0;transition:opacity .6s;
-  background:radial-gradient(ellipse 14% 50% at 30.2% 50%,rgba(170,215,255,.95),transparent),radial-gradient(ellipse 14% 50% at 51.6% 50%,rgba(170,215,255,.95),transparent),
-  linear-gradient(90deg,transparent 5%,rgba(120,180,255,.3) 30%,rgba(120,180,255,.3) 60%,transparent 95%)}
+.g-flare{left:6%;width:60%;top:28.1%;height:.7%;translate:0 -50%;mix-blend-mode:screen;opacity:0;transition:opacity .6s;
+  /* only the span between the two headlights (18.4% and 52.6% of the scene), fading to nothing before the car's edges: a flare that ran past the car read as a stray horizontal line */
+  background:radial-gradient(ellipse 37% 50% at 20.7% 50%,rgba(170,215,255,.95),transparent),radial-gradient(ellipse 37% 50% at 77.7% 50%,rgba(170,215,255,.95),transparent),
+  linear-gradient(90deg,transparent 0,rgba(120,180,255,.22) 28%,rgba(120,180,255,.22) 72%,transparent 100%)}
 .g-pool{left:-5%;top:40%;width:80%;height:30%;mix-blend-mode:screen;opacity:0;transition:opacity 1.2s;
   background:radial-gradient(ellipse 50% 50% at 50% 45%,rgba(255,232,190,.32),rgba(255,220,170,.08) 55%,transparent 75%)}
 .garage.drl .g-glow{opacity:.35}
