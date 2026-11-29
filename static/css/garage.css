@@ -68,6 +68,7 @@
 .g-hud{width:min(620px,100%);padding:0 48px 32px;display:flex;flex-direction:column;gap:12px}
 .garage .toast{background:rgba(10,16,26,.6)}
 
+.auth-foot:empty{display:none}
 /* pitch, now on the form side */
 .auth-pitch{max-width:440px;width:100%;margin:clamp(18px,5vh,56px) auto 0;display:flex;flex-direction:column;gap:10px;padding-bottom:22px;border-bottom:1px solid var(--line)}
 .auth-pitch h2{font-size:clamp(1.6rem,2.3vw,2.2rem);font-weight:900;line-height:1.2;letter-spacing:-.02em;color:var(--ink);margin:0}

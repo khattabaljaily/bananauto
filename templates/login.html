@@ -1,7 +1,6 @@
 {% extends "auth/base.html" %}{% load i18n %}{% block title %}{% translate "دخول — بنان أوتو" %}{% endblock %}
 {% block heading %}{% translate "أهلاً بعودتك" %}{% endblock %}{% block sub %}{% translate "سجّل الدخول لمتابعة ورشتك." %}{% endblock %}
 {% block body %}<form method="post" class="auth-fields">{% csrf_token %}{% include "auth/_fields.html" %}
-<div class="auth-row"><span></span><a href="{% url 'password_reset' %}">{% translate "نسيت كلمة المرور؟" %}</a></div>
+<div class="auth-row"><a href="{% url 'register' %}">{% translate "حساب جديد" %}</a><a href="{% url 'password_reset' %}">{% translate "نسيت كلمة المرور؟" %}</a></div>
 <input type="hidden" name="next" value="{{ next }}">
 <button class="auth-go">{% translate "دخول" %}<svg class="ico"><use href="#i-arrow"/></svg></button></form>{% endblock %}
-{% block foot %}{% translate "ورشة جديدة؟" %} <a href="{% url 'register' %}">{% translate "سجّل ورشتك مجاناً" %} · {% translate "١٤ يوماً تجربة" %}</a>{% endblock %}

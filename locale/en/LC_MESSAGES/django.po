@@ -3766,3 +3766,6 @@ msgstr "Submit rating"
 
 msgid "جارٍ التحميل…"
 msgstr "Loading…"
+
+msgid "حساب جديد"
+msgstr "New account"
