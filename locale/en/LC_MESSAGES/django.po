@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 06:15+0300\n"
+"POT-Creation-Date: 2026-11-29 06:31+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2090,7 +2090,7 @@ msgstr "Customer packages"
 msgid "آخر الأوامر"
 msgstr "Latest orders"
 
-#: templates/customers/detail.html:9 templates/workorders/list.html:9
+#: templates/customers/detail.html:9 templates/workorders/list.html:11
 msgid "لا توجد أوامر."
 msgstr "No orders."
 
@@ -3524,9 +3524,13 @@ msgstr "Send status on WhatsApp"
 msgid "رابط متابعة العميل:"
 msgstr "Customer tracking link:"
 
-#: templates/workorders/list.html:3
+#: templates/workorders/list.html:3 templates/workorders/list.html:6
 msgid "الكل"
 msgstr "All"
+
+#: templates/workorders/list.html:5
+msgid "تصفية حسب الحالة"
+msgstr "Filter by status"
 
 #: templates/workorders/obd.html:2
 msgid "أكواد أعطال OBD"

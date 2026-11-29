@@ -980,3 +980,11 @@ html.day .ngh:hover{background:var(--paper);color:var(--ink)}
 /* group chevron: a stroked icon like every other one (it was drawn as a black fill, invisible on the dark menu) */
 .ngh .chev{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;color:var(--slate)}
 .ngh:hover .chev,.ngrp.open .ngh .chev{color:var(--amber)}
+/* orders filter: tabs on wide screens, one full-width picker on phones (no sideways scrolling, nothing cut off) */
+.statusfilter{display:none}
+@media(max-width:760px){
+  .tabs{display:none}
+  .statusfilter{display:block;margin:0 0 14px}
+  .statusfilter select{height:50px;font-weight:700;border-radius:16px;background-color:rgba(255,255,255,.05)}
+}
+@media(min-width:761px){.tabs{flex-wrap:wrap;overflow:visible;max-width:100%}}

@@ -2,6 +2,8 @@
 <div class="pagehead"><div><h1>{% translate "أوامر الشغل" %}</h1><div class="sub">{{ pager.total }} {% translate "أمر" %}</div></div></div>
 <div class="tabs"><a class="tab {% if not status %}on{% endif %}" href="?">{% translate "الكل" %}<em>{{ total }}</em></a>
 {% for code, label, n in tabs %}<a class="tab {% if status == code %}on{% endif %}" href="?status={{ code }}">{{ label }}<em>{{ n }}</em></a>{% endfor %}</div>
+<div class="statusfilter"><select aria-label="{% translate "تصفية حسب الحالة" %}" onchange="location.href='?status='+encodeURIComponent(this.value)">
+<option value="" {% if not status %}selected{% endif %}>{% translate "الكل" %} ({{ total }})</option>{% for code, label, n in tabs %}<option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label }} ({{ n }})</option>{% endfor %}</select></div>
 <div class="ogrid">{% for o in orders %}<a class="ocard" href="{% url 'orders:detail' o.pk %}" style="padding:16px">
 <div class="row">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
 <div class="nm">{{ o.customer.name }} <span class="muted">· #{{ o.number }}</span></div><div class="car">{{ o.vehicle.make }} {{ o.vehicle.model }}</div>

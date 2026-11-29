@@ -938,3 +938,16 @@ class NavGroupTests(Base):
         html = self.client.get('/').content.decode()
         self.assertIn('js/navgroups.js', html)
         self.assertIn("classList.add('js-groups')", html)
+
+
+class OrderFilterTests(Base):
+    def test_phone_picker_lists_every_status_with_counts_and_marks_current(self):
+        order(self.ws, self.c, self.v, status='ready')
+        order(self.ws, self.c, self.v, status='ready')
+        order(self.ws, self.c, self.v, status='received')
+        html = self.client.get(reverse('orders:list'), {'status': 'ready'}).content.decode()
+        picker = re.search(r'<div class="statusfilter">(.*?)</select>', html, re.S).group(1)
+        values = re.findall(r'<option value="(\w*)"', picker)
+        self.assertEqual(values, ['', 'received', 'quoted', 'approved', 'in_progress', 'ready', 'delivered', 'cancelled'])
+        self.assertRegex(picker, r'value="ready" selected>[^<]*\(2\)')
+        self.assertRegex(picker, r'value="received" >[^<]*\(1\)')
