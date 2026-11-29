@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% load i18n %}{% block content %}
+{% extends "base.html" %}{% load i18n %}{% load l10n %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "الفواتير" %}</h1></div></div>
-<div class="card"><table><tr><th>#</th><th>{% translate "العميل" %}</th><th>{% translate "السيارة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "المتبقي" %}</th><th></th></tr>
+<div class="card"><table class="dt"><thead><tr><th data-m="aside">#</th><th data-m="title">{% translate "العميل" %}</th><th data-m="title">{% translate "السيارة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "المتبقي" %}</th><th></th></tr></thead><tbody>
 {% for i in invoices %}<tr><td><b>{{ i.number }}</b></td><td>{{ i.order.customer.name }}</td><td>{% include "_plate.html" with p=i.order.vehicle.plate s=i.order.vehicle.plate_style size="" %}</td>
-<td>{{ i.total|money }}</td><td>{% if i.balance <= 0 %}<span class="badge ready">{% translate "مدفوعة" %}</span>{% else %}<span class="badge received">{{ i.balance|money }}</span>{% endif %}</td>
+<td>{{ i.total|money }}</td><td data-order="{{ i.balance|unlocalize }}">{% if i.balance <= 0 %}<span class="badge ready">{% translate "مدفوعة" %}</span>{% else %}<span class="badge received">{{ i.balance|money }}</span>{% endif %}</td>
 <td style="text-align:end"><a class="btn sm sec" href="{% url 'invoices:detail' i.pk %}">{% translate "فتح" %}</a></td></tr>
-{% empty %}<tr><td colspan="6" class="empty"><svg class="ico"><use href="#i-file"/></svg>{% translate "لا توجد فواتير." %}</td></tr>{% endfor %}</table></div>{% endblock %}
+{% empty %}<tr><td colspan="6" class="empty"><svg class="ico"><use href="#i-file"/></svg>{% translate "لا توجد فواتير." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

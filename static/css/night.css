@@ -845,3 +845,85 @@ html.day input[type=time]{background-image:url("data:image/svg+xml,%3Csvg xmlns=
 /* number fields: the browser's tiny up/down spinner sticks to the border too; values are typed, so drop it */
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* ═══ Data tables ═══ desktop: DataTables (sort + 15 per page) · phones (≤760px): the same table becomes cards ═══ */
+.dt-container{width:100%}
+.dt-container .dt-layout-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0}
+.dt-container .dt-layout-row:not(.dt-layout-table){padding-top:16px;margin-top:8px;border-top:1px solid var(--line)}
+.dt-container .dt-layout-cell{min-width:0}.dt-container .dt-layout-cell.dt-layout-full{width:100%}
+.dt-container .dt-info{color:var(--slate);font-size:.85rem;font-weight:600}
+.dt-container.dt-single .dt-layout-row:not(.dt-layout-table){display:none}
+.dt-paging nav,.pager .pbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dt-paging-button,.pager .pb{min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 11px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;font-weight:800;font-size:.9rem;line-height:1;cursor:pointer;text-decoration:none!important;
+  transition:border-color .15s,background .15s,transform .15s}
+.dt-paging-button:hover,.pager a.pb:hover{border-color:rgba(251,165,26,.55);background:var(--amber-bg)}
+.dt-paging-button.current,.pager .pb.on{background:linear-gradient(135deg,#fbb02a,#f08a24);color:#1a1205;border-color:transparent;box-shadow:0 8px 18px -10px rgba(251,165,26,.8);cursor:default}
+.dt-paging-button.disabled,.pager .pb.off{opacity:.3;cursor:default;pointer-events:none}
+.dt-paging .ellipsis,.pager .pb.gap{border:0;background:none;color:var(--slate);min-width:20px;padding:0;cursor:default}
+[dir=rtl] .dt-paging-button.first,[dir=rtl] .dt-paging-button.previous,[dir=rtl] .dt-paging-button.next,[dir=rtl] .dt-paging-button.last,[dir=rtl] .pager .nav-a{transform:scaleX(-1)}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}.pager .pinfo{color:var(--slate);font-size:.85rem;font-weight:600}
+/* sort arrows in headers */
+table.dt th .dt-column-header{display:inline-flex;align-items:center;gap:7px}
+table.dt th.dt-orderable-asc,table.dt th.dt-orderable-desc{cursor:pointer;user-select:none;transition:color .15s}
+table.dt th.dt-orderable-asc:hover,table.dt th.dt-orderable-desc:hover{color:var(--ink)}
+table.dt th.dt-ordering-asc,table.dt th.dt-ordering-desc{color:var(--amber)}
+.dt-column-order{display:inline-block;position:relative;width:10px;height:14px;flex:none}
+.dt-column-order:before,.dt-column-order:after{content:"";position:absolute;left:0;border-left:5px solid transparent;border-right:5px solid transparent;opacity:.3}
+.dt-column-order:before{top:0;border-bottom:6px solid currentColor}.dt-column-order:after{bottom:0;border-top:6px solid currentColor}
+th.dt-ordering-asc .dt-column-order:before,th.dt-ordering-desc .dt-column-order:after{opacity:1;color:var(--amber)}
+th.dt-orderable-none .dt-column-order,th.no-sort .dt-column-order{display:none}
+.dt-msort{display:none}
+html.day .dt-paging-button,html.day .pager .pb{background:#fff}
+@media(max-width:991px){.card:has(.dt-container){overflow-x:auto}}
+
+@media(max-width:760px){
+  /* the cards are the surface: drop the outer card box around a table, keep its heading */
+  .card:has(table.dt){padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;overflow:visible}
+  .card:has(table.dt):before{display:none}
+  .card:has(table.dt)>h2{margin:0 4px 12px}
+  .dt-msort{display:flex;gap:8px;margin:0 0 12px}.dt-msort select{flex:1;min-width:0}
+  .dt-msort .dt-dir{flex:none;width:46px;height:46px;border-radius:14px;border:1.5px solid var(--line2);background:rgba(255,255,255,.05);color:var(--slate);font:inherit;font-size:1.1rem;cursor:pointer}
+  .dt-msort .dt-dir.desc{color:var(--amber);border-color:rgba(251,165,26,.5)}
+  table.dt,table.dt tbody{display:block;width:100%}
+  table.dt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}  /* headers stay for screen readers; the sort picker replaces them */
+  table.dt tbody{display:grid;gap:12px}
+  table.dt tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;row-gap:2px;align-items:start;position:relative;overflow:hidden;
+    padding:16px 18px 14px 20px;border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 30px -22px rgba(0,0,0,.9);
+    background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025))}
+  [dir=rtl] table.dt tbody tr{padding:16px 20px 14px 18px}
+  table.dt tbody tr:after{content:"";position:absolute;inset-block:16px;inset-inline-start:0;width:3px;border-radius:0 3px 3px 0;background:var(--amber);opacity:.75}
+  [dir=rtl] table.dt tbody tr:after{border-radius:3px 0 0 3px}
+  table.dt tbody tr:hover td{background:none}
+  /* short facts sit two per row: small caption on top, value below */
+  table.dt td{display:flex;flex-direction:column;align-items:flex-start;gap:3px;grid-column:auto;min-width:0;padding:8px 0;border:0;text-align:start;overflow-wrap:anywhere}
+  table.dt td:before{content:attr(data-label);color:var(--slate);font-size:.74rem;font-weight:700}
+  table.dt td:has(form):not(.m-actions),table.dt td:has(.inline):not(.m-actions){grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+  table.dt td.m-title{grid-column:1/-1;padding:0 0 4px;font-size:1.04rem;font-weight:800;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+  table.dt td.m-title+td.m-title{padding:0 0 6px;font-size:.92rem;font-weight:600;color:var(--slate)}
+  table.dt td.m-title:before,table.dt td.m-aside:before{display:none}
+  /* badge / number pinned to the card's top corner; the title leaves room for it */
+  table.dt td.m-aside{position:absolute;inset-block-start:14px;inset-inline-end:16px;padding:0;font-weight:800;flex-direction:row;align-items:center;z-index:1}
+  table.dt td.m-title:first-child,table.dt tr:has(td.m-aside) td.m-title:first-of-type{padding-inline-end:72px}
+  table.dt td.m-aside[data-label="#"]:before{display:inline;content:"#";color:var(--amber);font-size:1rem;margin-inline-end:1px}
+  table.dt td.m-top{order:-1;grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:0 0 10px;margin-bottom:6px;border-bottom:1px dashed var(--line);font-weight:800}
+  table.dt td.m-hide,table.dt td.m-actions:empty,table.dt td.m-none{display:none}
+  table.dt td.m-actions{grid-column:1/-1;margin-top:8px;padding:12px 0 0;border-top:1px solid var(--line);flex-direction:row;align-items:stretch;gap:8px;flex-wrap:wrap}
+  table.dt td.m-actions:before{display:none}
+  table.dt td.m-actions>*{flex:1 1 0;margin:0;min-width:0}
+  table.dt td.m-actions .btn,table.dt td.m-actions button{width:100%;justify-content:center}
+  table.dt td.m-actions form{display:flex}table.dt td.m-actions form .btn{flex:1}
+  table.dt td .inline{flex-wrap:nowrap;justify-content:flex-end}
+  table.dt td form.inline input{max-width:110px}
+  table.dt td.empty{display:block;grid-column:1/-1;text-align:center;border:0;align-items:center}table.dt td.empty:before{display:none}
+  table.dt-plain tbody tr{display:block;padding:8px}
+  table.dt-plain tbody tr:after{display:none}
+  .dt-container .dt-layout-row:not(.dt-layout-table){flex-direction:column-reverse;align-items:center;gap:10px;border-top:0;padding-top:12px}
+  .dt-paging-button{min-width:40px;height:40px}
+  html.day table.dt tbody tr{background:#fff;box-shadow:var(--shadow)}
+  /* inventory search row: let the filter and the button wrap instead of spilling out */
+  .card.tight.inline{flex-wrap:wrap}
+  .card.tight.inline input:not([type=checkbox]){flex:1 1 100%}
+  .card.tight.inline>label{flex:1 1 auto!important}
+  .card.tight.inline>button.btn{flex:1 1 100%!important}
+}

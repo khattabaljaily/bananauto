@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.decorators import STAFF, workshop_required
 from apps.core.models import PlateStyle
+from apps.core.pagination import paginate
 from apps.core.wamsg import status_text
 from apps.customers.models import Customer, Vehicle
 from apps.inventory.models import move_stock
@@ -37,8 +38,10 @@ def order_list(request):
     from django.db.models import Count
     counts = {r['status']: r['n'] for r in WorkOrder.objects.filter(workshop=request.workshop).values('status').annotate(n=Count('id'))}
     tabs = [(code, label, counts.get(code, 0)) for code, label in WorkOrder.STATUSES]
+    page, pager = paginate(request, orders)
     return render(request, 'workorders/list.html', {
-        'orders': orders[:200], 'status': status, 'statuses': WorkOrder.STATUSES, 'tabs': tabs, 'total': sum(counts.values())})
+        'orders': page, 'pager': pager, 'status': status, 'statuses': WorkOrder.STATUSES, 'tabs': tabs,
+        'total': sum(counts.values())})
 
 
 @workshop_required(roles=STAFF)

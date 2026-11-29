@@ -296,3 +296,102 @@ class DueCountConsistencyTests(TestCase):
         self.client.login(username='o_A', password='pass123')
         self.assertEqual(self.client.get('/').context['due_service'], 1)
         self.assertEqual(len(self.client.get(reverse('customers:reminders')).context['rows']), 1)
+
+
+class PaginationTests(TestCase):
+    def setUp(self):
+        self.ws, self.owner, self.c, self.v = shop('A')
+        for i in range(39):  # 40 orders in total with the one below
+            order(self.ws, self.c, self.v, status='ready' if i % 2 else 'received')
+        order(self.ws, self.c, self.v, status='delivered')
+        self.client.login(username='o_A', password='pass123')
+
+    def test_orders_list_is_15_per_page(self):
+        r = self.client.get(reverse('orders:list'))
+        self.assertEqual((len(r.context['orders']), r.context['pager']['total']), (15, 40))
+        self.assertEqual(len(self.client.get(reverse('orders:list'), {'page': 3}).context['orders']), 10)
+
+    def test_junk_or_out_of_range_page_falls_back(self):
+        for page in ('abc', '99', '-4', '0'):
+            r = self.client.get(reverse('orders:list'), {'page': page})
+            self.assertEqual(r.status_code, 200, page)
+            self.assertTrue(1 <= len(r.context['orders']) <= 15)
+
+    def test_status_filter_survives_paging(self):
+        r = self.client.get(reverse('orders:list'), {'status': 'ready'})
+        self.assertEqual(r.context['pager']['total'], 19)
+        self.assertEqual(r.context['pager']['query'], 'status=ready')
+        self.assertContains(r, 'status=ready&amp;page=2')
+
+    def test_single_page_has_no_pager(self):
+        r = self.client.get(reverse('orders:list'), {'status': 'delivered'})
+        self.assertNotContains(r, 'class="pager"')
+
+    def test_other_workshop_orders_not_counted(self):
+        ws2, _, c2, v2 = shop('B')
+        order(ws2, c2, v2)
+        self.assertEqual(self.client.get(reverse('orders:list')).context['pager']['total'], 40)
+
+    def test_page_number_gaps(self):
+        from apps.core.pagination import paginate
+        from django.test import RequestFactory
+        r = RequestFactory().get('/', {'page': 5})
+        _, pager = paginate(r, list(range(15 * 10)))
+        self.assertEqual(pager['numbers'], [1, None, 4, 5, 6, None, 10])
+
+
+class DataTableMarkupTests(TestCase):
+    """Every list table is a DataTable (desktop sorting + 15/page, cards on phones); the vendor files ship with the project."""
+    LIST_PAGES = ['invoices:list', 'customers:list', 'customers:reminders', 'customers:bookings', 'inventory:list',
+                  'reports:overview', 'team']
+    # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
+    NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html'}
+
+    def test_vendor_files_exist(self):
+        from django.conf import settings
+        for f in ('vendor/jquery.min.js', 'vendor/dataTables.min.js', 'js/tables.js'):
+            self.assertTrue((settings.BASE_DIR / 'static' / f).exists(), f)
+
+    def test_every_list_template_table_is_a_datatable(self):
+        from django.conf import settings
+        import re
+        bad = []
+        for path in (settings.BASE_DIR / 'templates').rglob('*.html'):
+            rel = str(path.relative_to(settings.BASE_DIR / 'templates'))
+            if rel in self.NOT_LISTS:
+                continue
+            for m in re.finditer(r'<table\b[^>]*>', path.read_text(encoding='utf8')):
+                if 'class="dt"' not in m.group(0):
+                    bad.append(rel)
+        self.assertEqual(bad, [])
+
+    def test_pages_load_datatables_and_have_thead(self):
+        ws, owner, c, v = shop('A')
+        order(ws, c, v, status='delivered', odometer=100)
+        Part.objects.create(workshop=ws, name='P', quantity=1)
+        BookingRequest.objects.create(workshop=ws, vehicle=v, preferred_date=timezone.localdate())
+        Vehicle.objects.filter(pk=v.pk).update(next_service_date=timezone.localdate())
+        self.client.login(username='o_A', password='pass123')
+        for name in self.LIST_PAGES:
+            html = self.client.get(reverse(name)).content.decode()
+            self.assertIn('vendor/dataTables.min.js', html, name)
+            self.assertIn('<table class="dt"', html, name)
+            self.assertIn('<thead>', html, name)
+
+    def test_cells_with_mixed_content_carry_sort_keys(self):
+        """Sort keys must be plain numbers even in the Arabic UI (no decimal comma), or DataTables sorts them as text."""
+        import re
+        ws, owner, c, v = shop('A')
+        o = order(ws, c, v, status='delivered')
+        WorkOrderItem.objects.create(order=o, kind='labor', description='W', quantity=1, unit_price=100)
+        Invoice.objects.create(workshop=ws, order=o)
+        Part.objects.create(workshop=ws, name='P', quantity=Decimal('7.5'))
+        self.client.login(username='o_A', password='pass123')
+        for lang in ('ar', 'en'):
+            self.client.post(reverse('set_language'), {'language': lang, 'next': '/'})
+            inv = self.client.get(reverse('invoices:list')).content.decode()
+            keys = re.findall(r'data-order="([^"]*)"', inv)
+            self.assertTrue(any(float(k) == 100 for k in keys if re.fullmatch(r'[\d.]+', k)), (lang, keys))
+            self.assertNotRegex(inv, r'data-order="\d+,\d+"')
+            inv = self.client.get(reverse('inventory:list')).content.decode()
+            self.assertIn('data-order="7.50"', inv)

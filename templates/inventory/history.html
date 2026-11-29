@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% load i18n %}{% block title %}{{ part.name }}{% endblock %}{% block content %}
+{% extends "base.html" %}{% load i18n %}{% load l10n %}{% block title %}{{ part.name }}{% endblock %}{% block content %}
 <div class="pagehead"><div><h1>{{ part.name }}</h1><div class="sub">{% translate "سجل حركة المخزون" %} · {% translate "الرصيد الحالي" %}: <b>{{ part.quantity|floatformat:"-2" }}</b>{% if part.is_low %} <span class="badge cancelled">{% translate "منخفض" %}</span>{% endif %}</div></div><a class="btn sec" href="{% url 'inventory:list' %}">{% translate "رجوع للمخزن" %}</a></div>
-<div class="card"><table><tr><th>{% translate "التاريخ" %}</th><th>{% translate "السبب" %}</th><th>{% translate "التغيّر" %}</th><th>{% translate "الرصيد بعد الحركة" %}</th><th>{% translate "بواسطة" %}</th></tr>
-{% for m in moves %}<tr><td class="muted">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+<div class="card"><table class="dt"><thead><tr><th data-m="title">{% translate "التاريخ" %}</th><th>{% translate "السبب" %}</th><th data-m="aside">{% translate "التغيّر" %}</th><th>{% translate "الرصيد بعد الحركة" %}</th><th>{% translate "بواسطة" %}</th></tr></thead><tbody>
+{% for m in moves %}<tr><td class="muted" data-order="{{ m.created_at|date:'Y-m-d H:i:s' }}">{{ m.created_at|date:"Y-m-d H:i" }}</td>
 <td>{{ m.get_reason_display }}{% if m.order %} · <a href="{% url 'orders:detail' m.order.pk %}">#{{ m.order.number }}</a>{% endif %}</td>
-<td><b dir="ltr" style="color:{% if m.delta > 0 %}var(--ok,#2ee08a){% else %}var(--bad,#ff5a4d){% endif %}">{% if m.delta > 0 %}+{% endif %}{{ m.delta|floatformat:"-2" }}</b></td>
+<td data-order="{{ m.delta|unlocalize }}"><b dir="ltr" style="color:{% if m.delta > 0 %}var(--ok,#2ee08a){% else %}var(--bad,#ff5a4d){% endif %}">{% if m.delta > 0 %}+{% endif %}{{ m.delta|floatformat:"-2" }}</b></td>
 <td>{{ m.balance_after|floatformat:"-2" }}</td><td class="muted">{{ m.user.display_name|default:"—" }}</td></tr>
-{% empty %}<tr><td colspan="5" class="empty"><svg class="ico"><use href="#i-box"/></svg>{% translate "لا توجد حركات مسجّلة بعد." %}</td></tr>{% endfor %}</table></div>{% endblock %}
+{% empty %}<tr><td colspan="5" class="empty"><svg class="ico"><use href="#i-box"/></svg>{% translate "لا توجد حركات مسجّلة بعد." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

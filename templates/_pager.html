@@ -1,0 +1,7 @@
+{% load i18n %}{% if pager.multiple %}<nav class="pager" aria-label="{% translate "الصفحات" %}">
+<span class="pinfo">{% blocktranslate with a=pager.first b=pager.last t=pager.total %}{{ a }}–{{ b }} من {{ t }}{% endblocktranslate %}</span>
+<span class="pbtns">{% with q=pager.query %}
+{% if pager.page.has_previous %}<a class="pb nav-a" rel="prev" aria-label="{% translate "السابق" %}" href="?{{ q }}{% if q %}&amp;{% endif %}page={{ pager.page.previous_page_number }}">‹</a>{% else %}<span class="pb nav-a off">‹</span>{% endif %}
+{% for n in pager.numbers %}{% if n is None %}<span class="pb gap">…</span>{% elif n == pager.page.number %}<span class="pb on" aria-current="page">{{ n }}</span>{% else %}<a class="pb" href="?{{ q }}{% if q %}&amp;{% endif %}page={{ n }}">{{ n }}</a>{% endif %}{% endfor %}
+{% if pager.page.has_next %}<a class="pb nav-a" rel="next" aria-label="{% translate "التالي" %}" href="?{{ q }}{% if q %}&amp;{% endif %}page={{ pager.page.next_page_number }}">›</a>{% else %}<span class="pb nav-a off">›</span>{% endif %}
+{% endwith %}</span></nav>{% endif %}

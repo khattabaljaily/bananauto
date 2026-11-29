@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 05:14+0300\n"
+"POT-Creation-Date: 2026-11-29 05:31+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -357,16 +357,16 @@ msgstr "Extended until %(d)s."
 msgid "تم حفظ شكل اللوحة."
 msgstr "Plate style saved."
 
-#: apps/core/views.py:139
+#: apps/core/views.py:140
 msgid "تم حفظ إعدادات الورشة."
 msgstr "Workshop settings saved."
 
-#: apps/core/views.py:170 templates/base.html:19 templates/base.html:65
+#: apps/core/views.py:171 templates/base.html:19 templates/base.html:65
 #: templates/dashboard.html:10 templates/workorders/list.html:2
 msgid "أوامر الشغل"
 msgstr "Work orders"
 
-#: apps/core/views.py:175 templates/base.html:23 templates/base.html:67
+#: apps/core/views.py:176 templates/base.html:23 templates/base.html:67
 #: templates/customers/list.html:2 templates/dashboard.html:11
 msgid "العملاء"
 msgstr "Customers"
@@ -425,39 +425,39 @@ msgstr "Hello, we've received your booking request for your car {plate} on {date
 msgid "خصوصي (الافتراضي)"
 msgstr "Private (default)"
 
-#: apps/customers/health.py:14
+#: apps/customers/health.py:15
 msgid "الصيانة الدورية متأخرة"
 msgstr "Periodic service is overdue"
 
-#: apps/customers/health.py:18
+#: apps/customers/health.py:19
 msgid "لا يوجد سجل صيانة بعد"
 msgstr "No service history yet"
 
-#: apps/customers/health.py:21
+#: apps/customers/health.py:22
 msgid "آخر صيانة قبل أكثر من سنة"
 msgstr "Last service was over a year ago"
 
-#: apps/customers/health.py:28
+#: apps/customers/health.py:29
 msgid "عطل يمس السلامة قيد المعالجة"
 msgstr "A safety-related fault is being handled"
 
-#: apps/customers/health.py:31
+#: apps/customers/health.py:32
 msgid "عطل يحتاج إصلاحاً قريباً قيد المعالجة"
 msgstr "A fault needing repair soon is being handled"
 
-#: apps/customers/health.py:33
+#: apps/customers/health.py:34
 msgid "ممتازة"
 msgstr "Excellent"
 
-#: apps/customers/health.py:33
+#: apps/customers/health.py:34
 msgid "جيدة"
 msgstr "Good"
 
-#: apps/customers/health.py:33
+#: apps/customers/health.py:34
 msgid "تحتاج انتباهاً"
 msgstr "Needs attention"
 
-#: apps/customers/health.py:33
+#: apps/customers/health.py:34
 msgid "حرجة"
 msgstr "Critical"
 
@@ -729,70 +729,70 @@ msgstr "Photo analysis"
 msgid "قراءة لوحة"
 msgstr "Plate reading"
 
-#: apps/workorders/views.py:98 apps/workorders/views.py:219
+#: apps/workorders/views.py:102 apps/workorders/views.py:223
 msgid "لا يمكن تعديل البنود بعد موافقة العميل."
 msgstr "Items cannot be changed after the customer approves."
 
-#: apps/workorders/views.py:106
+#: apps/workorders/views.py:110
 #, python-format
 msgid "تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط."
 msgstr "Warning: only %(q)s of \"%(name)s\" in stock."
 
-#: apps/workorders/views.py:109
+#: apps/workorders/views.py:113
 msgid "بيانات البند غير صحيحة: "
 msgstr "Invalid item details:"
 
-#: apps/workorders/views.py:201
+#: apps/workorders/views.py:205
 msgid "شخّص العطل أولاً ثم اطلب الشرح للعميل."
 msgstr "Diagnose the fault first, then ask for the customer explanation."
 
-#: apps/workorders/views.py:235
+#: apps/workorders/views.py:239
 #, python-format
 msgid "تمت إضافة %(n)s بند للعرض."
 msgstr "%(n)s items added to the quote."
 
-#: apps/workorders/views.py:247
+#: apps/workorders/views.py:251
 msgid "الصورة كبيرة (الحد 5 ميجابايت)."
 msgstr "The photo is too large (5 MB max)."
 
-#: apps/workorders/views.py:251
+#: apps/workorders/views.py:255
 msgid "ارفع صورة صحيحة."
 msgstr "Upload a valid image."
 
-#: apps/workorders/views.py:297
+#: apps/workorders/views.py:301
 msgid "تم حفظ مناطق العطل."
 msgstr "Fault areas saved."
 
-#: apps/workorders/views.py:330
+#: apps/workorders/views.py:334
 msgid "لم تصل صورة."
 msgstr "No photo received."
 
-#: apps/workorders/views.py:353
+#: apps/workorders/views.py:357
 msgid "اكتب رقم اللوحة أو صوّرها."
 msgstr "Enter the plate number or take a photo of it."
 
-#: apps/workorders/views.py:355
+#: apps/workorders/views.py:359
 msgid "اكتب شكوى العميل (يمكنك الإملاء بالصوت)."
 msgstr "Enter the customer complaint (you can dictate it)."
 
-#: apps/workorders/views.py:357
+#: apps/workorders/views.py:361
 msgid "سيارة جديدة: أدخل اسم العميل وهاتفه."
 msgstr "New vehicle: enter the customer name and phone."
 
-#: apps/workorders/views.py:385
+#: apps/workorders/views.py:389
 #, python-format
 msgid "تم فتح الأمر، لكن التشخيص تعذّر: %(e)s"
 msgstr "The order was opened, but the diagnosis failed: %(e)s"
 
-#: apps/workorders/views.py:426
+#: apps/workorders/views.py:430
 msgid "المنصة مشغولة، أخلِها أولاً."
 msgstr "The bay is occupied, clear it first."
 
-#: apps/workorders/views.py:451
+#: apps/workorders/views.py:455
 msgid "المنصة مشغولة بسيارة أخرى."
 msgstr "The bay is occupied by another vehicle."
 
-#: apps/workorders/views.py:453
+#: apps/workorders/views.py:457
 msgid "لا يمكن وضع أمر منتهٍ على منصة."
 msgstr "A finished order cannot be placed on a bay."
 
@@ -896,6 +896,23 @@ msgstr "Profit per order and per technician"
 #: templates/_hero.html:5
 msgid "بنان لتقنية المعلومات"
 msgstr "Banan Information Technology"
+
+#: templates/_pager.html:1
+msgid "الصفحات"
+msgstr "Pages"
+
+#: templates/_pager.html:2
+#, python-format
+msgid "%(a)s–%(b)s من %(t)s"
+msgstr "%(a)s–%(b)s of %(t)s"
+
+#: templates/_pager.html:4 templates/base.html:74
+msgid "السابق"
+msgstr "Previous"
+
+#: templates/_pager.html:6 templates/base.html:74
+msgid "التالي"
+msgstr "Next"
 
 #: templates/_scripts.html:3
 msgid "طيّ القائمة"
@@ -1235,7 +1252,31 @@ msgstr "to open"
 msgid "للإغلاق"
 msgstr "to close"
 
-#: templates/base.html:84
+#: templates/base.html:74
+msgid "_START_–_END_ من _TOTAL_"
+msgstr "_START_–_END_ of _TOTAL_"
+
+#: templates/base.html:74
+msgid "لا توجد بيانات"
+msgstr "No data"
+
+#: templates/base.html:74
+msgid "ترتيب حسب"
+msgstr "Sort by"
+
+#: templates/base.html:74
+msgid "عكس الاتجاه"
+msgstr "Reverse order"
+
+#: templates/base.html:74
+msgid "الأولى"
+msgstr "First"
+
+#: templates/base.html:74
+msgid "الأخيرة"
+msgstr "Last"
+
+#: templates/base.html:86
 msgid "لا نتائج"
 msgstr "No results"
 

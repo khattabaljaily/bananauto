@@ -3,7 +3,7 @@
 <div class="split"><div>
 <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><b>{{ n_orders }}</b><span>{% translate "أوامر شغل" %}</span></div><div class="kpi"><b>{{ users|length }}</b><span>{% translate "مستخدمون" %}</span></div>
 <div class="kpi"><b>{{ ai_used }}/{{ w.ai_monthly_limit }}</b><span>{% translate "ذكاء اصطناعي" %} · ≈ <bdi dir="ltr">${{ ai_cost|money }}</bdi></span></div></div>
-<div class="card"><h2>{% translate "المستخدمون" %}</h2><table><tr><th>{% translate "الاسم" %}</th><th>{% translate "الدور" %}</th><th>{% translate "الحالة" %}</th></tr>{% for u in users %}<tr><td>{{ u.display_name }}</td><td>{{ u.get_role_display }}</td><td>{% if u.is_active %}{% translate "نشط" %}{% else %}{% translate "موقوف" %}{% endif %}</td></tr>{% endfor %}</table></div></div>
+<div class="card"><h2>{% translate "المستخدمون" %}</h2><table class="dt"><thead><tr><th data-m="title">{% translate "الاسم" %}</th><th>{% translate "الدور" %}</th><th data-m="aside">{% translate "الحالة" %}</th></tr></thead><tbody>{% for u in users %}<tr><td>{{ u.display_name }}</td><td>{{ u.get_role_display }}</td><td>{% if u.is_active %}{% translate "نشط" %}{% else %}{% translate "موقوف" %}{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
 <form method="post" class="card">{% csrf_token %}<h2>{% translate "الاشتراك والحدود" %}</h2>
 {% for f in form %}<p>{% if f.name == 'is_active' %}<label style="display:flex;gap:8px;align-items:center;color:var(--ink)">{{ f }} {{ f.label }}</label>{% else %}{{ f.label_tag }}{{ f }}{% endif %}{{ f.errors }}</p>{% endfor %}
 <button class="btn amber block">{% translate "حفظ" %}</button></form></div>{% endblock %}
