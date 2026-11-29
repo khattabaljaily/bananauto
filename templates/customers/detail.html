@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load i18n %}{% block content %}
-<div class="pagehead"><div><h1>{{ customer.name }}</h1><div class="sub" dir="ltr" style="text-align:end"><bdi dir="ltr">{{ customer.phone }}</bdi></div></div></div>
+<div class="pagehead"><div><h1>{{ customer.name }}</h1><div class="sub" dir="ltr" style="text-align:end"><bdi dir="ltr">{{ customer.phone }}</bdi></div></div>{% if user.role == 'owner' %}<a class="btn sec noprint" href="{% url 'finance:customer' customer.pk %}"><svg class="ico"><use href="#i-file"/></svg>{% translate "كشف حساب" %}</a>{% endif %}</div>
 <div class="custgrid">
 <div class="card vcard"><div class="vhead"><h2>{% translate "السيارات" %} <span class="muted">· {{ vehicles|length }}</span></h2><a class="btn sm" href="{% url 'customers:vehicle_create' customer.pk %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "سيارة" %}</a></div>
 {% for v in vehicles %}<article class="vrow">

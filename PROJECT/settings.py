@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     'apps.inventory',
     'apps.reports',
     'apps.roadside',
+    'apps.finance',
 ]
 
 MIDDLEWARE = [
@@ -92,6 +93,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.core.middleware.WorkshopMiddleware',
+    'apps.finance.middleware.CurrentUserMiddleware',
 ]
 
 ROOT_URLCONF = 'PROJECT.urls'

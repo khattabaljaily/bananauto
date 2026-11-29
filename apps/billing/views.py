@@ -10,10 +10,10 @@ import qrcode
 import qrcode.image.svg
 
 from apps.core.audit import log as audit
-from apps.core.decorators import STAFF, workshop_required
+from apps.core.decorators import OWNER, STAFF, workshop_required
 from apps.workorders.models import WorkOrder
 from .forms import PaymentForm
-from .models import Invoice
+from .models import Invoice, Payment
 from django.utils import translation
 from django.utils.html import format_html
 from django.utils.translation import gettext as _, gettext_noop
@@ -77,7 +77,7 @@ def invoice_detail(request, pk):
     qrcode.make(verify_url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
     return render(request, 'billing/detail.html', {
         'invoice': inv, 'qr_svg': buf.getvalue().decode(), 'verify_url': verify_url, 'items': inv.order.items.filter(approval='approved'),
-        'payments': inv.payments.all(), 'form': PaymentForm(initial={'amount': inv.balance.quantize(Decimal('0.01'))}),
+        'payments': inv.payments.select_related('cashbox'), 'form': PaymentForm(initial={'amount': inv.balance.quantize(Decimal('0.01'))}, workshop=request.workshop),
         'print': request.GET.get('print') == '1'})
 
 
@@ -112,7 +112,7 @@ def invoice_print(request, pk):
 @require_POST
 def payment_add(request, pk):
     inv = get_object_or_404(Invoice, pk=pk, workshop=request.workshop)
-    form = PaymentForm(request.POST)
+    form = PaymentForm(request.POST, workshop=request.workshop)
     if form.is_valid():
         amount = form.cleaned_data['amount']
         if amount <= 0 or amount > inv.balance:
@@ -122,6 +122,18 @@ def payment_add(request, pk):
             p.invoice = inv
             p.save()
             audit(request, 'payment_add', f'#{inv.number}', f'{p.amount} ({p.method})')
+    return redirect('invoices:detail', pk=inv.pk)
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def payment_cancel(request, pk, payment_pk):
+    """Undo a wrongly recorded payment. The ledger keeps the original and posts a reversal dated today."""
+    inv = get_object_or_404(Invoice, pk=pk, workshop=request.workshop)
+    p = get_object_or_404(Payment, pk=payment_pk, invoice=inv)
+    audit(request, 'payment_cancel', f'#{inv.number}', f'{p.amount} ({p.method})')
+    p.delete()
+    messages.success(request, _('أُلغيت الدفعة وسُجّل قيد عكسي في الحسابات.'))
     return redirect('invoices:detail', pk=inv.pk)
 
 

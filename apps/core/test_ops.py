@@ -277,7 +277,12 @@ class EnglishUiTests(TestCase):
                 reverse('customers:vehicle_detail', args=[self.v.pk]), reverse('customers:reminders'),
                 reverse('customers:bookings'), reverse('invoices:list'), reverse('invoices:detail', args=[self.inv.pk]),
                 reverse('inventory:list'), reverse('inventory:history', args=[self.part.pk]),
-                reverse('reports:overview'), reverse('workshop_settings'), reverse('team')]
+                reverse('reports:overview'), reverse('workshop_settings'), reverse('team'),
+                reverse('finance:home'), reverse('finance:entries'), reverse('finance:cashboxes'), reverse('expenses'),
+                reverse('finance:customer', args=[self.c.pk]), reverse('finance:customer', args=[self.c.pk]) + f'?vehicle={self.v.pk}']
+        Payment.objects.create(invoice=self.inv, amount=5, method='cash').delete()   # a reversal row must read in English too
+        from apps.finance.models import Cashbox
+        urls.append(reverse('finance:cashbox', args=[Cashbox.objects.get(workshop=self.ws, kind='cash').pk]))
         leaks = []
         for u in urls:
             r = self.client.get(u)
@@ -353,7 +358,9 @@ class DataTableMarkupTests(TestCase):
     LIST_PAGES = ['invoices:list', 'customers:list', 'customers:reminders', 'customers:bookings', 'inventory:list',
                   'reports:overview', 'team']
     # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
-    NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html'}
+    NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html',
+                 # account statements (running balance: never re-sorted or paged), the finance summary, cash-box edit rows
+                 'finance/statement.html', 'finance/home.html', 'finance/cashboxes.html'}
 
     def test_vendor_files_exist(self):
         from django.conf import settings

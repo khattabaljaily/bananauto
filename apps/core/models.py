@@ -108,6 +108,8 @@ class Expense(WorkshopOwned):
     amount = models.DecimalField(_('المبلغ'), max_digits=10, decimal_places=2)
     date = models.DateField(_('التاريخ'))
     note = models.CharField(_('ملاحظة'), max_length=200, blank=True)
+    cashbox = models.ForeignKey('finance.Cashbox', null=True, blank=True, on_delete=models.PROTECT, related_name='+',
+                                verbose_name=_('الخزينة'))  # empty → the workshop's cash box
     created_by = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
     class Meta:

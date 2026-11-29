@@ -25,6 +25,7 @@ urlpatterns = [
     path('inventory/', include('apps.inventory.urls')),
     path('reports/', include('apps.reports.urls')),
     path('invoices/', include('apps.billing.urls')),
+    path('finance/', include('apps.finance.urls')),
 ]
 
 from django.conf import settings

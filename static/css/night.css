@@ -1208,3 +1208,18 @@ html.day .ba-spinner{background:rgba(255,255,255,.97)}
 .days{padding-bottom:4px}
 .sech{margin:20px 4px 10px}
 @media(max-width:700px){.tile{padding:10px 12px}.tile .ti{width:32px;height:32px;margin:0}.tile b{font-size:1.4rem}.tile span{font-size:.76rem}.ringc,.rev{padding:14px}}
+
+/* ───────── finance: ledger rows (reversal entries / reversed originals stay visible, marked) ───────── */
+.fin-tag{display:inline-block;padding:0 8px;border-radius:999px;font-size:.7rem;font-weight:800;border:1px solid var(--line2);color:var(--slate);vertical-align:middle}
+.fin-tag.rev{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.fin-note{font-size:.8rem;margin-top:2px}
+tr.fin-x td{opacity:.55}tr.fin-x td .fin-amt{text-decoration:line-through}
+tr.fin-r td .fin-amt{color:var(--bad)}
+.fin-tbl{overflow-x:auto}.fin-tbl table{min-width:640px}
+.fin-tbl td.n,.fin-tbl th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fin-sum td{font-weight:800;border-top:2px solid var(--line2)}
+.fin-box{display:flex;flex-direction:column;gap:2px}
+.fin-box b{font-size:1.6rem}
+.fin-list{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}.fin-list:last-child{border:0}
+.fin-list b{font-variant-numeric:tabular-nums}
+[data-for]{display:none}[data-for].on{display:block}

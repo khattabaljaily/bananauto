@@ -46,4 +46,6 @@ class Payment(models.Model):
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='payments')
     amount = models.DecimalField(_('المبلغ'), max_digits=10, decimal_places=2)
     method = models.CharField(_('الطريقة'), max_length=10, choices=METHODS, default='cash')
+    cashbox = models.ForeignKey('finance.Cashbox', null=True, blank=True, on_delete=models.PROTECT, related_name='+',
+                                verbose_name=_('الخزينة'))  # empty → cash box for cash, bank for card / transfer
     paid_at = models.DateTimeField(default=timezone.now)

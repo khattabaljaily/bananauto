@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "الحسابات" %}{% endblock %}{% block content %}
+{% with cur=request.workshop.currency %}
+<div class="pagehead"><div><h1>{% translate "الحسابات" %}</h1><div class="sub">{{ month|date:"Y-m" }}</div></div>
+<div class="inline noprint" style="max-width:560px"><form method="get" class="inline"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><button class="btn sec" style="flex:0">{% translate "عرض" %}</button></form>
+<a class="btn sec" href="{% url 'finance:entries' %}" style="flex:0">{% translate "كل الحركات" %}</a><a class="btn sec" href="{% url 'finance:cashboxes' %}" style="flex:0">{% translate "الخزائن" %}</a></div></div>
+
+<div class="kpis">
+{% for b in boxes %}{% if b.is_active %}<a class="kpi" style="--c:{% if b.kind == 'cash' %}var(--ok){% else %}var(--info){% endif %}" href="{% url 'finance:cashbox' b.pk %}"><div class="ic"><svg class="ico"><use href="#i-{% if b.kind == 'cash' %}coin{% else %}store{% endif %}"/></svg></div><b>{{ b.bal|money }}</b><span>{{ b }} · {% translate "كشف" %}</span></a>{% endif %}{% endfor %}
+<div class="kpi" style="--c:var(--amber)"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ receivable_total|money }}</b><span>{% translate "مستحق على العملاء" %}</span></div>
+<div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ payable_total|money }}</b><span>{% translate "مستحق للموردين" %}</span></div>
+</div>
+
+<div class="split">
+<div class="card"><h2>{% translate "حركة النقدية هذا الشهر" %}</h2>
+<div class="grid2">
+<div><h3 style="margin-top:0;color:var(--ok)">{% translate "الداخل" %}</h3>{% for label, v in cash_in %}<div class="fin-list"><span>{{ label }}</span><b>{{ v|money }}</b></div>{% endfor %}
+<div class="fin-list"><span><b>{% translate "الإجمالي" %}</b></span><b style="color:var(--ok)">{{ total_in|money }}</b></div></div>
+<div><h3 style="margin-top:0;color:var(--bad)">{% translate "الخارج" %}</h3>{% for label, v in cash_out %}<div class="fin-list"><span>{{ label }}</span><b>{{ v|money }}</b></div>{% endfor %}
+<div class="fin-list"><span><b>{% translate "الإجمالي" %}</b></span><b style="color:var(--bad)">{{ total_out|money }}</b></div></div>
+</div>
+<div class="fin-list" style="margin-top:10px;font-size:1.05rem"><span><b>{% translate "صافي حركة الشهر" %}</b></span><b>{{ net|money }} {{ cur }}</b></div>
+<p class="muted" style="font-size:.85rem;margin:10px 0 0">{% translate "فواتير صدرت هذا الشهر" %}: <b>{{ sales|money }}</b> · {% translate "مشتريات استُلمت" %}: <b>{{ purchases|money }}</b> · {% translate "التحويلات بين الخزائن لا تُحسب هنا." %}</p>
+{% if by_cat %}<h3>{% translate "المصروفات حسب البند" %}</h3>{% for label, v in by_cat %}<div class="fin-list"><span>{{ label }}</span><b>{{ v|money }}</b></div>{% endfor %}{% endif %}
+</div>
+
+<div class="card noprint"><h2>{% translate "سند جديد" %}</h2>
+<form method="post" action="{% url 'finance:voucher_add' %}" id="vform">{% csrf_token %}
+<p><label>{% translate "النوع" %}</label><select name="kind" id="vkind">{% for code, label in voucher_kinds %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></p>
+<p><label>{% translate "الخزينة" %}</label><select name="cashbox">{% for b in active_boxes %}<option value="{{ b.pk }}">{{ b }}</option>{% endfor %}</select></p>
+<p data-for="transfer"><label>{% translate "إلى خزينة" %}</label><select name="to_cashbox">{% for b in active_boxes %}<option value="{{ b.pk }}"{% if forloop.counter == 2 %} selected{% endif %}>{{ b }}</option>{% endfor %}</select></p>
+<p data-for="supplier_payment"><label>{% translate "المورّد" %}</label><select name="supplier"><option value="">—</option>{% for s in suppliers %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></p>
+<p><label>{% translate "المبلغ" %}</label><input name="amount" type="number" step="0.01" min="0.01" required></p>
+<p><label>{% translate "التاريخ" %}</label><input name="date" type="date" value="{{ today|date:'Y-m-d' }}" required></p>
+<p><label>{% translate "ملاحظة" %}</label><input name="note" maxlength="200"></p>
+<button class="btn block"><svg class="ico"><use href="#i-plus"/></svg>{% translate "تسجيل" %}</button>
+<p class="muted" style="font-size:.8rem;margin:10px 0 0">{% translate "المصروفات تُسجّل من صفحة" %} <a href="{% url 'expenses' %}">{% translate "المصروفات" %}</a>{% translate "، وتحصيل الفواتير من صفحة الفاتورة." %}</p>
+</form></div>
+</div>
+
+<div class="grid2">
+<div class="card"><h2>{% translate "العملاء المدينون" %}</h2>{% for pk, name, b in receivables %}<div class="fin-list"><a href="{% url 'finance:customer' pk %}">{{ name }}</a><b>{{ b|money }}</b></div>{% empty %}<p class="muted">{% translate "لا توجد مبالغ مستحقة على العملاء." %}</p>{% endfor %}</div>
+<div class="card"><h2>{% translate "مستحق للموردين" %}</h2>{% for pk, name, b in payables %}<div class="fin-list"><a href="{% url 'finance:supplier' pk %}">{{ name }}</a><b>{{ b|money }}</b></div>{% empty %}<p class="muted">{% translate "لا توجد مبالغ مستحقة للموردين." %}</p>{% endfor %}</div>
+</div>
+
+<div class="card"><div class="row"><h2 style="margin:0">{% translate "آخر الحركات" %}</h2><a class="btn sec sm noprint" href="{% url 'finance:entries' %}">{% translate "كل الحركات" %}</a></div>
+<div class="fin-tbl"><table><thead><tr><th>{% translate "التاريخ" %}</th><th>{% translate "البيان" %}</th><th>{% translate "الخزينة" %}</th><th class="n">{% translate "داخل" %}</th><th class="n">{% translate "خارج" %}</th><th>{% translate "بواسطة" %}</th></tr></thead><tbody>
+{% for e in recent %}<tr class="{% if e.is_reversal %}fin-r{% elif e.was_reversed %}fin-x{% endif %}"><td>{{ e.date|date:"Y-m-d" }}</td><td>{% include "finance/_entry.html" %}</td><td>{{ e.cashbox|default:"" }}</td><td class="n fin-amt">{% if e.cash > 0 %}{{ e.cash|money }}{% endif %}</td><td class="n fin-amt">{% if e.cash < 0 %}{{ e.cash|money|cut:"-" }}{% endif %}</td><td class="muted">{{ e.created_by.display_name|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="muted" style="text-align:center">{% translate "لا توجد حركات بعد." %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endwith %}
+<script>(function(){var k=document.getElementById('vkind');function f(){document.querySelectorAll('#vform [data-for]').forEach(function(el){el.classList.toggle('on',el.getAttribute('data-for')===k.value)})}k.addEventListener('change',f);f()})();</script>
+{% endblock %}

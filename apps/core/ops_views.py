@@ -15,6 +15,9 @@ from django.utils.translation import get_language_bidi, gettext as _
 from django.views.decorators.http import require_GET, require_POST
 from django.views.decorators.cache import never_cache
 
+from apps.finance.models import Cashbox
+from apps.finance.services import ensure_cashboxes
+
 from .audit import log as audit
 from .decorators import OWNER, STAFF, workshop_required
 from .models import ActivityLog, Expense, Notification
@@ -65,7 +68,8 @@ def month_start(request):
 def expenses(request):
     start = month_start(request)
     end = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
-    qs = Expense.objects.filter(workshop=request.workshop, date__gte=start, date__lt=end)
+    ensure_cashboxes(request.workshop.pk)
+    qs = Expense.objects.filter(workshop=request.workshop, date__gte=start, date__lt=end).select_related('cashbox')
     if request.method == 'POST':
         try:
             amount = float(request.POST.get('amount', ''))
@@ -73,15 +77,17 @@ def expenses(request):
         except ValueError:
             amount, when = 0, None
         cat = request.POST.get('category')
+        box = Cashbox.objects.filter(pk=request.POST.get('cashbox') or 0, workshop=request.workshop, is_active=True).first()
         if amount > 0 and when and cat in dict(Expense.CATEGORIES):
-            e = Expense.objects.create(workshop=request.workshop, category=cat, amount=amount, date=when,
+            e = Expense.objects.create(workshop=request.workshop, category=cat, amount=amount, date=when, cashbox=box,
                                        note=request.POST.get('note', '')[:200], created_by=request.user)
             audit(request, 'expense_add', e.get_category_display(), e.amount)
             return redirect(f"{reverse('expenses')}?month={when:%Y-%m}")
         messages.error(request, _('اكتب مبلغاً صحيحاً وتاريخاً وبنداً.'))
     return render(request, 'core/expenses.html', {
         'items': qs, 'month': start, 'total': qs.aggregate(s=Sum('amount'))['s'] or 0,
-        'categories': Expense.CATEGORIES, 'today': timezone.localdate()})
+        'categories': Expense.CATEGORIES, 'today': timezone.localdate(),
+        'boxes': Cashbox.objects.filter(workshop=request.workshop, is_active=True)})
 
 
 @workshop_required(roles=OWNER)

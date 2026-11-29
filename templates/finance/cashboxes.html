@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load i18n %}{% load l10n %}{% block title %}{% translate "الخزائن" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "الخزائن" %}</h1><div class="sub">{% translate "النقدية والحسابات البنكية التي تدخل وتخرج منها الأموال" %}</div></div><a class="btn sec noprint" href="{% url 'finance:home' %}">{% translate "الحسابات" %}</a></div>
+<div class="card"><h2>{% translate "خزينة جديدة" %}</h2><form method="post" class="inline">{% csrf_token %}
+<input name="name" maxlength="60" placeholder="{% translate "الاسم (مثال: خزينة الفرع)" %}" required><select name="kind">{% for code, label in kinds %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
+<input name="opening_balance" type="number" step="0.01" placeholder="{% translate "الرصيد الافتتاحي" %}"><button class="btn" style="flex:0"><svg class="ico"><use href="#i-plus"/></svg>{% translate "إضافة" %}</button></form></div>
+<div class="card"><div class="fin-tbl"><table><thead><tr><th>{% translate "الاسم" %}</th><th>{% translate "النوع" %}</th><th>{% translate "الرصيد الافتتاحي" %}</th><th>{% translate "نشطة" %}</th><th></th><th class="n">{% translate "الرصيد الحالي" %}</th><th></th></tr></thead><tbody>
+{% for b in boxes %}<tr>
+<td><form method="post" id="cb{{ b.pk }}">{% csrf_token %}<input type="hidden" name="pk" value="{{ b.pk }}"></form><input form="cb{{ b.pk }}" name="name" maxlength="60" value="{{ b.name }}" placeholder="{{ b }}"></td>
+<td><select form="cb{{ b.pk }}" name="kind">{% for code, label in kinds %}<option value="{{ code }}"{% if b.kind == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+<td><input form="cb{{ b.pk }}" name="opening_balance" type="number" step="0.01" value="{{ b.opening_balance|unlocalize }}" style="max-width:140px"></td>
+<td><select form="cb{{ b.pk }}" name="is_active"><option value="on"{% if b.is_active %} selected{% endif %}>{% translate "نعم" %}</option><option value="off"{% if not b.is_active %} selected{% endif %}>{% translate "لا" %}</option></select></td>
+<td><button form="cb{{ b.pk }}" class="btn sec sm">{% translate "حفظ" %}</button></td>
+<td class="n"><b>{{ b.bal|money }}</b></td><td><a class="btn sec sm" href="{% url 'finance:cashbox' b.pk %}">{% translate "كشف" %}</a></td></tr>{% endfor %}
+</tbody></table></div><p class="muted" style="font-size:.82rem">{% translate "تعديل الرصيد الافتتاحي لا يمسح القديم: يُسجَّل قيد عكسي ثم القيمة الجديدة." %}</p></div>{% endblock %}

@@ -8,4 +8,5 @@ urlpatterns = [
     path('<int:pk>/', views.invoice_detail, name='detail'),
     path('<int:pk>/print/', views.invoice_print, name='print'),
     path('<int:pk>/pay/', views.payment_add, name='pay'),
+    path('<int:pk>/payments/<int:payment_pk>/cancel/', views.payment_cancel, name='payment_cancel'),
 ]
