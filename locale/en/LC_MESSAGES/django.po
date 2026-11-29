@@ -4199,3 +4199,9 @@ msgstr "Submit rating"
 
 #~ msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)"
 #~ msgstr "Feature disabled (Claude key not set)"
+
+msgid "المالية والحسابات"
+msgstr "Finance & accounts"
+
+msgid "المخزن والمشتريات"
+msgstr "Stock & purchasing"
