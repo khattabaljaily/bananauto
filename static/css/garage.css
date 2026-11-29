@@ -39,9 +39,9 @@ html.day .neon-on .neon{animation:neon 1.1s steps(1) both}
 @media(max-width:1000px),(max-height:760px){.auth-pitch{display:none}.auth-pitch~.auth-box{padding-top:36px}}
 
 /* the car */
-.g-stage{width:min(600px,86%);margin:auto;perspective:900px}
+.g-stage{width:min(660px,92%);margin:auto;perspective:900px}
 .g-car{position:relative;cursor:pointer;transform:translate3d(calc(var(--px,0)*14px),0,0) rotateY(calc(var(--px,0)*-5deg)) rotateX(calc(var(--py,0)*2deg));transition:transform .5s cubic-bezier(.2,.9,.2,1);
-  -webkit-box-reflect:below -6px linear-gradient(transparent 62%,rgba(255,255,255,.16))}
+  -webkit-box-reflect:below -24px linear-gradient(transparent 62%,rgba(255,255,255,.16))}
 .g-car svg.lc{display:block;width:100%;height:auto;overflow:visible;filter:brightness(var(--amb,.32)) saturate(.9);transition:filter 1.8s}
 .garage.ceil .g-car svg.lc{--amb:1}
 .lc text{font-family:Cairo,sans-serif}
@@ -50,7 +50,7 @@ html.day .neon-on .neon{animation:neon 1.1s steps(1) both}
 .g-ind{stroke:#4a3414;fill:none}
 .g-fog{fill:#1a2230;transition:fill .4s}
 .g-grille-glow{fill:#fba51a;opacity:0;transition:opacity .25s}
-.g-lid{transform:translateY(-64px);transition:transform .45s cubic-bezier(.5,0,.2,1)}
+.g-lid{transform:translateY(-70px);transition:transform .45s cubic-bezier(.5,0,.2,1)}
 .garage.drl .g-drl{stroke:#eaf6ff;animation:drlsweep .9s ease-out both}
 @keyframes drlsweep{0%{stroke-dasharray:0 200}100%{stroke-dasharray:200 0}}
 .garage.beam .g-lamp rect{fill:url(#gLens)}
@@ -58,16 +58,16 @@ html.day .neon-on .neon{animation:neon 1.1s steps(1) both}
 
 /* light: glows, anamorphic flare, cones toward the viewer, pool on the floor */
 .g-glow,.g-flare{position:absolute;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .6s}
-.g-glow{top:47%;width:40%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+.g-glow{top:45.5%;width:34%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
   background:radial-gradient(circle,#fffef4 0,rgba(255,246,220,.85) 7%,rgba(255,232,190,.28) 22%,rgba(170,210,255,.08) 42%,transparent 66%)}
-.g-glow.l{left:23.4%}.g-glow.r{left:76.6%}
-.g-flare{top:47%;left:-25%;width:150%;height:10px;translate:0 -50%;
-  background:radial-gradient(ellipse 22% 50% at 32.3% 50%,rgba(160,210,255,.9),transparent),radial-gradient(ellipse 22% 50% at 67.7% 50%,rgba(160,210,255,.9),transparent),
+.g-glow.l{left:16.2%}.g-glow.r{left:83.8%}
+.g-flare{top:45.5%;left:-25%;width:150%;height:10px;translate:0 -50%;
+  background:radial-gradient(ellipse 22% 50% at 27.5% 50%,rgba(160,210,255,.9),transparent),radial-gradient(ellipse 22% 50% at 72.5% 50%,rgba(160,210,255,.9),transparent),
   linear-gradient(90deg,transparent,rgba(120,180,255,.35) 25%,rgba(120,180,255,.35) 75%,transparent)}
 .g-cone{position:absolute;z-index:-1;pointer-events:none;top:30%;height:160%;width:60%;opacity:0;transition:opacity .9s;mix-blend-mode:screen;filter:blur(6px);
   background:linear-gradient(180deg,rgba(255,244,214,.2),rgba(255,236,200,.04) 45%,transparent 70%)}
-.g-cone.l{left:0;clip-path:polygon(40% 0,46% 0,40% 100%,-60% 100%)}
-.g-cone.r{right:0;clip-path:polygon(54% 0,60% 0,160% 100%,60% 100%)}
+.g-cone.l{left:0;clip-path:polygon(24% 0,30% 0,24% 100%,-60% 100%)}
+.g-cone.r{right:0;clip-path:polygon(70% 0,76% 0,160% 100%,76% 100%)}
 .g-pool{position:absolute;z-index:-1;left:-20%;right:-20%;bottom:-30%;height:70%;opacity:0;transition:opacity 1s;pointer-events:none;
   background:radial-gradient(ellipse 50% 40% at 50% 40%,rgba(255,236,196,.28),transparent 70%)}
 .garage.beam .g-glow{opacity:1}.garage.beam .g-flare{opacity:.85}.garage.beam .g-cone{opacity:1}.garage.beam .g-pool{opacity:1}
@@ -81,7 +81,7 @@ html.day .neon-on .neon{animation:neon 1.1s steps(1) both}
 /* password focus → eyes closed (shy), reveal → peek */
 .garage.shy .g-lid{transform:none}
 .garage.shy .g-glow,.garage.shy .g-flare,.garage.shy .g-cone{opacity:0}
-.garage.shy.peek .g-lid{transform:translateY(-28px)}
+.garage.shy.peek .g-lid{transform:translateY(-32px)}
 .garage.shy.peek .g-glow{opacity:.45}
 
 /* error → hazard lights, click → lock chirp */
@@ -106,7 +106,7 @@ html.day .neon-on .neon{animation:neon 1.1s steps(1) both}
 @media(max-width:1000px){
   .auth .garage{display:flex;order:-1;height:270px;justify-content:flex-end}
   .garage .g-hud{display:none}
-  .garage .g-stage{width:min(300px,64%);margin:auto auto 34px}
+  .garage .g-stage{width:min(330px,72%);margin:auto auto 34px}
   .g-ceil{height:110px}
 }
 @media(prefers-reduced-motion:reduce){.g-car{transition:none;transform:none}.g-dust{display:none}}

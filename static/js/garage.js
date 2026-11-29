@@ -28,7 +28,7 @@
   var plate=document.getElementById('g-plate'),def=plate.textContent;
   var who=document.querySelector('input[name=workshop_name],input[name=username],input[name=email]');
   function setPlate(v){v=(v||'').trim().split('@')[0].slice(0,14);plate.textContent=v?v.toUpperCase():def;
-    if(plate.textContent.length>7)plate.setAttribute('textLength',92);else plate.removeAttribute('textLength')}
+    if(plate.textContent.length>7)plate.setAttribute('textLength',132);else plate.removeAttribute('textLength')}
   if(who){plate.setAttribute('lengthAdjust','spacingAndGlyphs');setPlate(who.value);
     who.addEventListener('input',function(){setPlate(who.value);pulse('key',140)})}
 
@@ -64,7 +64,7 @@
     if(!g.offsetParent){requestAnimationFrame(frame);return}
     cx2.clearRect(0,0,w,h);
     var lit=g.classList.contains('beam')&&!g.classList.contains('shy'),cr=car.getBoundingClientRect(),gr=g.getBoundingClientRect(),
-        ly=cr.top-gr.top+cr.height*.47,l1=cr.left-gr.left+cr.width*.234,l2=cr.left-gr.left+cr.width*.766;
+        ly=cr.top-gr.top+cr.height*.455,l1=cr.left-gr.left+cr.width*.162,l2=cr.left-gr.left+cr.width*.838;
     dots.forEach(function(d){d.x=(d.x+d.vx+1)%1;d.y=(d.y+d.vy+1)%1;var x=d.x*w,y=d.y*h,a=.08;
       if(lit&&y>ly-40){var s=Math.max(0,1-Math.min(Math.abs(x-l1),Math.abs(x-l2))/(120+(y-ly)*.9));a+=s*.8}
       cx2.globalAlpha=a;cx2.fillStyle='#fff3d6';cx2.beginPath();cx2.arc(x,y,d.r,0,6.283);cx2.fill()});
