@@ -1025,4 +1025,4 @@ class CompactRailTests(Base):
         links = re.findall(r'<a class="nav[^"]*" href="[^"]+"([^>]*)>', rail)
         self.assertTrue(links)
         self.assertTrue(all('data-tip="' in l for l in links))
-        self.assertRegex(html, r'<div class="side-foot">.*?class="logout-form"')
+        self.assertRegex(html, r'(?s)<div class="side-foot">.*?class="logout-form"')
