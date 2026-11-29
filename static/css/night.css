@@ -822,3 +822,26 @@ html[dir=ltr] .nav:before{border-radius:0 4px 4px 0}
 /* compact rail: keep the bar on the rail's outer edge, like before */
 @media(min-width:992px){html:not(.side-pinned) .nav.on:before,html:not(.side-pinned) .nav:before{inset-inline-end:-20px}}
 html.day .nav.on{background:linear-gradient(135deg,#132539,#21436b);color:#fff}
+
+/* ── date / month / time fields ──
+   The browser draws its own picker arrow flush against the border and ignores padding. Hide it, draw an icon at the
+   same 16px inset the selects use, and stretch the native indicator (invisible) over the whole field so a tap anywhere
+   still opens the picker. */
+input[type=date],input[type=month],input[type=week],input[type=time],input[type=datetime-local]{
+  -webkit-appearance:none;appearance:none;position:relative;min-height:46px;padding-left:44px;padding-right:15px;
+  background-repeat:no-repeat;background-position:left 16px center;background-size:16px 16px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b9ab0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+input[type=time]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b9ab0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator,input[type=week]::-webkit-calendar-picker-indicator,
+input[type=time]::-webkit-calendar-picker-indicator,input[type=datetime-local]::-webkit-calendar-picker-indicator{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value,
+input[type=datetime-local]::-webkit-date-and-time-value{text-align:start;min-height:1.4em}
+html[dir=ltr] input[type=date],html[dir=ltr] input[type=month],html[dir=ltr] input[type=week],html[dir=ltr] input[type=time],html[dir=ltr] input[type=datetime-local]{
+  padding-left:15px;padding-right:44px;background-position:right 16px center}
+html.day input[type=date],html.day input[type=month],html.day input[type=week],html.day input[type=datetime-local]{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+html.day input[type=time]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+/* number fields: the browser's tiny up/down spinner sticks to the border too; values are typed, so drop it */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
