@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 23:16+0300\n"
+"POT-Creation-Date: 2026-11-29 05:14+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -95,11 +95,11 @@ msgstr "Amount"
 msgid "الطريقة"
 msgstr "Method"
 
-#: apps/billing/views.py:32
+#: apps/billing/views.py:51
 msgid "أضف بنوداً للأمر قبل إصدار الفاتورة."
 msgstr "Add items to the order before issuing the invoice."
 
-#: apps/billing/views.py:59
+#: apps/billing/views.py:93
 msgid "المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المتبقي."
 msgstr "The amount must be greater than zero and not exceed the balance."
 
@@ -357,19 +357,69 @@ msgstr "Extended until %(d)s."
 msgid "تم حفظ شكل اللوحة."
 msgstr "Plate style saved."
 
-#: apps/core/views.py:128
+#: apps/core/views.py:139
 msgid "تم حفظ إعدادات الورشة."
 msgstr "Workshop settings saved."
 
-#: apps/core/views.py:159 templates/base.html:19 templates/base.html:65
+#: apps/core/views.py:170 templates/base.html:19 templates/base.html:65
 #: templates/dashboard.html:10 templates/workorders/list.html:2
 msgid "أوامر الشغل"
 msgstr "Work orders"
 
-#: apps/core/views.py:164 templates/base.html:23 templates/base.html:67
+#: apps/core/views.py:175 templates/base.html:23 templates/base.html:67
 #: templates/customers/list.html:2 templates/dashboard.html:11
 msgid "العملاء"
 msgstr "Customers"
+
+#: apps/core/wamsg.py:7
+#, python-brace-format
+msgid "تم استلام سيارتك {plate} في {shop} وبدأنا بالفحص."
+msgstr "Your car {plate} has been received at {shop} and we've started the inspection."
+
+#: apps/core/wamsg.py:8
+#, python-brace-format
+msgid ""
+"جهّزنا لك عرض السعر لسيارتك {plate}. تقدر تراجعه وتوافق عليه من الرابط:\n"
+"{url}"
+msgstr "We've prepared the quote for your car {plate}. You can review and approve it here:\n{url}"
+
+#: apps/core/wamsg.py:9
+#, python-brace-format
+msgid "شكراً لموافقتك، سنبدأ إصلاح سيارتك {plate} قريباً."
+msgstr "Thank you for approving. We'll start repairing your car {plate} soon."
+
+#: apps/core/wamsg.py:10
+#, python-brace-format
+msgid "سيارتك {plate} الآن قيد الإصلاح."
+msgstr "Your car {plate} is now being repaired."
+
+#: apps/core/wamsg.py:11
+#, python-brace-format
+msgid "سيارتك {plate} جاهزة للتسليم. بانتظارك في {shop}."
+msgstr "Your car {plate} is ready for pickup. We're waiting for you at {shop}."
+
+#: apps/core/wamsg.py:12
+#, python-brace-format
+msgid "شكراً لثقتك بـ {shop}. نتمنى لك سلامة الطريق."
+msgstr "Thank you for trusting {shop}. Drive safe."
+
+#: apps/core/wamsg.py:13
+#, python-brace-format
+msgid "تم إلغاء أمر الشغل الخاص بسيارتك {plate}. للاستفسار تواصل مع {shop}."
+msgstr "The work order for your car {plate} has been cancelled. Contact {shop} with any questions."
+
+#: apps/core/wamsg.py:19
+#, python-brace-format
+msgid ""
+"مرحباً {name}، حان موعد الصيانة الدورية لسيارتك {plate} في {shop}. نسعد "
+"بخدمتك."
+msgstr "Hello {name}, it's time for the routine service of your car {plate} at {shop}. We'd be happy to serve you."
+
+#: apps/core/wamsg.py:24
+#, python-brace-format
+msgid ""
+"مرحباً، استلمنا طلب حجزك لسيارتك {plate} بتاريخ {date}. نؤكد لك الموعد قريباً."
+msgstr "Hello, we've received your booking request for your car {plate} on {date}. We'll confirm the appointment shortly."
 
 #: apps/customers/forms.py:24
 msgid "خصوصي (الافتراضي)"
@@ -455,20 +505,24 @@ msgstr "Next service (km)"
 msgid "موعد الصيانة القادمة"
 msgstr "Next service date"
 
-#: apps/customers/models.py:43 templates/customers/passport.html:17
+#: apps/customers/models.py:32
+msgid "آخر تذكير أُرسل"
+msgstr "Last reminder sent"
+
+#: apps/customers/models.py:44 templates/customers/passport.html:17
 msgid "التاريخ المفضل"
 msgstr "Preferred date"
 
-#: apps/customers/models.py:44 apps/workorders/forms.py:78
+#: apps/customers/models.py:45 apps/workorders/forms.py:78
 #: apps/workorders/models.py:118 templates/customers/bookings.html:3
 msgid "ملاحظة"
 msgstr "Note"
 
-#: apps/customers/views.py:40 templates/customers/list.html:2
+#: apps/customers/views.py:44 templates/customers/list.html:2
 msgid "عميل جديد"
 msgstr "New customer"
 
-#: apps/customers/views.py:62
+#: apps/customers/views.py:66
 #, python-format
 msgid "سيارة جديدة — %(name)s"
 msgstr "New vehicle — %(name)s"
@@ -497,17 +551,46 @@ msgstr "Purchase price"
 msgid "سعر البيع"
 msgstr "Selling price"
 
-#: apps/inventory/views.py:34
+#: apps/inventory/models.py:27
+msgid "استلام"
+msgstr "Receiving"
+
+#: apps/inventory/models.py:27
+msgid "تعديل يدوي"
+msgstr "Manual adjustment"
+
+#: apps/inventory/models.py:27
+msgid "استهلاك بأمر شغل"
+msgstr "Used on work order"
+
+#: apps/inventory/models.py:29 templates/inventory/history.html:3
+msgid "التغيّر"
+msgstr "Change"
+
+#: apps/inventory/models.py:30 templates/inventory/history.html:3
+msgid "الرصيد بعد الحركة"
+msgstr "Balance after"
+
+#: apps/inventory/models.py:31 templates/inventory/history.html:3
+msgid "السبب"
+msgstr "Reason"
+
+#: apps/inventory/views.py:39
 msgid "تعديل قطعة"
 msgstr "Edit part"
 
-#: apps/inventory/views.py:34 templates/inventory/list.html:2
+#: apps/inventory/views.py:39 templates/inventory/list.html:2
 msgid "قطعة جديدة"
 msgstr "New part"
 
-#: apps/inventory/views.py:45
+#: apps/inventory/views.py:50
 msgid "كمية غير صحيحة."
 msgstr "Invalid quantity."
+
+#: apps/inventory/views.py:55
+#, python-format
+msgid "تنبيه: كمية «%(name)s» منخفضة (%(q)s)."
+msgstr "Warning: stock of \"%(name)s\" is low (%(q)s)."
 
 #: apps/reports/views.py:43
 msgid "بدون فني"
@@ -646,65 +729,70 @@ msgstr "Photo analysis"
 msgid "قراءة لوحة"
 msgstr "Plate reading"
 
-#: apps/workorders/views.py:106 apps/workorders/views.py:225
+#: apps/workorders/views.py:98 apps/workorders/views.py:219
 msgid "لا يمكن تعديل البنود بعد موافقة العميل."
 msgstr "Items cannot be changed after the customer approves."
 
-#: apps/workorders/views.py:114
+#: apps/workorders/views.py:106
+#, python-format
+msgid "تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط."
+msgstr "Warning: only %(q)s of \"%(name)s\" in stock."
+
+#: apps/workorders/views.py:109
 msgid "بيانات البند غير صحيحة: "
 msgstr "Invalid item details:"
 
-#: apps/workorders/views.py:207
+#: apps/workorders/views.py:201
 msgid "شخّص العطل أولاً ثم اطلب الشرح للعميل."
 msgstr "Diagnose the fault first, then ask for the customer explanation."
 
-#: apps/workorders/views.py:241
+#: apps/workorders/views.py:235
 #, python-format
 msgid "تمت إضافة %(n)s بند للعرض."
 msgstr "%(n)s items added to the quote."
 
-#: apps/workorders/views.py:253
+#: apps/workorders/views.py:247
 msgid "الصورة كبيرة (الحد 5 ميجابايت)."
 msgstr "The photo is too large (5 MB max)."
 
-#: apps/workorders/views.py:257
+#: apps/workorders/views.py:251
 msgid "ارفع صورة صحيحة."
 msgstr "Upload a valid image."
 
-#: apps/workorders/views.py:303
+#: apps/workorders/views.py:297
 msgid "تم حفظ مناطق العطل."
 msgstr "Fault areas saved."
 
-#: apps/workorders/views.py:336
+#: apps/workorders/views.py:330
 msgid "لم تصل صورة."
 msgstr "No photo received."
 
-#: apps/workorders/views.py:359
+#: apps/workorders/views.py:353
 msgid "اكتب رقم اللوحة أو صوّرها."
 msgstr "Enter the plate number or take a photo of it."
 
-#: apps/workorders/views.py:361
+#: apps/workorders/views.py:355
 msgid "اكتب شكوى العميل (يمكنك الإملاء بالصوت)."
 msgstr "Enter the customer complaint (you can dictate it)."
 
-#: apps/workorders/views.py:363
+#: apps/workorders/views.py:357
 msgid "سيارة جديدة: أدخل اسم العميل وهاتفه."
 msgstr "New vehicle: enter the customer name and phone."
 
-#: apps/workorders/views.py:391
+#: apps/workorders/views.py:385
 #, python-format
 msgid "تم فتح الأمر، لكن التشخيص تعذّر: %(e)s"
 msgstr "The order was opened, but the diagnosis failed: %(e)s"
 
-#: apps/workorders/views.py:432
+#: apps/workorders/views.py:426
 msgid "المنصة مشغولة، أخلِها أولاً."
 msgstr "The bay is occupied, clear it first."
 
-#: apps/workorders/views.py:457
+#: apps/workorders/views.py:451
 msgid "المنصة مشغولة بسيارة أخرى."
 msgstr "The bay is occupied by another vehicle."
 
-#: apps/workorders/views.py:459
+#: apps/workorders/views.py:453
 msgid "لا يمكن وضع أمر منتهٍ على منصة."
 msgstr "A finished order cannot be placed on a bay."
 
@@ -1151,7 +1239,12 @@ msgstr "to close"
 msgid "لا نتائج"
 msgstr "No results"
 
-#: templates/billing/detail.html:2 templates/customers/sticker.html:2
+#: templates/billing/detail.html:2
+msgid "نسخة PDF / طباعة"
+msgstr "PDF copy / Print"
+
+#: templates/billing/detail.html:2 templates/billing/print.html:29
+#: templates/customers/sticker.html:2
 msgid "طباعة"
 msgstr "Print"
 
@@ -1280,11 +1373,16 @@ msgstr "Vehicles"
 msgid "سيارة"
 msgstr "Vehicle"
 
-#: templates/customers/detail.html:5
+#: templates/customers/detail.html:5 templates/inventory/list.html:8
+msgid "السجل"
+msgstr "History"
+
+#: templates/customers/detail.html:5 templates/customers/vehicle.html:4
 msgid "ملصق QR"
 msgstr "QR sticker"
 
-#: templates/customers/detail.html:5 templates/workorders/detail.html:3
+#: templates/customers/detail.html:5 templates/customers/vehicle.html:4
+#: templates/workorders/detail.html:3
 msgid "أمر شغل"
 msgstr "Work order"
 
@@ -1332,7 +1430,7 @@ msgstr "Car health:"
 msgid "لا توجد ملاحظات، استمر على الصيانة الدورية."
 msgstr "No notes, keep up with periodic service."
 
-#: templates/customers/passport.html:11
+#: templates/customers/passport.html:11 templates/customers/vehicle.html:17
 msgid "الصيانة القادمة"
 msgstr "Next service"
 
@@ -1345,7 +1443,7 @@ msgstr "or at"
 msgid "كم"
 msgstr "km"
 
-#: templates/customers/passport.html:12
+#: templates/customers/passport.html:12 templates/customers/vehicle.html:12
 msgid "سجل الصيانة"
 msgstr "Service history"
 
@@ -1382,27 +1480,41 @@ msgid "تذكيرات الصيانة الدورية"
 msgstr "Periodic service reminders"
 
 #: templates/customers/reminders.html:2
-msgid "سيارات يحين موعد صيانتها خلال 30 يوماً — تُحسب تلقائياً عند التسليم"
-msgstr ""
-"Cars due for service within 30 days, calculated automatically at delivery"
+msgid ""
+"سيارات يحين موعد صيانتها بالتاريخ (خلال 30 يوماً) أو بالعداد — تُحسب تلقائياً "
+"عند التسليم"
+msgstr "Cars due for service by date (within 30 days) or by mileage, calculated automatically at delivery"
 
 #: templates/customers/reminders.html:3
 msgid "الموعد"
 msgstr "Date"
 
-#: templates/customers/reminders.html:3
-msgid "العداد المتوقع"
-msgstr "Expected odometer"
+#: templates/customers/reminders.html:3 templates/workorders/detail.html:63
+#: templates/workorders/quick.html:31
+msgid "العداد"
+msgstr "Odometer"
 
-#: templates/customers/reminders.html:5
+#: templates/customers/reminders.html:3
+msgid "آخر تذكير"
+msgstr "Last reminder"
+
+#: templates/customers/reminders.html:5 templates/customers/vehicle.html:18
 msgid "متأخرة"
 msgstr "Overdue"
 
 #: templates/customers/reminders.html:6
+msgid "اقترب من العداد"
+msgstr "Near mileage"
+
+#: templates/customers/reminders.html:8
+msgid "إعادة التذكير"
+msgstr "Remind again"
+
+#: templates/customers/reminders.html:8
 msgid "تذكير واتساب"
 msgstr "WhatsApp reminder"
 
-#: templates/customers/reminders.html:7
+#: templates/customers/reminders.html:9
 msgid "لا توجد سيارات تستحق الصيانة قريباً."
 msgstr "No cars are due for service soon."
 
@@ -1423,6 +1535,42 @@ msgstr "Scan to follow your car service"
 #: templates/customers/sticker.html:7
 msgid "وللحجز بدون اتصال"
 msgstr "and to book without calling"
+
+#: templates/customers/vehicle.html:7
+msgid "زيارات"
+msgstr "Visits"
+
+#: templates/customers/vehicle.html:8
+msgid "إجمالي ما أُنفق"
+msgstr "Total spent"
+
+#: templates/customers/vehicle.html:9
+msgid "آخر قراءة عداد (كم)"
+msgstr "Last odometer reading (km)"
+
+#: templates/customers/vehicle.html:10
+msgid "صحة السيارة"
+msgstr "Car health"
+
+#: templates/customers/vehicle.html:16
+msgid "لا توجد زيارات بعد."
+msgstr "No visits yet."
+
+#: templates/customers/vehicle.html:18
+msgid "لم تُحدد بعد — تُحسب عند أول تسليم."
+msgstr "Not set yet; calculated at first delivery."
+
+#: templates/customers/vehicle.html:19
+msgid "عند العداد"
+msgstr "At odometer"
+
+#: templates/customers/vehicle.html:21
+msgid "أكثر القطع استبدالاً"
+msgstr "Most replaced parts"
+
+#: templates/customers/vehicle.html:22
+msgid "لا توجد قطع مسجّلة."
+msgstr "No parts recorded."
 
 #: templates/dashboard.html:4
 msgid "أهلاً"
@@ -1452,90 +1600,98 @@ msgstr "The workshop is empty right now, ready for the first car."
 msgid "المحصّل اليوم"
 msgstr "Collected today"
 
+#: templates/dashboard.html:20
+msgid "تجاوزت الوقت المقدّر"
+msgstr "Over estimated time"
+
 #: templates/dashboard.html:21
+msgid "مستحقات غير محصّلة"
+msgstr "Outstanding receivables"
+
+#: templates/dashboard.html:23
 msgid "قطع منخفضة بالمخزن"
 msgstr "Low-stock parts"
 
-#: templates/dashboard.html:22
+#: templates/dashboard.html:24
 msgid "صيانة مستحقة"
 msgstr "Service due"
 
-#: templates/dashboard.html:23
+#: templates/dashboard.html:25
 msgid "طلبات حجز جديدة"
 msgstr "New booking requests"
 
-#: templates/dashboard.html:29
+#: templates/dashboard.html:31
 msgid "حالة السيارات"
 msgstr "Car status"
 
-#: templates/dashboard.html:29
+#: templates/dashboard.html:31 templates/dashboard.html:65
 msgid "عرض الكل"
 msgstr "View all"
 
-#: templates/dashboard.html:33
+#: templates/dashboard.html:35
 msgid "داخل الورشة"
 msgstr "In the workshop"
 
-#: templates/dashboard.html:38
+#: templates/dashboard.html:40
 msgid "التحصيل"
 msgstr "Collections"
 
-#: templates/dashboard.html:38
+#: templates/dashboard.html:40
 msgid "آخر ٧ أيام"
 msgstr "Last 7 days"
 
-#: templates/dashboard.html:38
+#: templates/dashboard.html:40
 msgid "٪ عن الأسبوع الماضي"
 msgstr "% vs last week"
 
-#: templates/dashboard.html:47
+#: templates/dashboard.html:49
 msgid "أرضية الورشة الحية"
 msgstr "Live workshop floor"
 
-#: templates/dashboard.html:47
+#: templates/dashboard.html:49
 msgid "من"
 msgstr "of"
 
-#: templates/dashboard.html:47
+#: templates/dashboard.html:49
 msgid "منصات مشغولة"
 msgstr "bays occupied"
 
-#: templates/dashboard.html:47
+#: templates/dashboard.html:49
 msgid "فتح اللوحة"
 msgstr "Open board"
 
-#: templates/dashboard.html:47
+#: templates/dashboard.html:49
 msgid "لم تُضف منصات بعد"
 msgstr "No bays added yet"
 
-#: templates/dashboard.html:51
+#: templates/dashboard.html:53
 msgid "متاح"
 msgstr "Free"
 
-#: templates/dashboard.html:55
+#: templates/dashboard.html:57
 msgid "جهّز أرضية ورشتك"
 msgstr "Set up your workshop floor"
 
-#: templates/dashboard.html:55
+#: templates/dashboard.html:57
 msgid ""
 "أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد الوقت."
 msgstr ""
 "Add your bays (lifts) from the workshop floor, and follow every car in its "
 "place with a timer."
 
-#: templates/dashboard.html:55
+#: templates/dashboard.html:57
 msgid "إضافة منصات"
 msgstr "Add bays"
 
-#: templates/dashboard.html:57
+#: templates/dashboard.html:59
 msgid "مسار السيارات"
 msgstr "Car pipeline"
 
-#: templates/dashboard.html:57
+#: templates/dashboard.html:59
 msgid "أحدث ٦ في كل مرحلة"
 msgstr "Latest 6 per stage"
 
-#: templates/dashboard.html:61
+#: templates/dashboard.html:64
 msgid "لا توجد سيارات"
 msgstr "No cars"
 
@@ -1572,6 +1728,34 @@ msgstr "Remove"
 msgid "حفظ"
 msgstr "Save"
 
+#: templates/inventory/history.html:2
+msgid "سجل حركة المخزون"
+msgstr "Stock movement history"
+
+#: templates/inventory/history.html:2
+msgid "الرصيد الحالي"
+msgstr "Current balance"
+
+#: templates/inventory/history.html:2 templates/inventory/list.html:6
+msgid "منخفض"
+msgstr "Low"
+
+#: templates/inventory/history.html:2
+msgid "رجوع للمخزن"
+msgstr "Back to inventory"
+
+#: templates/inventory/history.html:3
+msgid "التاريخ"
+msgstr "Date"
+
+#: templates/inventory/history.html:3
+msgid "بواسطة"
+msgstr "By"
+
+#: templates/inventory/history.html:8
+msgid "لا توجد حركات مسجّلة بعد."
+msgstr "No movements recorded yet."
+
 #: templates/inventory/list.html:2 templates/workorders/detail.html:27
 msgid "قطعة"
 msgstr "Part"
@@ -1599,10 +1783,6 @@ msgstr "Sell"
 #: templates/inventory/list.html:4
 msgid "استلام / تعديل"
 msgstr "Receive / adjust"
-
-#: templates/inventory/list.html:6
-msgid "منخفض"
-msgstr "Low"
 
 #: templates/inventory/list.html:7
 msgid "أو -1"
@@ -2029,6 +2209,10 @@ msgid "أمر"
 msgstr "Order"
 
 #: templates/workorders/detail.html:4
+msgid "سجل السيارة"
+msgstr "Vehicle history"
+
+#: templates/workorders/detail.html:4
 msgid "الفاتورة"
 msgstr "Invoice"
 
@@ -2190,10 +2374,6 @@ msgstr "Navy outline: marked by the advisor"
 msgid "حفظ المناطق"
 msgstr "Save areas"
 
-#: templates/workorders/detail.html:63 templates/workorders/quick.html:31
-msgid "العداد"
-msgstr "Odometer"
-
 #: templates/workorders/detail.html:64 templates/workorders/quick.html:15
 msgid "الشكوى"
 msgstr "Complaint"
@@ -2351,3 +2531,6 @@ msgstr "I approve the quote"
 #: templates/workorders/track.html:13
 msgid "بالموافقة يُثبَّت السعر ولا يتغير."
 msgstr "Approving locks the price and it will not change."
+
+#~ msgid "العداد المتوقع"
+#~ msgstr "Expected odometer"
