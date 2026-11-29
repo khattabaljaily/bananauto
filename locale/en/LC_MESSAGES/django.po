@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 19:28+0300\n"
+"POT-Creation-Date: 2026-11-29 19:42+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -616,7 +616,7 @@ msgstr "Payment reference (transfer number...)"
 #: apps/inventory/models.py:62 apps/inventory/models.py:95
 #: apps/inventory/models.py:168 apps/payroll/models.py:65
 #: apps/payroll/models.py:93 apps/roadside/models.py:34
-#: apps/workorders/forms.py:112 apps/workorders/models.py:133
+#: apps/workorders/forms.py:112 apps/workorders/models.py:134
 #: templates/console/receipt.html:12 templates/core/expenses.html:8
 #: templates/customers/bookings.html:3 templates/finance/home.html:34
 #: templates/inventory/move.html:11 templates/inventory/po_detail.html:12
@@ -833,7 +833,7 @@ msgstr "Platform settings changed"
 msgid "إضافة عضو طاقم"
 msgstr "Staff member added"
 
-#: apps/console/views.py:39 apps/console/views.py:565
+#: apps/console/views.py:39 apps/console/views.py:568
 msgid "تعديل عضو طاقم"
 msgstr "Staff member edited"
 
@@ -849,83 +849,83 @@ msgstr "Backup downloaded"
 msgid "معالجة طلب عرض سعر"
 msgstr "Quote request handled"
 
-#: apps/console/views.py:203
+#: apps/console/views.py:206
 msgid "دخل الاشتراكات شهرياً"
 msgstr "Subscription revenue by month"
 
-#: apps/console/views.py:203
+#: apps/console/views.py:206
 msgid "أوامر الشغل في كل الورش شهرياً"
 msgstr "Work orders in all workshops by month"
 
-#: apps/console/views.py:203
+#: apps/console/views.py:206
 msgid "ورش جديدة شهرياً"
 msgstr "New workshops by month"
 
-#: apps/console/views.py:223
+#: apps/console/views.py:226
 msgid "تم إنشاء الورشة وحساب مالكها."
 msgstr "The workshop and its owner's account were created."
 
-#: apps/console/views.py:225 templates/console/home.html:6
+#: apps/console/views.py:228 templates/console/home.html:6
 #: templates/console/workshops.html:3
 msgid "ورشة جديدة"
 msgstr "New workshop"
 
-#: apps/console/views.py:237
+#: apps/console/views.py:240
 msgid "تم حفظ بيانات الورشة."
 msgstr "Workshop details saved."
 
-#: apps/console/views.py:260
+#: apps/console/views.py:263
 #, python-format
 msgid "تمت الموافقة على «%(n)s» وبدأت تجربتها."
 msgstr "“%(n)s” was approved and its trial has started."
 
-#: apps/console/views.py:272
+#: apps/console/views.py:275
 msgid "رُفض الطلب وحُذف الحساب."
 msgstr "The request was rejected and the account deleted."
 
-#: apps/console/views.py:299
+#: apps/console/views.py:302
 #, python-format
 msgid "تم التمديد حتى %(d)s."
 msgstr "Extended until %(d)s."
 
-#: apps/console/views.py:312
+#: apps/console/views.py:315
 msgid "اسم الورشة غير مطابق."
 msgstr "The workshop name does not match."
 
-#: apps/console/views.py:315 apps/console/views.py:354
+#: apps/console/views.py:318 apps/console/views.py:357
 msgid "كلمة المرور غير صحيحة."
 msgstr "Wrong password."
 
-#: apps/console/views.py:327
+#: apps/console/views.py:330
 #, python-format
 msgid "تعذّر حذف الورشة ولم يتغير شيء: %(e)s"
 msgstr "The workshop could not be deleted and nothing changed: %(e)s"
 
-#: apps/console/views.py:329
+#: apps/console/views.py:332
 #, python-format
 msgid "حُذفت الورشة «%(n)s». حُفظت نسخة من بياناتها على الخادم."
 msgstr ""
 "The workshop “%(n)s” was deleted. A copy of its data was saved on the "
 "server."
 
-#: apps/console/views.py:358
+#: apps/console/views.py:361
 msgid "لا يوجد مالك نشط لهذه الورشة."
 msgstr "This workshop has no active owner."
 
-#: apps/console/views.py:364
+#: apps/console/views.py:367
 msgid "دخول من فريق بنان للمساعدة"
 msgstr "Signed in by the Banan team to help"
 
-#: apps/console/views.py:403
+#: apps/console/views.py:406
 #, python-format
 msgid "تم تسجيل الدفعة %(n)s، والاشتراك ساري حتى %(d)s."
 msgstr "Payment %(n)s recorded; the subscription runs until %(d)s."
 
-#: apps/console/views.py:405
+#: apps/console/views.py:408
 msgid "تسجيل دفعة اشتراك"
 msgstr "Record a subscription payment"
 
-#: apps/console/views.py:406
+#: apps/console/views.py:409
 msgid ""
 "السعر حسب الاتفاق مع الورشة. الدفعة تمدّد الاشتراك من نهاية الفترة الحالية "
 "(أو من اليوم إن كانت انتهت)."
@@ -933,36 +933,36 @@ msgstr ""
 "The price is as agreed with the workshop. A payment extends the subscription"
 " from the end of the current period (or from today if it has ended)."
 
-#: apps/console/views.py:421
+#: apps/console/views.py:424
 msgid "اكتب سبب الإلغاء."
 msgstr "Write the reason for cancelling."
 
-#: apps/console/views.py:429
+#: apps/console/views.py:432
 msgid "أُلغيت الدفعة وأُعيدت نهاية الاشتراك."
 msgstr "The payment was cancelled and the subscription end restored."
 
-#: apps/console/views.py:494
+#: apps/console/views.py:497
 msgid "أُرسل الرد للورشة."
 msgstr "The reply was sent to the workshop."
 
-#: apps/console/views.py:533
+#: apps/console/views.py:536
 msgid "لا توجد ورش تطابق هذا الاختيار."
 msgstr "No workshops match this choice."
 
-#: apps/console/views.py:540
+#: apps/console/views.py:543
 #, python-format
 msgid "أُرسل التعميم إلى %(n)s ورشة."
 msgstr "The notice was sent to %(n)s workshop(s)."
 
-#: apps/console/views.py:563
+#: apps/console/views.py:566
 msgid "تم حفظ عضو الطاقم."
 msgstr "Staff member saved."
 
-#: apps/console/views.py:565
+#: apps/console/views.py:568
 msgid "عضو طاقم جديد"
 msgstr "New staff member"
 
-#: apps/console/views.py:567
+#: apps/console/views.py:570
 msgid ""
 "طاقم المنصة يدير المنصة فقط، ولا يرى إلا الأقسام المختارة. حسابات الورش "
 "تُدار من داخل كل ورشة."
@@ -970,16 +970,16 @@ msgstr ""
 "Platform staff run the platform only and see only the sections chosen. "
 "Workshop accounts are managed inside each workshop."
 
-#: apps/console/views.py:580
+#: apps/console/views.py:583
 msgid "تم حفظ إعدادات المنصة."
 msgstr "Platform settings saved."
 
-#: apps/console/views.py:613
+#: apps/console/views.py:616
 #, python-format
 msgid "تعذّر إنشاء النسخة: %(e)s"
 msgstr "The backup could not be created: %(e)s"
 
-#: apps/console/views.py:616
+#: apps/console/views.py:619
 msgid "تم إنشاء نسخة احتياطية كاملة."
 msgstr "A full backup was created."
 
@@ -2495,41 +2495,46 @@ msgstr "[SOS] "
 msgid "[طوارئ] تعطل في الطريق"
 msgstr "[SOS] Broken down on the road"
 
-#: apps/workorders/ai.py:68 templates/workorders/detail.html:18
+#: apps/workorders/ai.py:71 templates/workorders/detail.html:18
 msgid "التشخيص الذكي غير متاح حالياً. تواصل مع بنان لتفعيله."
 msgstr ""
 "Smart diagnosis is not available right now. Contact Banan to enable it."
 
-#: apps/workorders/ai.py:90
+#: apps/workorders/ai.py:78
+msgid "قراءة الصور بالذكاء الاصطناعي غير متاحة حالياً."
+msgstr "Reading photos with AI is not available right now."
+
+#: apps/workorders/ai.py:106
 msgid "استنفدت حد استخدامات الذكاء الاصطناعي لهذا الشهر."
 msgstr "You have used up this month's AI allowance."
 
-#: apps/workorders/ai.py:149
+#: apps/workorders/ai.py:178 apps/workorders/ai.py:285
 msgid "الخدمة مشغولة حالياً، حاول بعد دقيقة."
 msgstr "The service is busy right now, try again in a minute."
 
-#: apps/workorders/ai.py:154
+#: apps/workorders/ai.py:183 apps/workorders/ai.py:280
 msgid "تعذر الاتصال بخدمة الذكاء الاصطناعي، تحقق من الإنترنت."
 msgstr "Could not reach the AI service, check the internet connection."
 
-#: apps/workorders/ai.py:157
+#: apps/workorders/ai.py:186 apps/workorders/ai.py:288
 msgid "تعذّر إتمام الطلب الآن، حاول بعد قليل."
 msgstr ""
 "The request could not be completed right now, please try again shortly."
 
-#: apps/workorders/ai.py:159
+#: apps/workorders/ai.py:188 apps/workorders/ai.py:299
 msgid "لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات."
 msgstr "The answer was incomplete, try again or change the input."
 
-#: apps/workorders/ai.py:166
+#: apps/workorders/ai.py:196 apps/workorders/ai.py:293
+#: apps/workorders/ai.py:308
 msgid "رد غير مفهوم من الخدمة، أعد المحاولة."
 msgstr "The service sent an unreadable answer, please try again."
 
-#: apps/workorders/ai.py:234 apps/workorders/ai.py:265
+#: apps/workorders/ai.py:376 apps/workorders/ai.py:407
 msgid "نوع الصورة غير مدعوم (JPG أو PNG أو WebP)."
 msgstr "Unsupported image type (JPG, PNG or WebP)."
 
-#: apps/workorders/ai.py:236 apps/workorders/ai.py:267
+#: apps/workorders/ai.py:378 apps/workorders/ai.py:409
 #: apps/workorders/views.py:367
 msgid "الصورة كبيرة (الحد 5 ميجابايت)."
 msgstr "The photo is too large (5 MB max)."
@@ -2562,11 +2567,11 @@ msgstr "No photo"
 msgid "صورة"
 msgstr "Photo"
 
-#: apps/workorders/forms.py:110 apps/workorders/models.py:135
+#: apps/workorders/forms.py:110 apps/workorders/models.py:136
 msgid "المرحلة"
 msgstr "Stage"
 
-#: apps/workorders/forms.py:111 apps/workorders/models.py:136
+#: apps/workorders/forms.py:111 apps/workorders/models.py:137
 msgid "أظهرها للعميل في صفحة المتابعة"
 msgstr "Show it to the customer on the tracking page"
 
@@ -2640,31 +2645,31 @@ msgstr "Approved"
 msgid "رفضه العميل"
 msgstr "Declined by customer"
 
-#: apps/workorders/models.py:134
+#: apps/workorders/models.py:135
 msgid "عامة"
 msgstr "General"
 
-#: apps/workorders/models.py:134
+#: apps/workorders/models.py:135
 msgid "قبل الإصلاح"
 msgstr "Before repair"
 
-#: apps/workorders/models.py:134
+#: apps/workorders/models.py:135
 msgid "بعد الإصلاح"
 msgstr "After repair"
 
-#: apps/workorders/models.py:145
+#: apps/workorders/models.py:146
 msgid "كود OBD"
 msgstr "OBD code"
 
-#: apps/workorders/models.py:145
+#: apps/workorders/models.py:146
 msgid "شرح للعميل"
 msgstr "Customer explanation"
 
-#: apps/workorders/models.py:145
+#: apps/workorders/models.py:146
 msgid "تحليل صورة"
 msgstr "Photo analysis"
 
-#: apps/workorders/models.py:145
+#: apps/workorders/models.py:146
 msgid "قراءة لوحة"
 msgstr "Plate reading"
 

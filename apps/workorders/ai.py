@@ -1,5 +1,5 @@
 """
-AI preliminary diagnosis (Claude).
+AI preliminary diagnosis (Claude, or DeepSeek for the text-only features).
 
 User-facing error texts never mention the provider, API keys or HTTP codes; the technical detail goes to the server log.
 
@@ -8,6 +8,9 @@ Prices are never produced by the model — the workshop fills them in.
 """
 import json
 import logging
+import urllib.error
+import urllib.request
+from types import SimpleNamespace
 
 import anthropic
 from django.conf import settings
@@ -72,7 +75,20 @@ class DiagnosisError(Exception):
     """Raised with a user-facing Arabic message."""
 
 
+UNAVAILABLE_VISION = _('قراءة الصور بالذكاء الاصطناعي غير متاحة حالياً.')
+
+
+def text_provider():
+    return settings.AI_TEXT_PROVIDER if settings.AI_TEXT_PROVIDER in ('anthropic', 'deepseek') else 'anthropic'
+
+
 def is_enabled():
+    """Text features (diagnosis, OBD codes, the customer message) are on when the chosen provider has a key."""
+    return bool(settings.DEEPSEEK_API_KEY if text_provider() == 'deepseek' else settings.ANTHROPIC_API_KEY)
+
+
+def vision_enabled():
+    """Reading photos and licence plates always goes to Claude."""
     return bool(settings.ANTHROPIC_API_KEY)
 
 
@@ -133,10 +149,23 @@ def get_client():
     return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, max_retries=2, timeout=120.0)
 
 
+def _usage(response_usage):
+    return SimpleNamespace(input_tokens=response_usage.input_tokens, output_tokens=response_usage.output_tokens,
+                           provider='anthropic', model=settings.AI_MODEL)
+
+
 def _ask(content, system, schema=None, client=None, max_tokens=16000):
-    """One Claude call. Returns (text_or_dict, usage). Raises DiagnosisError with an Arabic message."""
-    if not is_enabled() and client is None:
-        raise DiagnosisError(UNAVAILABLE)
+    """One AI call. Returns (text_or_dict, usage) where usage has input_tokens, output_tokens, provider and model.
+    Text requests go to the chosen text provider; requests that carry an image (a list of blocks) go to Claude.
+    Raises DiagnosisError with an Arabic message."""
+    vision = isinstance(content, list)
+    if client is None:
+        if vision and not vision_enabled():
+            raise DiagnosisError(UNAVAILABLE_VISION)
+        if not vision and not is_enabled():
+            raise DiagnosisError(UNAVAILABLE)
+        if not vision and text_provider() == 'deepseek':
+            return _ask_deepseek(content, system, schema, max_tokens)
     client = client or get_client()
     output_config = {"effort": settings.AI_EFFORT}
     if schema:
@@ -158,12 +187,125 @@ def _ask(content, system, schema=None, client=None, max_tokens=16000):
     if response.stop_reason in ('refusal', 'max_tokens'):
         raise DiagnosisError(_('لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات.'))
     text = next((b.text for b in response.content if b.type == 'text'), '')
+    usage = _usage(response.usage)
     if not schema:
-        return text.strip(), response.usage
+        return text.strip(), usage
     try:
-        return json.loads(text), response.usage
+        return json.loads(text), usage
     except json.JSONDecodeError:
         raise DiagnosisError(_('رد غير مفهوم من الخدمة، أعد المحاولة.'))
+
+
+# ── DeepSeek (OpenAI-compatible chat API; text only) ────────────────
+def _schema_hint(schema):
+    return ('\n\nأجب بكائن JSON واحد فقط، بلا أي نص أو شرح خارجه وبلا علامات ```، مطابقاً لهذا الوصف (JSON Schema). '
+            'القيم المحددة في enum تُكتب كما هي بالإنجليزية تماماً:\n' + json.dumps(schema, ensure_ascii=False))
+
+
+def _parse_json(text):
+    t = text.strip()
+    if t.startswith('```'):
+        t = t.strip('`')
+        t = t[4:] if t[:4].lower() == 'json' else t
+    i, j = t.find('{'), t.rfind('}')
+    if i < 0 or j < i:
+        raise ValueError('no JSON object in the reply')
+    try:
+        return json.loads(t[i:j + 1])
+    except json.JSONDecodeError as e:
+        raise ValueError(f'invalid JSON: {e}')
+
+
+def _conform(v, s, path='$'):
+    """Check a model reply against the schema (DeepSeek's JSON mode does not enforce one): required keys, types and enums.
+    Unknown keys are dropped. Raises ValueError with the offending path, which is fed back to the model for one retry."""
+    t = s.get('type')
+    if t == 'object':
+        if not isinstance(v, dict):
+            raise ValueError(f'{path}: an object is expected')
+        for k in s.get('required', []):
+            if k not in v:
+                raise ValueError(f'{path}.{k}: missing')
+        return {k: _conform(v[k], sub, f'{path}.{k}') for k, sub in s.get('properties', {}).items() if k in v}
+    if t == 'array':
+        if not isinstance(v, list):
+            raise ValueError(f'{path}: a list is expected')
+        return [_conform(x, s['items'], f'{path}[{n}]') for n, x in enumerate(v)]
+    if t == 'string':
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            v = str(v)
+        if not isinstance(v, str):
+            raise ValueError(f'{path}: a string is expected')
+        if 'enum' in s and v not in s['enum']:
+            raise ValueError(f'{path}: must be exactly one of {s["enum"]}')
+        return v
+    if t == 'number':
+        try:
+            if isinstance(v, bool):
+                raise TypeError
+            return float(v)
+        except (TypeError, ValueError):
+            raise ValueError(f'{path}: a number is expected')
+    return v
+
+
+def _post_json(url, body, api_key, timeout=120.0):
+    """POST JSON with the standard library; returns (status, parsed body or None). Network failures raise OSError."""
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST',
+                                 headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw, status = r.read(), r.status
+    except urllib.error.HTTPError as e:
+        raw, status = e.read(), e.code
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, None
+
+
+def _ask_deepseek(content, system, schema, max_tokens):
+    url = settings.DEEPSEEK_BASE_URL.rstrip('/') + '/chat/completions'
+    messages = [{'role': 'system', 'content': system + (_schema_hint(schema) if schema else '')},
+                {'role': 'user', 'content': content}]
+    tin = tout = 0
+    for _attempt in range(2):
+        body = {'model': settings.DEEPSEEK_MODEL, 'messages': messages, 'max_tokens': min(max_tokens, 8000),
+                'temperature': 0.3, 'stream': False}
+        if schema:
+            body['response_format'] = {'type': 'json_object'}
+        try:
+            status, data = _post_json(url, body, settings.DEEPSEEK_API_KEY)
+        except OSError:      # no route, DNS, timeout, TLS
+            raise DiagnosisError(_('تعذر الاتصال بخدمة الذكاء الاصطناعي، تحقق من الإنترنت.'))
+        if status in (401, 402, 403):
+            log.error('AI provider (deepseek) refused the request: %s', status)   # bad key or no balance
+            raise DiagnosisError(UNAVAILABLE)
+        if status == 429:
+            raise DiagnosisError(_('الخدمة مشغولة حالياً، حاول بعد دقيقة.'))
+        if status >= 400 or data is None:
+            log.error('AI provider (deepseek) error %s', status)
+            raise DiagnosisError(_('تعذّر إتمام الطلب الآن، حاول بعد قليل.'))
+        try:
+            choice = data['choices'][0]
+            text = (choice['message'].get('content') or '').strip()
+        except (ValueError, KeyError, IndexError, TypeError):
+            raise DiagnosisError(_('رد غير مفهوم من الخدمة، أعد المحاولة.'))
+        u = data.get('usage') or {}
+        tin += int(u.get('prompt_tokens') or 0)
+        tout += int(u.get('completion_tokens') or 0)
+        usage = SimpleNamespace(input_tokens=tin, output_tokens=tout, provider='deepseek', model=settings.DEEPSEEK_MODEL)
+        if choice.get('finish_reason') == 'length':
+            raise DiagnosisError(_('لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات.'))
+        if not schema:
+            return text, usage
+        try:
+            return _conform(_parse_json(text), schema), usage
+        except ValueError as e:
+            log.info('AI reply (deepseek) did not match the schema: %s', e)
+            messages = messages + [{'role': 'assistant', 'content': text},
+                                   {'role': 'user', 'content': f'الرد السابق غير صالح ({e}). أعد كتابته كاملاً كـ JSON صحيح مطابق للوصف.'}]
+    raise DiagnosisError(_('رد غير مفهوم من الخدمة، أعد المحاولة.'))
 
 
 def diagnose(order, client=None):

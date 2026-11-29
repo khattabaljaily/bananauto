@@ -91,7 +91,7 @@ def order_detail(request, pk):
         'selected_zones': [ZONE_LABELS[z] for z in o.zones if z in ZONE_LABELS],
         'explain': explain,
         'photos': photos,
-        'ai_enabled': ai.is_enabled(),
+        'ai_enabled': ai.is_enabled(), 'ai_vision': ai.vision_enabled(),
         'track_url': track_url,
         'wa_status_text': status_text(o.status, **ctx),
         'extra_form': ExtraItemForm(workshop=request.workshop, order=o),
@@ -293,7 +293,7 @@ def track(request, token):
 def _record(workshop, kind, order, result, usage, query='', photo=None):
     return AiRequest.objects.create(
         workshop=workshop, kind=kind, order=order, photo=photo, query=query[:300], result=result,
-        input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
+        provider=usage.provider, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
 
 
 @workshop_required
@@ -306,7 +306,7 @@ def diagnose(request, pk):
     except ai.DiagnosisError as e:
         messages.error(request, str(e))
         return redirect('orders:detail', pk=o.pk)
-    Diagnosis.objects.create(order=o, result=result, model=settings.AI_MODEL,
+    Diagnosis.objects.create(order=o, result=result, model=usage.model, provider=usage.provider,
                              input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
     return redirect('orders:detail', pk=o.pk)
 
@@ -489,7 +489,7 @@ def quick_reception(request):
             error = _('سيارة جديدة: أدخل اسم العميل وهاتفه.')
         if error:
             messages.error(request, error)
-            return render(request, 'workorders/quick.html', {'post': p, 'ai_enabled': ai.is_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
+            return render(request, 'workorders/quick.html', {'post': p, 'ai_enabled': ai.is_enabled(), 'ai_vision': ai.vision_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
         with transaction.atomic():
             if not vehicle:
                 phone = p['customer_phone'].strip()
@@ -511,12 +511,12 @@ def quick_reception(request):
             try:
                 ai.check_quota(request.workshop)
                 result, usage = ai.diagnose(order)
-                Diagnosis.objects.create(order=order, result=result, model=settings.AI_MODEL,
+                Diagnosis.objects.create(order=order, result=result, model=usage.model, provider=usage.provider,
                                          input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
             except ai.DiagnosisError as e:
                 messages.error(request, _('تم فتح الأمر، لكن التشخيص تعذّر: %(e)s') % {'e': e})
         return redirect('orders:detail', pk=order.pk)
-    return render(request, 'workorders/quick.html', {'post': {}, 'ai_enabled': ai.is_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
+    return render(request, 'workorders/quick.html', {'post': {}, 'ai_enabled': ai.is_enabled(), 'ai_vision': ai.vision_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
 
 
 # ── Live bay board ──────────────────────────────────────────────────

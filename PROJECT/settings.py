@@ -3,6 +3,7 @@ BananAuto – Auto Workshop Management System
 Secrets are loaded from secrets.json (never commit it).
 """
 import json
+import sys
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
@@ -185,11 +186,21 @@ if DEBUG and not EMAIL_HOST_PASSWORD:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 EMAIL_ACCOUNTS = {k: _email_cfg[k] for k in ('INFO', 'NOREPLY', 'SUPPORT') if k in _email_cfg}
 
-# ── AI diagnosis (Claude) ────────────────────────────────────────
-# The key lives in secrets.json, never in this file. Without it the feature is disabled.
+# ── AI diagnosis ─────────────────────────────────────────────────
+# Keys live in secrets.json, never in this file. Without a key the feature is disabled.
+# AI_TEXT_PROVIDER picks who answers the text-only features (diagnosis, OBD codes, the customer message):
+# "anthropic" (Claude) or "deepseek". Features that read images (photo analysis, licence plate reading) always use Claude.
+AI_TEXT_PROVIDER = get_secret('AI_TEXT_PROVIDER', 'anthropic')
+DEEPSEEK_API_KEY = get_secret('DEEPSEEK_API_KEY', '')
+DEEPSEEK_MODEL = get_secret('DEEPSEEK_MODEL', 'deepseek-chat')
+DEEPSEEK_BASE_URL = get_secret('DEEPSEEK_BASE_URL', 'https://api.deepseek.com')
 ANTHROPIC_API_KEY = get_secret('ANTHROPIC_API_KEY', '')
 AI_MODEL = get_secret('AI_MODEL', 'claude-opus-5-5')
 AI_EFFORT = get_secret('AI_EFFORT', 'medium')
 
+if 'test' in sys.argv:    # tests never depend on (or spend) the developer's own AI keys; each test sets what it needs
+    AI_TEXT_PROVIDER, DEEPSEEK_API_KEY, ANTHROPIC_API_KEY = 'anthropic', '', ''
+
 # Estimated AI price in USD per million tokens (input, output) for the platform cost report — update with the model.
-AI_PRICE_PER_MTOK = (4.0, 20.0)
+AI_PRICE_PER_MTOK = (4.0, 20.0)       # Claude
+AI_PRICE_DEEPSEEK = (0.3, 1.2)        # DeepSeek (estimate; update from their price list)

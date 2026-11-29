@@ -162,3 +162,157 @@ class RoleTests(TestCase):
         ws2, u2, _, _ = make_shop('B')
         self.client.login(username='u_A', password='pass123')
         self.assertEqual(self.client.post(reverse('team_toggle', args=[u2.pk])).status_code, 404)
+
+
+GOOD = dict(FAKE, causes=[dict(c, zone='engine') for c in FAKE['causes']])   # FAKE predates the body zones; DeepSeek replies are validated
+
+
+def ds_reply(payload, finish='stop', tin=100, tout=50):
+    """A DeepSeek chat-completions reply carrying ``payload`` (a dict -> JSON text, or a raw string)."""
+    import json
+    text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
+    return 200, {'choices': [{'message': {'content': text}, 'finish_reason': finish}], 'usage': {'prompt_tokens': tin, 'completion_tokens': tout}}
+
+
+@override_settings(AI_TEXT_PROVIDER='deepseek', DEEPSEEK_API_KEY='ds-key', DEEPSEEK_MODEL='deepseek-chat', ANTHROPIC_API_KEY='',
+                   MEDIA_ROOT='/tmp/bananauto-test-media')
+class DeepSeekTests(TestCase):
+    """Text features can be answered by DeepSeek; anything that reads an image needs Claude."""
+
+    def setUp(self):
+        self.ws, self.owner, self.c, self.v = make_shop('A')
+        self.client.login(username='u_A', password='pass123')
+        self.o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='صوت', odometer=50000)
+
+    def diagnose(self, *replies):
+        with mock.patch.object(ai, '_post_json', side_effect=list(replies)) as post, \
+                mock.patch.object(ai, 'get_client', side_effect=AssertionError('Claude must not be called')):
+            self.client.post(reverse('orders:diagnose', args=[self.o.pk]))
+        return post
+
+    def test_diagnosis_is_answered_by_deepseek_and_recorded(self):
+        from apps.workorders.models import Diagnosis
+        post = self.diagnose(ds_reply(GOOD, tin=1200, tout=300))
+        d = Diagnosis.objects.get()
+        self.assertEqual((d.provider, d.model, d.input_tokens, d.output_tokens), ('deepseek', 'deepseek-chat', 1200, 300))
+        self.assertEqual(d.result['severity'], GOOD['severity'])
+        url, body, key = post.call_args.args
+        self.assertEqual(url, 'https://api.deepseek.com/chat/completions')
+        self.assertEqual((key, body['model'], body['response_format']), ('ds-key', 'deepseek-chat', {'type': 'json_object'}))
+        self.assertIn('JSON', body['messages'][0]['content'])                 # JSON mode needs the word, and the schema is spelled out
+        self.assertIn('stop_driving', body['messages'][0]['content'])
+        self.assertContains(self.client.get(reverse('orders:detail', args=[self.o.pk])), GOOD['summary'])
+
+    def test_code_fences_and_extra_text_are_tolerated(self):
+        import json
+        from apps.workorders.models import Diagnosis
+        self.diagnose(ds_reply('هذا التشخيص:\n```json\n' + json.dumps(GOOD, ensure_ascii=False) + '\n```'))
+        self.assertEqual(Diagnosis.objects.count(), 1)
+
+    def test_a_reply_that_breaks_the_schema_is_retried_once_and_tokens_add_up(self):
+        from apps.workorders.models import Diagnosis
+        bad = dict(GOOD, severity='خطر')                                     # Arabic instead of the enum value
+        post = self.diagnose(ds_reply(bad, tin=100, tout=50), ds_reply(GOOD, tin=150, tout=60))
+        d = Diagnosis.objects.get()
+        self.assertEqual((d.input_tokens, d.output_tokens), (250, 110))
+        self.assertEqual(post.call_count, 2)
+        retry = post.call_args_list[1].args[1]['messages']
+        self.assertEqual(retry[-2]['role'], 'assistant')
+        self.assertIn('severity', retry[-1]['content'])                      # the model is told what was wrong
+
+    def test_two_bad_replies_fail_cleanly_and_save_nothing(self):
+        from apps.workorders.models import Diagnosis
+        no_causes = {k: v for k, v in GOOD.items() if k != 'causes'}
+        self.diagnose(ds_reply(no_causes), ds_reply('not json at all'))
+        self.assertEqual(Diagnosis.objects.count(), 0)
+        self.assertContains(self.client.get(reverse('orders:detail', args=[self.o.pk])), 'class="msg error"')
+
+    def test_provider_errors_show_friendly_messages(self):
+        from apps.workorders.models import Diagnosis
+        for status, body in ((401, {'error': 'bad key'}), (402, {'error': 'no balance'}), (500, {'error': 'x'}), (429, {})):
+            self.diagnose((status, body))
+        with mock.patch.object(ai, '_post_json', side_effect=OSError('no route')):
+            self.client.post(reverse('orders:diagnose', args=[self.o.pk]))
+        self.assertEqual(Diagnosis.objects.count(), 0)
+        for status, expected in ((401, 'غير متاح'), (500, 'تعذّر إتمام الطلب'), (429, 'مشغولة')):
+            with mock.patch.object(ai, '_post_json', return_value=(status, {})):
+                r = self.client.post(reverse('orders:diagnose', args=[self.o.pk]), follow=True)
+            self.assertContains(r, expected)
+        with mock.patch.object(ai, '_post_json', side_effect=OSError('no route')):
+            r = self.client.post(reverse('orders:diagnose', args=[self.o.pk]), follow=True)
+        self.assertContains(r, 'تعذر الاتصال')
+        self.assertNotContains(r, 'deepseek')                                  # the provider is never named to users
+
+    def test_truncated_reply_is_reported(self):
+        from apps.workorders.models import Diagnosis
+        self.diagnose(ds_reply(GOOD, finish='length'))
+        self.assertEqual(Diagnosis.objects.count(), 0)
+
+    def test_obd_and_customer_message_use_deepseek_too(self):
+        with mock.patch.object(ai, '_post_json', return_value=ds_reply(OBD)):
+            r = self.client.post(reverse('orders:obd'), {'code': 'p0301'})
+        self.assertContains(r, 'فشل اشتعال')
+        self.assertEqual(AiRequest.objects.get().provider, 'deepseek')
+        with mock.patch.object(ai, '_post_json', return_value=ds_reply(GOOD)):
+            self.client.post(reverse('orders:diagnose', args=[self.o.pk]))
+        with mock.patch.object(ai, '_post_json', return_value=ds_reply('مرحباً، سيارتك تحتاج فحص الفرامل.')) as post:
+            self.client.post(reverse('orders:explain', args=[self.o.pk]))
+        self.assertNotIn('response_format', post.call_args.args[1])             # plain text: no JSON mode
+        self.assertContains(self.client.get(reverse('orders:detail', args=[self.o.pk])), 'سيارتك تحتاج فحص الفرامل')
+
+    def test_image_features_are_hidden_and_refused_without_claude(self):
+        f = SimpleUploadedFile('a.png', png_bytes(), content_type='image/png')
+        self.client.post(reverse('orders:photo_add', args=[self.o.pk]), {'image': f, 'note': 'x'})
+        page = self.client.get(reverse('orders:detail', args=[self.o.pk]))
+        self.assertTrue(page.context['ai_enabled'])
+        self.assertFalse(page.context['ai_vision'])
+        self.assertNotContains(page, 'photo_analyze')
+        self.assertNotContains(self.client.get(reverse('orders:quick')), 'id="plateShot"')
+        photo = self.o.photos.get()
+        with mock.patch.object(ai, '_post_json', side_effect=AssertionError('images never go to DeepSeek')):
+            r = self.client.post(reverse('orders:quick_plate'), {'image': SimpleUploadedFile('p.png', png_bytes(), content_type='image/png')})
+            self.client.post(reverse('orders:photo_analyze', args=[self.o.pk, photo.pk]))
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(AiRequest.objects.count(), 0)
+
+    def test_images_still_go_to_claude_when_both_keys_exist(self):
+        with override_settings(ANTHROPIC_API_KEY='k'):
+            f = SimpleUploadedFile('a.png', png_bytes(), content_type='image/png')
+            self.client.post(reverse('orders:photo_add', args=[self.o.pk]), {'image': f, 'note': 'x'})
+            photo = self.o.photos.get()
+            fc = reply(PHOTO)
+            with mock.patch.object(ai, 'get_client', return_value=fc), mock.patch.object(ai, '_post_json', side_effect=AssertionError):
+                self.client.post(reverse('orders:photo_analyze', args=[self.o.pk, photo.pk]))
+            self.assertEqual(AiRequest.objects.get().provider, 'anthropic')
+            self.assertTrue(self.client.get(reverse('orders:detail', args=[self.o.pk])).context['ai_vision'])
+
+    def test_enabled_flags(self):
+        self.assertEqual((ai.is_enabled(), ai.vision_enabled()), (True, False))
+        with override_settings(DEEPSEEK_API_KEY=''):
+            self.assertFalse(ai.is_enabled())                                   # DeepSeek chosen but no key: off, even with a Claude key
+            with override_settings(ANTHROPIC_API_KEY='k'):
+                self.assertFalse(ai.is_enabled())
+                self.assertTrue(ai.vision_enabled())
+        with override_settings(AI_TEXT_PROVIDER='anthropic', ANTHROPIC_API_KEY='k'):
+            self.assertTrue(ai.is_enabled())
+        with override_settings(AI_TEXT_PROVIDER='nonsense', ANTHROPIC_API_KEY='k'):
+            self.assertEqual(ai.text_provider(), 'anthropic')
+
+    def test_platform_cost_uses_each_providers_price(self):
+        from apps.console.views import _ai_cost
+        from apps.workorders.models import Diagnosis
+        Diagnosis.objects.create(order=self.o, result={}, provider='deepseek', input_tokens=1_000_000, output_tokens=1_000_000)
+        Diagnosis.objects.create(order=self.o, result={}, provider='anthropic', input_tokens=1_000_000, output_tokens=1_000_000)
+        calls, cost = _ai_cost()
+        self.assertEqual(calls, 2)
+        self.assertEqual(cost, round(4.0 + 20.0 + 0.3 + 1.2, 2))
+
+
+class SchemaConformTests(TestCase):
+    def test_conform_checks_types_enums_and_drops_extras(self):
+        s = {'type': 'object', 'required': ['a', 'n'], 'properties': {
+            'a': {'type': 'string', 'enum': ['x', 'y']}, 'n': {'type': 'number'}, 'l': {'type': 'array', 'items': {'type': 'string'}}}}
+        self.assertEqual(ai._conform({'a': 'x', 'n': '2.5', 'l': [1, 'b'], 'extra': 1}, s), {'a': 'x', 'n': 2.5, 'l': ['1', 'b']})
+        for bad in ({'a': 'z', 'n': 1}, {'a': 'x'}, {'a': 'x', 'n': 'abc'}, {'a': 'x', 'n': True}, {'a': 'x', 'n': 1, 'l': 'no'}, 'text'):
+            with self.assertRaises(ValueError):
+                ai._conform(bad, s)

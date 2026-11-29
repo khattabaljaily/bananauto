@@ -53,10 +53,13 @@ def _ai_cost(workshop=None, since=None):
     a = AiRequest.objects.filter(created_at__gte=start)
     if workshop:
         d, a = d.filter(order__workshop=workshop), a.filter(workshop=workshop)
-    tin = (d.aggregate(s=Sum('input_tokens'))['s'] or 0) + (a.aggregate(s=Sum('input_tokens'))['s'] or 0)
-    tout = (d.aggregate(s=Sum('output_tokens'))['s'] or 0) + (a.aggregate(s=Sum('output_tokens'))['s'] or 0)
-    pin, pout = settings.AI_PRICE_PER_MTOK
-    return d.count() + a.count(), round(tin * pin / 1e6 + tout * pout / 1e6, 2)
+    cost = 0.0
+    for provider, (pin, pout) in (('anthropic', settings.AI_PRICE_PER_MTOK), ('deepseek', settings.AI_PRICE_DEEPSEEK)):
+        dd, aa = d.filter(provider=provider), a.filter(provider=provider)
+        tin = (dd.aggregate(s=Sum('input_tokens'))['s'] or 0) + (aa.aggregate(s=Sum('input_tokens'))['s'] or 0)
+        tout = (dd.aggregate(s=Sum('output_tokens'))['s'] or 0) + (aa.aggregate(s=Sum('output_tokens'))['s'] or 0)
+        cost += tin * pin / 1e6 + tout * pout / 1e6
+    return d.count() + a.count(), round(cost, 2)
 
 
 def _rows(qs=None):

@@ -3,8 +3,8 @@
 <form method="post" id="quick" class="split" data-offline>{% csrf_token %}
 <div>
 <div class="card"><h2><span class="qn">1</span> {% translate "اللوحة" %}</h2>
-<div class="inline" style="margin-bottom:10px"><label class="btn ai" style="flex:0 0 auto;margin:0;cursor:pointer"><svg class="ico"><use href="#i-camera"/></svg> {% translate "صوّر اللوحة" %}
-<input type="file" id="plateShot" accept="image/*" capture="environment" hidden></label>
+<div class="inline" style="margin-bottom:10px">{% if ai_vision %}<label class="btn ai" style="flex:0 0 auto;margin:0;cursor:pointer"><svg class="ico"><use href="#i-camera"/></svg> {% translate "صوّر اللوحة" %}
+<input type="file" id="plateShot" accept="image/*" capture="environment" hidden></label>{% endif %}
 <select name="plate_style" id="f_style" style="flex:0 0 150px" title="{% translate "نوع اللوحة" %}">{% for st in plate_styles %}<option value="{{ st.pk }}" data-code="{{ st.code }}" {% if post.plate_style == st.pk|stringformat:"s" %}selected{% endif %}>{{ st.name_ar }}</option>{% endfor %}</select>
 <input name="plate" id="f_plate" placeholder="{% translate "أو اكتب الرقم" %}" value="{{ post.plate }}" style="font-weight:800;letter-spacing:.12em;font-size:1.1rem" autocomplete="off"></div>
 <div id="plateStatus" class="muted" style="font-size:.86rem;min-height:1.4em"></div>
@@ -32,7 +32,7 @@
   }
   var t;$('f_plate').addEventListener('input',function(){clearTimeout(t);var v=this.value;if(v.length<3)return;
     t=setTimeout(function(){fetch('{% url "orders:quick_lookup" %}?plate='+encodeURIComponent(v)).then(function(r){return r.json()}).then(fillExisting);},350);});
-  $('plateShot').addEventListener('change',function(){
+  if($('plateShot'))$('plateShot').addEventListener('change',function(){
     var f=this.files[0];if(!f)return;var s=$('plateStatus');s.textContent='{% translate "جارٍ قراءة اللوحة" %}…';
     var fd=new FormData();fd.append('image',f);fd.append('csrfmiddlewaretoken',token);
     BaSpinner.fetch('{% url "orders:quick_plate" %}',{method:'POST',body:fd}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
