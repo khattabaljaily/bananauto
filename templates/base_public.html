@@ -2,6 +2,6 @@
 <html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 <head>{% include "_head.html" %}<title>{% block title %}{% translate "بنان أوتو" %}{% endblock %}</title></head>
 <body>{% include "_sprite.html" %}{% load static %}
-<div class="pub">{% block bar %}{% endblock %}<div class="pubbody">{% block content %}{% endblock %}</div></div>
+<div class="pub">{% block bar %}{% include "_pubbar.html" %}{% endblock %}<div class="pubbody">{% block content %}{% endblock %}</div></div>
 {% include "_scripts.html" %}
 </body></html>

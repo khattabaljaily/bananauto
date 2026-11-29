@@ -1,5 +1,4 @@
 {% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "اطلب عرض سعر — بنان أوتو" %}{% endblock %}
-{% block bar %}<div class="pubbar"><img src="{% static 'img/mark-white.png' %}" alt=""><div><b>{% translate "بنان أوتو" %}</b><small>Banan Auto</small></div></div>{% endblock %}
 {% block content %}<div class="card track">{% if sent %}<h1>{% translate "وصل طلبك" %}</h1><p>{% translate "سيتواصل معك فريق بنان قريباً للاتفاق على السعر وفتح حساب ورشتك." %}</p>
 {% else %}<h1>{% translate "اطلب عرض سعر" %}</h1><p class="muted">{% translate "باقة واحدة بكل المزايا: أوامر الشغل، الفواتير، المخزن، الحسابات، الرواتب، والتشخيص الذكي. اترك بياناتك ونتفق معك على السعر المناسب لورشتك." %}</p>
 <form method="post" class="formgrid">{% csrf_token %}{% for f in form %}{% include "console/_field.html" %}{% endfor %}<button class="btn amber" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-send"/></svg>{% translate "أرسل الطلب" %}</button></form>{% endif %}

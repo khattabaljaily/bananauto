@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
 from apps.core.decorators import platform_required, superuser_required
+from apps.core.mail import send_workshop_mail
 from apps.core.models import Workshop
 from apps.workorders import ai
 from apps.workorders.models import AiRequest, Diagnosis, WorkOrder
@@ -260,6 +261,7 @@ def workshop_approve(request, pk):
     w.subscription_ends = timezone.localdate() + timedelta(days=PlatformSettings.get().trial_days)
     w.save(update_fields=['approved', 'subscription_ends'])
     services.log(request, 'workshop_approve', w, f'trial until {w.subscription_ends}')
+    send_workshop_mail('activated', w, date=w.subscription_ends, days=PlatformSettings.get().trial_days)
     messages.success(request, _('تمت الموافقة على «%(n)s» وبدأت تجربتها.') % {'n': w.name})
     return redirect(request.POST.get('next') if request.POST.get('next', '').startswith('/platform/') else 'platform:home')
 
@@ -270,8 +272,11 @@ def workshop_reject(request, pk):
     """Refuse a sign-up that was never approved: the workshop and its owner's account are removed (nothing was ever entered)."""
     w = get_object_or_404(Workshop, pk=pk, approved=False)
     owner = User.objects.filter(workshop=w, role='owner').order_by('id').first()
+    mail_to = (owner.email, owner.username, w.name) if owner and owner.email else None   # the account is deleted below
     services.log(request, 'workshop_reject', None, f'{w.name} · {owner.username if owner else ""} · {w.phone}')
     services.purge_workshop(w)
+    if mail_to:
+        send_workshop_mail('rejected', mail_to[2], to=mail_to[0], user=mail_to[1])
     messages.success(request, _('رُفض الطلب وحُذف الحساب.'))
     return redirect('platform:home')
 
@@ -283,6 +288,8 @@ def workshop_toggle(request, pk):
     w.is_active = not w.is_active
     w.save(update_fields=['is_active'])
     services.log(request, 'workshop_activate' if w.is_active else 'workshop_suspend', w)
+    if w.approved:
+        send_workshop_mail('reactivated' if w.is_active else 'suspended', w)
     return redirect(request.POST.get('next') if request.POST.get('next', '').startswith('/platform/') else 'platform:workshops')
 
 
@@ -299,6 +306,7 @@ def workshop_extend(request, pk):
     w.subscription_ends = base + timedelta(days=days)
     w.save(update_fields=['subscription_ends'])
     services.log(request, 'workshop_extend', w, f'+{days} → {w.subscription_ends}')
+    send_workshop_mail('extended', w, days=days, date=w.subscription_ends)
     messages.success(request, _('تم التمديد حتى %(d)s.') % {'d': w.subscription_ends})
     return redirect('platform:workshop', pk=w.pk)
 
@@ -403,6 +411,7 @@ def payment_new(request):
         p = services.record_payment(d['workshop'], request.user, d['amount'], d['months'], d['currency'], d['method'],
                                     d['paid_on'], d['reference'], d['note'])
         services.log(request, 'payment', p.workshop, f'{p.number} {p.amount} {p.currency} · {p.months} → {p.period_end}')
+        send_workshop_mail('payment', p.workshop, number=p.number, amount='%s %s' % (p.amount, p.currency), months=p.months, date=p.period_end)
         messages.success(request, _('تم تسجيل الدفعة %(n)s، والاشتراك ساري حتى %(d)s.') % {'n': p.number, 'd': p.period_end})
         return redirect('platform:receipt', pk=p.pk)
     return render(request, 'console/form.html', {'form': form, 'title': _('تسجيل دفعة اشتراك'), 'back': 'platform:payments',

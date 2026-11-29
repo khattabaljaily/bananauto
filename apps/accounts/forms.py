@@ -14,7 +14,7 @@ class RegisterForm(UserCreationForm):
     workshop_name = forms.CharField(label=_('اسم الورشة'), max_length=200)
     phone = forms.CharField(label=_('الهاتف'), max_length=30, required=False)
     email = forms.EmailField(label=_('البريد الإلكتروني'), required=False,
-                             help_text=_('اختياري، لاستعادة كلمة المرور إذا نسيتها.'))
+                             help_text=_('اختياري، لاستقبال رسائل الحساب (الاستلام والتفعيل) واستعادة كلمة المرور إذا نسيتها.'))
 
     class Meta:
         model = User

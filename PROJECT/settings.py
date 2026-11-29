@@ -179,6 +179,8 @@ EMAIL_HOST_USER = _email_noreply.get('USER', '')
 EMAIL_HOST_PASSWORD = _email_noreply.get('PASSWORD', '')
 EMAIL_USE_SSL = str(_email_cfg.get('EMAIL_USE_SSL', 'True')).lower() == 'true'
 EMAIL_USE_TLS = False
+EMAIL_TIMEOUT = 10   # a slow mail server must not hold a page for minutes
+SITE_URL = get_secret('SITE_URL', 'http://127.0.0.1:8000')
 DEFAULT_FROM_EMAIL = f"{_email_cfg.get('FROM_NAME') or 'Banan Auto'} <{EMAIL_HOST_USER}>"
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Locally, without an SMTP password, print e-mails (e.g. password-reset links) to the server console.

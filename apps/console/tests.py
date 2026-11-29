@@ -546,3 +546,82 @@ class OverviewChartsTests(Base):
         r = self.client.get(reverse('platform:home'))
         self.assertEqual(r.status_code, 200)
         self.assertNotContains(r, 'BA-')
+
+
+class WorkshopMailTests(Base):
+    """E-mails to the new subscriber: received, activated, rejected, payment, suspension; never a broken page without an address."""
+    REG = {'workshop_name': 'New Co', 'username': 'newbie', 'password1': 'secret123', 'password2': 'secret123',
+           'phone': '555', 'email': 'new@example.com'}
+
+    def register(self, **extra):
+        self.client.post(reverse('register'), {**self.REG, **extra})
+        return User.objects.get(username='newbie').workshop
+
+    def sent(self):
+        from django.core import mail
+        return [(m.to, m.subject, m.body) for m in mail.outbox]
+
+    def test_sign_up_waiting_for_approval_gets_a_received_mail(self):
+        self.register()
+        (to, subject, body), = self.sent()
+        self.assertEqual(to, ['new@example.com'])
+        self.assertIn('استلمنا طلب', subject)
+        self.assertIn('We received your sign-up request', subject)
+        self.assertIn('New Co', body)
+        self.assertIn('newbie', body)
+
+    def test_open_sign_up_gets_a_welcome_mail_with_the_trial_end(self):
+        PlatformSettings.objects.update_or_create(pk=1, defaults={'signup_approval': False, 'trial_days': 10})
+        w = self.register()
+        (to, subject, body), = self.sent()
+        self.assertIn('Welcome', subject)
+        self.assertIn(str(w.subscription_ends), body)
+        self.assertIn('/login/', body)
+
+    def test_approve_sends_the_activation_mail(self):
+        w = self.register()
+        from django.core import mail
+        mail.outbox.clear()
+        self.client.login(username='root', password='pass123')
+        self.client.post(reverse('platform:workshop_approve', args=[w.pk]))
+        (to, subject, body), = self.sent()
+        self.assertEqual(to, ['new@example.com'])
+        self.assertIn('active', subject)
+        w.refresh_from_db()
+        self.assertIn(str(w.subscription_ends), body)
+
+    def test_reject_still_mails_the_person_after_the_account_is_gone(self):
+        w = self.register()
+        from django.core import mail
+        mail.outbox.clear()
+        self.client.login(username='root', password='pass123')
+        self.client.post(reverse('platform:workshop_reject', args=[w.pk]))
+        (to, subject, body), = self.sent()
+        self.assertEqual(to, ['new@example.com'])
+        self.assertIn('New Co', body)
+
+    def test_no_address_means_no_mail_and_no_error(self):
+        w = self.register(email='')
+        self.assertTrue(w.pk)
+        self.assertEqual(self.sent(), [])
+        self.client.login(username='root', password='pass123')
+        self.assertEqual(self.client.post(reverse('platform:workshop_approve', args=[w.pk])).status_code, 302)
+        self.assertEqual(self.sent(), [])
+
+    def test_a_broken_mail_server_does_not_break_the_page(self):
+        from unittest import mock
+        with mock.patch('apps.core.mail.send_mail', side_effect=OSError('smtp down')):
+            w = self.register()
+        self.assertTrue(w.pk)
+
+    def test_payment_and_suspension_mails(self):
+        self.owner.email = 'owner@example.com'
+        self.owner.save()
+        from django.core import mail
+        self.client.login(username='root', password='pass123')
+        self.client.post(reverse('platform:payment_new'), {'workshop': self.ws.pk, 'amount': '300', 'months': 1,
+                                                          'currency': self.ws.currency, 'method': 'bank', 'paid_on': today().isoformat()})
+        self.assertTrue(any('payment' in s for _t, s, _b in self.sent()))
+        mail.outbox.clear()
+        self.client.post(reverse('platform:toggle', args=[self.ws.pk]))
+        self.assertTrue(any('suspended' in s for _t, s, _b in self.sent()))
