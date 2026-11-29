@@ -12,12 +12,15 @@ from django.views.decorators.http import require_POST
 from apps.core.decorators import STAFF, workshop_required
 from apps.core.models import PlateStyle
 from apps.core.pagination import paginate
-from apps.core.wamsg import status_text
-from apps.customers.models import Customer, Vehicle
+from apps.core.audit import log as audit
+from apps.core.outbox import enqueue
+from apps.core.wamsg import extra_text, status_text
+from apps.customers.models import Customer, PackageUse, Vehicle
 from apps.inventory.models import move_stock
 from . import ai
-from .forms import ItemForm, PhotoForm, WorkOrderForm
-from .models import AiRequest, Bay, Diagnosis, OrderPhoto, WorkOrder, WorkOrderItem, pipeline_steps
+from .forms import ExtraItemForm, ItemForm, PhotoForm, WorkOrderForm
+from .models import AiRequest, Bay, Diagnosis, OrderPhoto, ServiceRating, WorkOrder, WorkOrderItem, pipeline_steps
+from .warranty import active_warranties
 from .zones import ZONE_LABELS, clean_zones
 
 from .zones import ZONES as ZONES_LIST
@@ -91,6 +94,11 @@ def order_detail(request, pk):
         'ai_enabled': ai.is_enabled(),
         'track_url': track_url,
         'wa_status_text': status_text(o.status, **ctx),
+        'extra_form': ExtraItemForm(workshop=request.workshop, order=o),
+        'can_extra': o.status in ('approved', 'in_progress', 'ready') and not hasattr(o, 'invoice'),
+        'warranties': active_warranties(o.vehicle)[:6],
+        'packages': [p for p in o.customer.packages.select_related('package') if p.is_valid],
+        'rating': getattr(o, 'rating', None),
     })
 
 
@@ -106,6 +114,7 @@ def item_add(request, pk):
         item = form.save(commit=False)
         item.order = o
         item.save()
+        audit(request, 'item_add', f'#{o.number}', f'{item.description} × {item.quantity} @ {item.unit_price}')
         if item.part and item.quantity > item.part.quantity:
             messages.warning(request, _('تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط.') % {
                 'name': item.part.name, 'q': item.part.quantity.normalize()})
@@ -118,8 +127,58 @@ def item_add(request, pk):
 @require_POST
 def item_delete(request, pk, item_pk):
     o = _order(request, pk)
-    if not o.is_locked:
-        get_object_or_404(WorkOrderItem, pk=item_pk, order=o).delete()
+    item = get_object_or_404(WorkOrderItem, pk=item_pk, order=o)
+    if not o.is_locked or item.approval == 'pending':  # a pending extra can be withdrawn even on an approved order
+        use = getattr(item, 'package_use', None)
+        if use:  # giving the visit back to the customer's package
+            use.purchase.remaining += 1
+            use.purchase.save(update_fields=['remaining'])
+        audit(request, 'item_delete', f'#{o.number}', f'{item.description} × {item.quantity} @ {item.unit_price}')
+        item.delete()
+    return redirect('orders:detail', pk=o.pk)
+
+
+@workshop_required
+@require_POST
+def extra_add(request, pk):
+    """Extra work found during the repair: priced, optionally with a photo, and sent to the customer for approval."""
+    o = _order(request, pk)
+    if o.status not in ('approved', 'in_progress', 'ready') or hasattr(o, 'invoice'):
+        messages.error(request, _('لا يمكن إضافة أعمال إضافية في هذه المرحلة.'))
+        return redirect('orders:detail', pk=o.pk)
+    form = ExtraItemForm(request.POST, workshop=request.workshop, order=o)
+    if form.is_valid():
+        item = form.save(commit=False)
+        item.order, item.approval = o, 'pending'
+        item.save()
+        ws = o.workshop
+        enqueue(ws, o.customer.phone, extra_text(o.vehicle.plate, ws.name, request.build_absolute_uri(f'/t/{o.token}/')), 'extra', order=o)
+        audit(request, 'extra_add', f'#{o.number}', f'{item.description} @ {item.unit_price}')
+        messages.success(request, _('أُرسل البند للعميل بانتظار موافقته (الرسالة جاهزة في صندوق الرسائل).'))
+    else:
+        messages.error(request, _('بيانات البند غير صحيحة: ') + ' '.join(sum(form.errors.values(), [])))
+    return redirect('orders:detail', pk=o.pk)
+
+
+@workshop_required
+@require_POST
+def use_package(request, pk, purchase_pk):
+    """Redeem one visit of the customer's prepaid package as a zero-price line on this order."""
+    o = _order(request, pk)
+    purchase = get_object_or_404(o.customer.packages.select_related('package'), pk=purchase_pk, workshop=request.workshop)
+    if o.is_locked:
+        messages.error(request, _('لا يمكن تعديل البنود بعد موافقة العميل.'))
+    elif not purchase.is_valid:
+        messages.error(request, _('الباقة منتهية أو مستهلكة.'))
+    else:
+        with transaction.atomic():
+            item = WorkOrderItem.objects.create(order=o, kind='labor', description=f'{purchase.package.name} ({_("باقة")})',
+                                                quantity=1, unit_price=0)
+            PackageUse.objects.create(purchase=purchase, order=o, item=item)
+            purchase.remaining -= 1
+            purchase.save(update_fields=['remaining'])
+        audit(request, 'package_use', f'#{o.number}', f'{purchase.package.name} → {purchase.remaining}')
+        messages.success(request, _('تم استهلاك زيارة من الباقة.'))
     return redirect('orders:detail', pk=o.pk)
 
 
@@ -127,7 +186,7 @@ def _on_delivered(order):
     """Take the used parts out of stock (once) and schedule the vehicle's next service."""
     with transaction.atomic():
         if not order.stock_deducted:
-            for item in order.items.filter(part__isnull=False).select_related('part'):
+            for item in order.items.filter(part__isnull=False, approval='approved').select_related('part'):
                 move_stock(item.part, -item.quantity, 'order', order=order)
             order.stock_deducted = True
             order.save(update_fields=['stock_deducted'])
@@ -138,19 +197,39 @@ def _on_delivered(order):
         v.save(update_fields=['next_service_km', 'next_service_date'])
 
 
-def _apply_status(o, new):
-    """Change status with the floor side effects: start the job clock, free the bay, deduct stock on delivery."""
+def _apply_status(o, new, request=None):
+    """Change status with the floor side effects: job clock, bay, stock on delivery, timestamps, customer message, audit."""
+    old = o.status
     o.status = new
     fields = ['status', 'updated_at']
+    now = timezone.now()
     if new == 'in_progress' and not o.started_at:
-        o.started_at = timezone.now()
+        o.started_at = now
         fields.append('started_at')
+    if new == 'ready' and not o.ready_at:
+        o.ready_at = now
+        fields.append('ready_at')
+    if new == 'delivered':
+        if not o.delivered_at:
+            o.delivered_at = now
+            fields.append('delivered_at')
+        if not o.ready_at:
+            o.ready_at = now
+            fields.append('ready_at')
     if new in ('ready', 'delivered', 'cancelled') and o.bay_id:
         o.bay = None
         fields.append('bay')
     o.save(update_fields=fields)
     if new == 'delivered':
         _on_delivered(o)
+    if new != old:
+        ws = o.workshop
+        url = f'/t/{o.token}/'
+        if request is not None:
+            url = request.build_absolute_uri(url)
+        enqueue(ws, o.customer.phone, status_text(new, plate=o.vehicle.plate, shop=ws.name, url=url), f'status:{new}', order=o)
+        if request is not None:
+            audit(request, 'order_status', f'#{o.number}', f'{old} → {new}')
 
 
 @workshop_required
@@ -159,18 +238,37 @@ def set_status(request, pk):
     o = _order(request, pk)
     new = request.POST.get('status')
     if new in dict(WorkOrder.STATUSES):
-        _apply_status(o, new)
+        _apply_status(o, new, request)
     return redirect('orders:detail', pk=o.pk)
 
 
 def track(request, token):
-    """Public page for the customer: status, quote, approve button. No login."""
+    """Public page for the customer: status, quote, extra-work approvals, photos, rating. No login."""
     o = get_object_or_404(WorkOrder.objects.select_related('vehicle', 'workshop'), token=token)
-    if request.method == 'POST' and request.POST.get('action') == 'approve' and o.status == 'quoted':
-        o.status = 'approved'
-        o.save(update_fields=['status', 'updated_at'])
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'approve' and o.status == 'quoted':
+            o.status = 'approved'
+            o.save(update_fields=['status', 'updated_at'])
+        elif action in ('approve_extra', 'decline_extra'):
+            item = o.items.filter(pk=request.POST.get('item') or 0, approval='pending').first()
+            if item and not hasattr(o, 'invoice'):
+                item.approval = 'approved' if action == 'approve_extra' else 'declined'
+                item.save(update_fields=['approval'])
+        elif action == 'rate' and o.status == 'delivered' and not hasattr(o, 'rating'):
+            try:
+                stars = int(request.POST.get('stars', ''))
+            except ValueError:
+                stars = 0
+            if 1 <= stars <= 5:
+                ServiceRating.objects.create(workshop=o.workshop, order=o, stars=stars, comment=request.POST.get('comment', '')[:300])
         return redirect('track', token=token)
-    return render(request, 'workorders/track.html', {'order': o, 'items': o.items.all(), 'steps': pipeline_steps(o.status)})
+    items = list(o.items.all())
+    return render(request, 'workorders/track.html', {
+        'order': o, 'items': [i for i in items if i.approval == 'approved'],
+        'extras': [i for i in items if i.approval == 'pending'], 'declined': [i for i in items if i.approval == 'declined'],
+        'photos': o.photos.filter(public=True), 'rating': getattr(o, 'rating', None),
+        'steps': pipeline_steps(o.status)})
 
 
 # ── AI features ─────────────────────────────────────────────────────
@@ -250,9 +348,21 @@ def photo_add(request, pk):
         if f.size > ai.MAX_IMAGE_BYTES:
             messages.error(request, _('الصورة كبيرة (الحد 5 ميجابايت).'))
         else:
-            OrderPhoto.objects.create(order=o, image=f, note=form.cleaned_data['note'])
+            OrderPhoto.objects.create(order=o, image=f, note=form.cleaned_data['note'], stage=form.cleaned_data['stage'] or 'other',
+                                      public=form.cleaned_data['public'])
     else:
         messages.error(request, _('ارفع صورة صحيحة.'))
+    return redirect('orders:detail', pk=o.pk)
+
+
+@workshop_required
+@require_POST
+def photo_toggle(request, pk, photo_pk):
+    """Show / hide one photo on the customer's tracking page."""
+    o = _order(request, pk)
+    photo = get_object_or_404(OrderPhoto, pk=photo_pk, order=o)
+    photo.public = not photo.public
+    photo.save(update_fields=['public'])
     return redirect('orders:detail', pk=o.pk)
 
 

@@ -16,20 +16,36 @@
     <a class="nav {% if name|slice:':5' == 'plate' %}on{% endif %}" href="{% url 'platform:plates' %}" data-tip="{% translate "أشكال اللوحات" %}"><svg class="ico"><use href="#i-car"/></svg><span class="lbl">{% translate "أشكال اللوحات" %}</span></a>
   {% else %}
     <a class="nav {% if name == 'dashboard' %}on{% endif %}" href="{% url 'dashboard' %}" data-tip="{% translate "الرئيسية" %}"><svg class="ico"><use href="#i-home"/></svg><span class="lbl">{% translate "الرئيسية" %}</span></a>
-    <a class="nav {% if ns == 'orders' and name != 'obd' and name != 'bays' %}on{% endif %}" href="{% url 'orders:list' %}" data-tip="{% translate "أوامر الشغل" %}"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "أوامر الشغل" %}</span></a>
-    <a class="nav {% if name == 'bays' %}on{% endif %}" href="{% url 'orders:bays' %}" data-tip="{% translate "لوحة الورشة" %}"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">{% translate "لوحة الورشة" %}</span></a>
-    <a class="nav {% if name == 'obd' %}on{% endif %}" href="{% url 'orders:obd' %}" data-tip="{% translate "أكواد OBD" %}"><svg class="ico"><use href="#i-cpu"/></svg><span class="lbl">{% translate "أكواد OBD" %}</span></a>
+    <div class="ngrp{% if ns == 'orders' or ns == 'roadside' %} open{% endif %}" data-group="ops"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "التشغيل" %}</span>{% if nav_sos %}<span class="gcnt">{{ nav_sos }}</span>{% endif %}<svg class="chev"><use href="#i-chevron"/></svg></button>
+    <div class="ngb">
+      <a class="nav {% if ns == 'orders' and name != 'obd' and name != 'bays' %}on{% endif %}" href="{% url 'orders:list' %}" data-tip="{% translate "أوامر الشغل" %}"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "أوامر الشغل" %}</span></a>
+      <a class="nav {% if name == 'bays' %}on{% endif %}" href="{% url 'orders:bays' %}" data-tip="{% translate "لوحة الورشة" %}"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">{% translate "لوحة الورشة" %}</span></a>
+      <a class="nav {% if name == 'obd' %}on{% endif %}" href="{% url 'orders:obd' %}" data-tip="{% translate "أكواد OBD" %}"><svg class="ico"><use href="#i-cpu"/></svg><span class="lbl">{% translate "أكواد OBD" %}</span></a>
+      {% if user.role != 'technician' %}<a class="nav {% if ns == 'roadside' %}on{% endif %}" href="{% url 'roadside:list' %}" data-tip="{% translate "طلبات الطوارئ" %}"><svg class="ico"><use href="#i-alert"/></svg><span class="lbl">{% translate "طلبات الطوارئ" %}</span>{% if nav_sos %}<span class="cnt">{{ nav_sos }}</span>{% endif %}</a>{% endif %}
+    </div></div>
     {% if user.role != 'technician' %}
-    <a class="nav {% if ns == 'customers' and name != 'reminders' and name != 'bookings' %}on{% endif %}" href="{% url 'customers:list' %}" data-tip="{% translate "العملاء" %}"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">{% translate "العملاء" %}</span></a>
-    <a class="nav {% if ns == 'invoices' %}on{% endif %}" href="{% url 'invoices:list' %}" data-tip="{% translate "الفواتير" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "الفواتير" %}</span></a>
-    <a class="nav {% if ns == 'inventory' %}on{% endif %}" href="{% url 'inventory:list' %}" data-tip="{% translate "المخزن" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "المخزن" %}</span>{% if nav_low_stock %}<span class="cnt">{{ nav_low_stock }}</span>{% endif %}</a>
-    <a class="nav {% if name == 'reminders' %}on{% endif %}" href="{% url 'customers:reminders' %}" data-tip="{% translate "التذكيرات" %}"><svg class="ico"><use href="#i-bell"/></svg><span class="lbl">{% translate "التذكيرات" %}</span></a>
-    <a class="nav {% if name == 'bookings' %}on{% endif %}" href="{% url 'customers:bookings' %}" data-tip="{% translate "طلبات الحجز" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "طلبات الحجز" %}</span>{% if nav_new_bookings %}<span class="cnt">{{ nav_new_bookings }}</span>{% endif %}</a>
+    <div class="ngrp{% if ns == 'customers' or name == 'notifications' %} open{% endif %}" data-group="cust"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">{% translate "العملاء والتواصل" %}</span>{% if nav_group_cust %}<span class="gcnt">{{ nav_group_cust }}</span>{% endif %}<svg class="chev"><use href="#i-chevron"/></svg></button>
+    <div class="ngb">
+      <a class="nav {% if ns == 'customers' and name != 'reminders' and name != 'bookings' and name != 'packages' %}on{% endif %}" href="{% url 'customers:list' %}" data-tip="{% translate "العملاء" %}"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">{% translate "العملاء" %}</span></a>
+      <a class="nav {% if name == 'bookings' %}on{% endif %}" href="{% url 'customers:bookings' %}" data-tip="{% translate "طلبات الحجز" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "طلبات الحجز" %}</span>{% if nav_new_bookings %}<span class="cnt">{{ nav_new_bookings }}</span>{% endif %}</a>
+      <a class="nav {% if name == 'reminders' %}on{% endif %}" href="{% url 'customers:reminders' %}" data-tip="{% translate "التذكيرات" %}"><svg class="ico"><use href="#i-bell"/></svg><span class="lbl">{% translate "التذكيرات" %}</span></a>
+      <a class="nav {% if name == 'packages' %}on{% endif %}" href="{% url 'customers:packages' %}" data-tip="{% translate "باقات الخدمة" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "باقات الخدمة" %}</span></a>
+      <a class="nav {% if name == 'notifications' %}on{% endif %}" href="{% url 'notifications' %}" data-tip="{% translate "صندوق الرسائل" %}"><svg class="ico"><use href="#i-send"/></svg><span class="lbl">{% translate "صندوق الرسائل" %}</span>{% if nav_notif %}<span class="cnt">{{ nav_notif }}</span>{% endif %}</a>
+    </div></div>
+    <div class="ngrp{% if ns == 'invoices' or ns == 'inventory' or ns == 'reports' or name == 'expenses' %} open{% endif %}" data-group="money"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-coin"/></svg><span class="lbl">{% translate "المالية والمخزن" %}</span>{% if nav_low_stock %}<span class="gcnt">{{ nav_low_stock }}</span>{% endif %}<svg class="chev"><use href="#i-chevron"/></svg></button>
+    <div class="ngb">
+      <a class="nav {% if ns == 'invoices' %}on{% endif %}" href="{% url 'invoices:list' %}" data-tip="{% translate "الفواتير" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "الفواتير" %}</span></a>
+      <a class="nav {% if ns == 'inventory' %}on{% endif %}" href="{% url 'inventory:list' %}" data-tip="{% translate "المخزن" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "المخزن" %}</span>{% if nav_low_stock %}<span class="cnt">{{ nav_low_stock }}</span>{% endif %}</a>
+      {% if user.role == 'owner' %}<a class="nav {% if ns == 'reports' %}on{% endif %}" href="{% url 'reports:overview' %}" data-tip="{% translate "التقارير" %}"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">{% translate "التقارير" %}</span></a><a class="nav {% if name == 'expenses' %}on{% endif %}" href="{% url 'expenses' %}" data-tip="{% translate "المصروفات" %}"><svg class="ico"><use href="#i-coin"/></svg><span class="lbl">{% translate "المصروفات" %}</span></a>{% endif %}
+    </div></div>
     {% endif %}
     {% if user.role == 'owner' %}
-    <a class="nav {% if ns == 'reports' %}on{% endif %}" href="{% url 'reports:overview' %}" data-tip="{% translate "التقارير" %}"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">{% translate "التقارير" %}</span></a>
-    <a class="nav {% if name == 'team' or name == 'team_add' %}on{% endif %}" href="{% url 'team' %}" data-tip="{% translate "الفريق" %}"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "الفريق" %}</span></a>
-    <a class="nav {% if name == 'workshop_settings' %}on{% endif %}" href="{% url 'workshop_settings' %}" data-tip="{% translate "إعدادات الورشة" %}"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "إعدادات الورشة" %}</span></a>
+    <div class="ngrp{% if name == 'team' or name == 'team_add' or name == 'workshop_settings' or name == 'activity' %} open{% endif %}" data-group="admin"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "الإدارة" %}</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+    <div class="ngb">
+      <a class="nav {% if name == 'team' or name == 'team_add' %}on{% endif %}" href="{% url 'team' %}" data-tip="{% translate "الفريق" %}"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "الفريق" %}</span></a>
+      <a class="nav {% if name == 'workshop_settings' %}on{% endif %}" href="{% url 'workshop_settings' %}" data-tip="{% translate "إعدادات الورشة" %}"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "إعدادات الورشة" %}</span></a>
+      <a class="nav {% if name == 'activity' %}on{% endif %}" href="{% url 'activity' %}" data-tip="{% translate "سجل النشاط" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "سجل النشاط" %}</span></a>
+    </div></div>
     {% endif %}
   {% endif %}
   </nav>
@@ -72,6 +88,7 @@
 {% endwith %}
 {% include "_scripts.html" %}
 <script>window.DT_I18N={info:"{% translate "_START_–_END_ من _TOTAL_" as t %}{{ t|escapejs }}",empty:"{% translate "لا توجد بيانات" as t %}{{ t|escapejs }}",sortBy:"{% translate "ترتيب حسب" as t %}{{ t|escapejs }}",direction:"{% translate "عكس الاتجاه" as t %}{{ t|escapejs }}",first:"{% translate "الأولى" as t %}{{ t|escapejs }}",prev:"{% translate "السابق" as t %}{{ t|escapejs }}",next:"{% translate "التالي" as t %}{{ t|escapejs }}",last:"{% translate "الأخيرة" as t %}{{ t|escapejs }}"};</script>
+<script>window.OFFLINE_I18N={pending:"{% translate "بانتظار الإرسال" as t %}{{ t|escapejs }}",saved:"{% translate "حُفظ على هذا الجهاز وسيُرسل عند عودة الاتصال." as t %}{{ t|escapejs }}",sent:"{% translate "تم الإرسال" as t %}{{ t|escapejs }}",failed:"{% translate "تعذّر الإرسال الآن، ستُعاد المحاولة." as t %}{{ t|escapejs }}"};</script><script src="{% static 'js/offline.js' %}?v=1" defer></script><script src="{% static 'js/navgroups.js' %}?v=1" defer></script>
 <script src="{% static 'vendor/jquery.min.js' %}"></script><script src="{% static 'vendor/dataTables.min.js' %}"></script><script src="{% static 'js/tables.js' %}?v=2"></script>
 <script>
 (function(){

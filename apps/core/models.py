@@ -25,6 +25,12 @@ class Workshop(models.Model):
     service_interval_km = models.PositiveIntegerField(_('فترة الصيانة الدورية (كم)'), default=5000)
     service_interval_months = models.PositiveIntegerField(_('فترة الصيانة الدورية (أشهر)'), default=6)
     ai_monthly_limit = models.PositiveIntegerField(_('حد التشخيصات الذكية شهرياً'), default=100)
+    emergency_phone = models.CharField(_('رقم الطوارئ / السحب'), max_length=30, blank=True,
+                                       help_text=_('يظهر للعميل في جواز السيارة وصفحة طلب المساعدة'))
+    payment_instructions = models.TextField(_('تعليمات الدفع (تحويل بنكي...)'), blank=True,
+                                            help_text=_('تظهر للعميل في صفحة الفاتورة العامة والمطبوعة'))
+    queue_notifications = models.BooleanField(_('تجهيز رسائل العملاء تلقائياً'), default=True,
+                                              help_text=_('عند تغيّر الحالة تُجهَّز رسالة في صندوق الرسائل لتُرسل بنقرة'))
     is_active = models.BooleanField(_('نشطة'), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -92,3 +98,44 @@ class PlateStyle(models.Model):
 
     def __str__(self):
         return self.name_ar
+
+
+class Expense(WorkshopOwned):
+    """Running costs of the workshop (rent, salaries ...) so reports can show real net profit."""
+    CATEGORIES = [('rent', _('إيجار')), ('salaries', _('رواتب')), ('utilities', _('كهرباء وماء وإنترنت')),
+                  ('tools', _('معدات وأدوات')), ('marketing', _('تسويق')), ('other', _('أخرى'))]
+    category = models.CharField(_('البند'), max_length=10, choices=CATEGORIES, default='other')
+    amount = models.DecimalField(_('المبلغ'), max_digits=10, decimal_places=2)
+    date = models.DateField(_('التاريخ'))
+    note = models.CharField(_('ملاحظة'), max_length=200, blank=True)
+    created_by = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        ordering = ['-date', '-id']
+
+
+class ActivityLog(WorkshopOwned):
+    """Who did what: price changes, deletions, payments, stock corrections. Read-only for the owner."""
+    user = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    action = models.CharField(max_length=40)
+    target = models.CharField(max_length=120, blank=True)
+    detail = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+
+class Notification(WorkshopOwned):
+    """Outbox of customer messages. They are prepared automatically and sent with one click (WhatsApp click-to-chat)."""
+    STATUSES = [('pending', _('بانتظار الإرسال')), ('sent', _('أُرسلت')), ('skipped', _('تم التجاهل'))]
+    phone = models.CharField(max_length=30)
+    text = models.TextField()
+    kind = models.CharField(max_length=30)  # e.g. status:ready, extra, sos
+    order = models.ForeignKey('workorders.WorkOrder', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
+    status = models.CharField(max_length=8, choices=STATUSES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['status', '-created_at']

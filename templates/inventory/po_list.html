@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}{% load l10n %}{% block title %}{% translate "أوامر الشراء" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "أوامر الشراء" %}</h1><div class="sub">{% translate "اطلب القطع المنخفضة من مورّديك" %}</div></div>
+<div class="inline"><a class="btn sec" href="{% url 'inventory:suppliers' %}">{% translate "الموردون" %}</a>
+<form method="post" action="{% url 'inventory:po_from_low' %}">{% csrf_token %}<button class="btn amber" {% if not low %}disabled{% endif %}><svg class="ico"><use href="#i-plus"/></svg>{% translate "أمر شراء للقطع المنخفضة" %} ({{ low }})</button></form></div></div>
+<div class="card"><table class="dt"><thead><tr><th data-m="aside">#</th><th data-m="title">{% translate "المورّد" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "البنود" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "التاريخ" %}</th><th></th></tr></thead><tbody>
+{% for po in pos %}<tr><td><b>{{ po.number }}</b></td><td>{{ po.supplier.name|default:"—" }}</td>
+<td><span class="badge {% if po.status == 'received' %}ready{% elif po.status == 'cancelled' %}cancelled{% else %}received{% endif %}">{{ po.get_status_display }}</span></td>
+<td>{{ po.lines.all|length }}</td><td data-order="{{ po.total|unlocalize }}">{{ po.total|money }}</td><td data-order="{{ po.created_at|date:'Y-m-d' }}">{{ po.created_at|date:"Y-m-d" }}</td>
+<td><a class="btn sm sec" href="{% url 'inventory:po_detail' po.pk %}">{% translate "فتح" %}</a></td></tr>
+{% empty %}<tr><td colspan="7" class="empty"><svg class="ico"><use href="#i-box"/></svg>{% translate "لا توجد أوامر شراء." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

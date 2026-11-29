@@ -40,5 +40,6 @@ td.n,th.n{text-align:end;white-space:nowrap}
 {% if invoice.discount %}<tr><td>{{ L.discount }}</td><td class="n">-{{ invoice.discount|money }}</td></tr>{% endif %}
 <tr class="g"><td>{{ L.total }}</td><td class="n">{{ invoice.total|money }} {{ ws.currency }}</td></tr>
 <tr><td>{{ L.paid }}</td><td class="n">{{ invoice.paid|money }}</td></tr><tr><td><b>{{ L.balance }}</b></td><td class="n"><b>{{ invoice.balance|money }}</b></td></tr></table>
+{% if invoice.balance > 0 and ws.payment_instructions %}<div class="muted" style="margin-top:14px;border:1px dashed #c5cbd5;border-radius:8px;padding:8px 12px"><b style="color:#14181f">{{ L.pay }}</b><div style="white-space:pre-line">{{ ws.payment_instructions }}</div></div>{% endif %}
 <div class="foot"><div class="qr">{{ qr_svg|safe }}</div><div class="muted">{{ L.scan }}{% if ws.invoice_footer %}<br><b style="color:#14181f">{{ ws.invoice_footer }}</b>{% endif %}</div></div>
 </div></body></html>

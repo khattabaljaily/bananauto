@@ -1,8 +1,8 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
 
-from django.db.models import Count, Sum
+from django.db.models import Avg, Count, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -10,7 +10,10 @@ from apps.billing.models import Invoice, Payment
 from apps.core.dates import day_range
 from apps.core.decorators import OWNER, workshop_required
 from apps.workorders import ai
-from apps.workorders.models import WorkOrderItem
+from apps.core.models import Expense
+from apps.customers.models import PackagePurchase
+from apps.workorders.models import ServiceRating, WorkOrder, WorkOrderItem
+from apps.workorders.zones import ZONE_LABELS
 from django.utils.translation import gettext as _
 
 
@@ -33,10 +36,15 @@ def overview(request):
                 .select_related('order__technician', 'order__vehicle').prefetch_related('order__items'))
 
     revenue = cost = Decimal('0')
+    kinds = {'labor': {'revenue': Decimal('0'), 'cost': Decimal('0')}, 'part': {'revenue': Decimal('0'), 'cost': Decimal('0')}}
     by_tech = defaultdict(lambda: {'orders': 0, 'revenue': Decimal('0'), 'profit': Decimal('0')})
     rows = []
     for inv in invoices:
-        c = sum((i.quantity * i.unit_cost for i in inv.order.items.all()), Decimal('0'))
+        c = sum((i.quantity * i.unit_cost for i in inv.order.items.all() if i.approval == 'approved'), Decimal('0'))
+        for i in inv.order.items.all():
+            if i.approval == 'approved' and i.kind in kinds:
+                kinds[i.kind]['revenue'] += i.total
+                kinds[i.kind]['cost'] += i.quantity * i.unit_cost
         profit = inv.total - c
         revenue += inv.total
         cost += c
@@ -48,11 +56,33 @@ def overview(request):
 
     collected = Payment.objects.filter(invoice__workshop=ws, paid_at__gte=t0,
                                        paid_at__lt=t1).aggregate(s=Sum('amount'))['s'] or 0
-    top_parts = (WorkOrderItem.objects.filter(order__workshop=ws, kind='part',
+    top_parts = (WorkOrderItem.objects.filter(order__workshop=ws, kind='part', approval='approved',
                                               order__invoice__issued_at__gte=t0,
                                               order__invoice__issued_at__lt=t1)
                  .values('description').annotate(n=Sum('quantity')).order_by('-n')[:5])
+    # repair time: from "in progress" to "ready" (or delivery), against what the technician estimated
+    done = list(WorkOrder.objects.filter(workshop=ws, delivered_at__gte=t0, delivered_at__lt=t1, started_at__isnull=False))
+    mins = [((o.ready_at or o.delivered_at) - o.started_at).total_seconds() / 60 for o in done]
+    est = [(o.estimated_minutes, m) for o, m in zip(done, mins) if o.estimated_minutes]
+    timing = {'n': len(done), 'avg': round(sum(mins) / len(mins)) if mins else None,
+              'avg_est': round(sum(e for e, _m in est) / len(est)) if est else None,
+              'over': sum(1 for e, m in est if m > e), 'with_est': len(est)}
+    # most frequent fault areas per make
+    by_make = defaultdict(Counter)
+    makes = Counter()
+    for o in WorkOrder.objects.filter(workshop=ws, created_at__gte=t0, created_at__lt=t1).select_related('vehicle'):
+        make = (o.vehicle.make or '').strip() or _('غير محددة')
+        makes[make] += 1
+        by_make[make].update(z for z in o.zones if z in ZONE_LABELS)
+    faults = [{'make': m, 'n': n, 'zones': [(ZONE_LABELS[z], c) for z, c in by_make[m].most_common(3)]} for m, n in makes.most_common(6)]
+    ratings = ServiceRating.objects.filter(workshop=ws, created_at__gte=t0, created_at__lt=t1)
+    r_stats = ratings.aggregate(a=Avg('stars'), n=Count('id'))
+    expenses = Expense.objects.filter(workshop=ws, date__gte=start, date__lt=end).aggregate(s=Sum('amount'))['s'] or Decimal('0')
+    packages_sold = PackagePurchase.objects.filter(workshop=ws, purchased_at__gte=t0, purchased_at__lt=t1).aggregate(s=Sum('price_paid'))['s'] or Decimal('0')
     return render(request, 'reports/overview.html', {
+        'kinds': [(k, v['revenue'], v['cost'], v['revenue'] - v['cost']) for k, v in kinds.items()], 'timing': timing, 'faults': faults,
+        'rating_avg': round(r_stats['a'], 1) if r_stats['a'] else None, 'rating_n': r_stats['n'], 'recent_ratings': ratings.select_related('order__customer')[:5],
+        'expenses': expenses, 'packages_sold': packages_sold, 'net': revenue - cost + packages_sold - expenses,
         'month': start, 'revenue': revenue, 'cost': cost, 'profit': revenue - cost, 'collected': collected,
         'by_tech': sorted(by_tech.items(), key=lambda kv: -kv[1]['profit']), 'rows': rows,
         'top_parts': top_parts, 'ai_used': ai.used_this_month(ws), 'ai_limit': ws.ai_monthly_limit})

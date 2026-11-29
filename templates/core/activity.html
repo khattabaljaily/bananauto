@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "سجل النشاط" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "سجل النشاط" %}</h1><div class="sub">{% translate "من فعل ماذا: تعديل البنود، الدفعات، المخزون، الحالات... (آخر 500 حركة)" %}</div></div></div>
+<div class="card"><table class="dt"><thead><tr><th data-m="top">{% translate "الوقت" %}</th><th data-m="title">{% translate "المستخدم" %}</th><th>{% translate "الإجراء" %}</th><th>{% translate "على" %}</th><th>{% translate "التفاصيل" %}</th></tr></thead><tbody>
+{% for a in items %}<tr><td data-order="{{ a.created_at|date:'Y-m-d H:i:s' }}">{{ a.created_at|date:"Y-m-d H:i" }}</td><td><b>{{ a.user.display_name|default:"—" }}</b></td><td><span class="badge received">{{ a.action }}</span></td><td>{{ a.target }}</td><td class="muted">{{ a.detail }}</td></tr>
+{% empty %}<tr><td colspan="5" class="empty"><svg class="ico"><use href="#i-shield"/></svg>{% translate "لا توجد حركات بعد." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

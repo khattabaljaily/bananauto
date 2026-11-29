@@ -1,0 +1,14 @@
+{% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "حالة طلب المساعدة" %}{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "مساعدة على الطريق" %}</small></div></div>{% endblock %}
+{% block content %}{% if req.is_open and req.status != 'towed' %}<meta http-equiv="refresh" content="30">{% endif %}<div class="track">
+<div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}</div>
+<div class="card" style="margin-top:16px;text-align:center"><span class="badge {% if req.status == 'new' %}received{% elif req.status == 'dispatched' %}in_progress{% elif req.status == 'cancelled' %}cancelled{% else %}ready{% endif %}" style="font-size:1rem;padding:6px 16px">{{ req.get_status_display }}</span>
+{% if req.status == 'new' %}<p class="muted" style="margin:12px 0 0">{% translate "وصل طلبك للورشة وسنتواصل معك خلال دقائق. لا تغلق هذه الصفحة." %}</p>
+{% elif req.status == 'dispatched' %}<p style="margin:12px 0 0">{% translate "السائق في الطريق إليك:" %} <b>{{ req.driver_name }}</b>{% if req.driver_phone %} · <a href="tel:{{ req.driver_phone }}"><bdi dir="ltr">{{ req.driver_phone }}</bdi></a>{% endif %}</p>
+{% elif req.status == 'towed' %}<p class="muted" style="margin:12px 0 0">{% translate "تم سحب سيارتك للورشة وسنبدأ الفحص." %}</p>{% endif %}</div>
+{% if req.is_open or req.status == 'cancelled' %}<div class="card sevcard {{ severity }}" style="margin-top:16px"><h2 style="display:flex;gap:8px;align-items:center"><svg class="ico">{% if severity == 'stop_driving' %}<use href="#i-stop"/>{% elif severity == 'caution' %}<use href="#i-alert"/>{% else %}<use href="#i-shieldok"/>{% endif %}</svg>
+{% if severity == 'stop_driving' %}{% translate "لا تواصل القيادة" %}{% elif severity == 'caution' %}{% translate "تصرّف بحذر" %}{% else %}{% translate "الوضع آمن نسبياً" %}{% endif %}</h2>
+<ul style="margin:0;padding-inline-start:18px">{% for a in advice %}<li style="margin:6px 0">{{ a }}</li>{% endfor %}</ul></div>{% endif %}
+{% if emergency_phone and req.is_open %}<a class="btn danger block" style="margin-top:16px;padding:14px" href="tel:{{ emergency_phone }}">{% translate "اتصل بنا" %} <bdi dir="ltr">{{ emergency_phone }}</bdi></a>{% endif %}
+{% if req.status == 'new' %}<form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn sec block">{% translate "ألغِ الطلب (تم حل المشكلة)" %}</button></form>{% endif %}
+</div>{% endblock %}

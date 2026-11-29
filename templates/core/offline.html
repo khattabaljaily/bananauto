@@ -1,0 +1,4 @@
+{% load i18n static %}<!doctype html><html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}"><head>{% include "_head.html" %}<title>{% translate "لا يوجد اتصال" %}</title></head>
+<body style="display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div class="card" style="max-width:420px"><img src="{% static 'img/mark-white.png' %}" alt="" style="height:64px;margin-bottom:12px">
+<h1>{% translate "لا يوجد اتصال بالإنترنت" %}</h1><p class="muted">{% translate "يمكنك فتح شاشة الاستقبال السريع وتعبئتها؛ يُحفظ الطلب في جهازك ويُرسل تلقائياً عند عودة الاتصال." %}</p>
+<a class="btn amber block" href="{% url 'orders:quick' %}">{% translate "استقبال سريع" %}</a><button class="btn sec block" style="margin-top:8px" onclick="location.reload()">{% translate "إعادة المحاولة" %}</button></div></body></html>

@@ -18,8 +18,10 @@ from apps.core.decorators import STAFF, workshop_required
 from .forms import CustomerForm, VehicleForm
 from apps.core.templatetags.wa import wa_url
 from apps.core.wamsg import booking_text, reminder_text
+from apps.workorders.warranty import active_warranties
 from .health import SERVICE_KM_MARGIN, vehicle_health, vehicles_due_for_service
-from .models import BookingRequest, Customer, Vehicle
+from .models import BookingRequest, Customer, PackagePurchase, ServicePackage, Vehicle
+from apps.core.audit import log as audit
 from django.utils.translation import gettext as _
 
 
@@ -76,7 +78,7 @@ def vehicle_detail(request, pk):
     odos = [o.odometer for o in orders if o.odometer]
     parts = {}
     for o in orders:
-        for i in o.items.all():
+        for i in o.billable_items:
             if i.kind == 'part':
                 parts[i.description] = parts.get(i.description, 0) + i.quantity
     score, label, reasons = vehicle_health(v)
@@ -126,7 +128,7 @@ def passport(request, token):
     history = (v.orders.filter(status='delivered').order_by('-created_at').prefetch_related('items')[:8])
     return render(request, 'customers/passport.html', {
         'v': v, 'ws': v.workshop, 'score': score, 'label': label, 'reasons': reasons, 'history': history,
-        'booked': request.GET.get('booked'), 'today': today,
+        'booked': request.GET.get('booked'), 'today': today, 'warranties': active_warranties(v),
         'dash': round(score * 3.14159 * 2 * 52 / 100, 1), 'circ': round(3.14159 * 2 * 52, 1)})
 
 
@@ -155,3 +157,54 @@ def booking_done(request, pk):
     b.handled = True
     b.save(update_fields=['handled'])
     return redirect('customers:bookings')
+
+
+# ── prepaid service packages ────────────────────────────────────────
+@workshop_required(roles=STAFF)
+def packages(request):
+    ws = request.workshop
+    if request.method == 'POST':
+        try:
+            price, sessions, days = Decimal(request.POST.get('price', '')), int(request.POST.get('sessions', '')), int(request.POST.get('valid_days', '365'))
+        except (ValueError, ArithmeticError):
+            price = None
+        name = request.POST.get('name', '').strip()[:120]
+        if name and price is not None and price >= 0 and 1 <= sessions <= 100 and 1 <= days <= 3650:
+            pkg = ServicePackage.objects.create(workshop=ws, name=name, description=request.POST.get('description', '')[:250],
+                                                price=price, sessions=sessions, valid_days=days)
+            audit(request, 'package_create', pkg.name, f'{sessions} x {price}')
+            return redirect('customers:packages')
+        messages.error(request, _('أكمل اسم الباقة والسعر وعدد الزيارات.'))
+    return render(request, 'customers/packages.html', {
+        'packages': ServicePackage.objects.filter(workshop=ws),
+        'sales': PackagePurchase.objects.filter(workshop=ws).select_related('customer', 'package')[:200],
+        'customers': Customer.objects.filter(workshop=ws), 'today': timezone.localdate()})
+
+
+@workshop_required(roles=STAFF)
+@require_POST
+def package_sell(request):
+    ws = request.workshop
+    pkg = ServicePackage.objects.filter(pk=request.POST.get('package') or 0, workshop=ws, is_active=True).first()
+    cust = Customer.objects.filter(pk=request.POST.get('customer') or 0, workshop=ws).first()
+    if not (pkg and cust):
+        messages.error(request, _('اختر العميل والباقة.'))
+        return redirect('customers:packages')
+    try:
+        paid = Decimal(request.POST.get('price') or pkg.price)
+    except ArithmeticError:
+        paid = pkg.price
+    buy = PackagePurchase.objects.create(workshop=ws, customer=cust, package=pkg, remaining=pkg.sessions, price_paid=max(paid, 0),
+                                         expires_on=timezone.localdate() + timedelta(days=pkg.valid_days))
+    audit(request, 'package_sell', f'{cust.name}', f'{pkg.name} @ {buy.price_paid}')
+    messages.success(request, _('تم بيع الباقة للعميل.'))
+    return redirect('customers:packages')
+
+
+@workshop_required(roles=STAFF)
+@require_POST
+def package_toggle(request, pk):
+    pkg = get_object_or_404(ServicePackage, pk=pk, workshop=request.workshop)
+    pkg.is_active = not pkg.is_active
+    pkg.save(update_fields=['is_active'])
+    return redirect('customers:packages')

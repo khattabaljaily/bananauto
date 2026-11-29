@@ -1,0 +1,27 @@
+{% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "طلب مساعدة على الطريق" %}{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "مساعدة على الطريق" %}</small></div></div>{% endblock %}
+{% block content %}<div class="track">
+<div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}<p class="muted" style="margin:8px 0 0">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</p></div>
+{% if emergency_phone %}<a class="btn danger block" style="margin-top:16px;padding:14px;font-size:1.05rem" href="tel:{{ emergency_phone }}"><svg class="ico"><use href="#i-send"/></svg>{% translate "اتصل بنا الآن" %} <bdi dir="ltr">{{ emergency_phone }}</bdi></a>{% endif %}
+<form method="post" id="sos" class="card" style="margin-top:16px">{% csrf_token %}
+<h2>{% translate "تعطلت في الطريق؟" %}</h2>
+{% if error %}<div class="msg error">{{ error }}</div>{% endif %}{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
+<div id="geo" class="card tight" style="margin:0 0 14px;display:flex;gap:10px;align-items:center"><span id="geoIcon" style="font-size:1.4rem">📍</span><div style="flex:1"><b id="geoTxt">{% translate "نحدد موقعك…" %}</b><div class="muted" id="geoSub" style="font-size:.82rem">{% translate "اسمح للمتصفح بالوصول للموقع ليصلك السائق أسرع" %}</div></div><button type="button" class="btn sm sec" id="geoBtn">{% translate "تحديد الموقع" %}</button></div>
+<input type="hidden" name="lat" id="f_lat"><input type="hidden" name="lng" id="f_lng"><input type="hidden" name="accuracy" id="f_acc">
+<p style="margin:0 0 6px;font-weight:700">{% translate "ما المشكلة؟" %}</p>
+<div class="sosgrid">{% for code, label in symptoms %}<label class="sosopt"><input type="checkbox" name="symptoms" value="{{ code }}"><span>{{ label }}</span></label>{% endfor %}</div>
+<p><label>{% translate "وصف إضافي (اختياري)" %}</label><textarea name="note" rows="3" maxlength="400">{{ form.note.value|default:"" }}</textarea></p>
+<p><label>{% translate "هاتف للتواصل" %}</label><input name="phone" value="{{ form.phone.value|default:'' }}" dir="ltr" style="text-align:end" inputmode="tel"></p>
+<button class="btn danger block" style="padding:14px;font-size:1.05rem">{% translate "أرسل طلب المساعدة" %}</button>
+<p class="muted" style="font-size:.8rem;text-align:center;margin:10px 0 0">{% translate "إن كان هناك خطر على الحياة أو مصابون فاتصل بالإسعاف والمرور أولاً." %}</p></form></div>
+<style>.sosgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.sosopt{display:flex;margin:0;cursor:pointer}.sosopt input{position:absolute;opacity:0;pointer-events:none}
+.sosopt span{flex:1;display:flex;align-items:center;min-height:52px;padding:8px 12px;border:1.5px solid var(--line2);border-radius:14px;font-weight:600;font-size:.9rem;line-height:1.35;transition:.15s}
+.sosopt input:checked+span{border-color:var(--bad);background:var(--bad-bg);color:var(--ink)}.sosopt input:focus-visible+span{outline:2px solid var(--amber)}@media(max-width:420px){.sosgrid{grid-template-columns:1fr}}</style>
+<script>
+(function(){var f=function(i){return document.getElementById(i)};
+function ok(p){f('f_lat').value=p.coords.latitude.toFixed(6);f('f_lng').value=p.coords.longitude.toFixed(6);f('f_acc').value=Math.round(p.coords.accuracy||0);
+ f('geoIcon').textContent='✅';f('geoTxt').textContent='{% translate "تم تحديد موقعك" %}';f('geoSub').textContent='±'+Math.round(p.coords.accuracy||0)+' {% translate "متر" %}'}
+function bad(){f('geoIcon').textContent='⚠️';f('geoTxt').textContent='{% translate "تعذّر تحديد الموقع" %}';f('geoSub').textContent='{% translate "اكتب مكانك في الوصف أو اتصل بنا" %}'}
+function ask(){if(!navigator.geolocation)return bad();f('geoTxt').textContent='{% translate "نحدد موقعك…" %}';navigator.geolocation.getCurrentPosition(ok,bad,{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
+f('geoBtn').addEventListener('click',ask);ask()})();
+</script>{% endblock %}

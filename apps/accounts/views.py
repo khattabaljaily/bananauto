@@ -16,6 +16,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
 
+from apps.core.audit import log as audit
 from apps.core.decorators import OWNER, workshop_required
 from .forms import TeamMemberForm
 from .models import User
@@ -34,6 +35,7 @@ def team_add(request):
         u = form.save(commit=False)
         u.workshop = request.workshop
         u.save()
+        audit(request, 'team_add', u.display_name(), u.role)
         return redirect('team')
     return render(request, 'form.html', {'form': form, 'title': _('مستخدم جديد')})
 
@@ -45,4 +47,5 @@ def team_toggle(request, pk):
     if u.pk != request.user.pk:   # never lock yourself out
         u.is_active = not u.is_active
         u.save(update_fields=['is_active'])
+        audit(request, 'team_toggle', u.display_name(), 'active' if u.is_active else 'suspended')
     return redirect('team')

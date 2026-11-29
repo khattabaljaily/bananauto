@@ -48,3 +48,43 @@ class BookingRequest(WorkshopOwned):
 
     class Meta:
         ordering = ['handled', 'preferred_date']
+
+
+class ServicePackage(WorkshopOwned):
+    """Prepaid bundle, e.g. '5 oil changes' sold once and redeemed visit by visit."""
+    name = models.CharField(_('اسم الباقة'), max_length=120)
+    description = models.CharField(_('الوصف'), max_length=250, blank=True)
+    price = models.DecimalField(_('السعر'), max_digits=10, decimal_places=2)
+    sessions = models.PositiveSmallIntegerField(_('عدد الزيارات'), default=5)
+    valid_days = models.PositiveSmallIntegerField(_('الصلاحية (أيام)'), default=365)
+    is_active = models.BooleanField(_('مفعّلة'), default=True)
+
+    class Meta:
+        ordering = ['-is_active', 'name']
+
+    def __str__(self):
+        return self.name
+
+
+class PackagePurchase(WorkshopOwned):
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='packages')
+    package = models.ForeignKey(ServicePackage, on_delete=models.PROTECT, related_name='purchases')
+    remaining = models.PositiveSmallIntegerField()
+    price_paid = models.DecimalField(max_digits=10, decimal_places=2)
+    purchased_at = models.DateTimeField(auto_now_add=True)
+    expires_on = models.DateField()
+
+    class Meta:
+        ordering = ['-purchased_at']
+
+    @property
+    def is_valid(self):
+        from django.utils import timezone
+        return self.remaining > 0 and self.expires_on >= timezone.localdate()
+
+
+class PackageUse(models.Model):
+    purchase = models.ForeignKey(PackagePurchase, on_delete=models.CASCADE, related_name='uses')
+    order = models.ForeignKey('workorders.WorkOrder', on_delete=models.CASCADE, related_name='+')
+    item = models.OneToOneField('workorders.WorkOrderItem', null=True, blank=True, on_delete=models.SET_NULL, related_name='package_use')
+    used_at = models.DateTimeField(auto_now_add=True)

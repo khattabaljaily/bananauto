@@ -12,7 +12,7 @@
 <div class="grid2"><div class="card"><h2>{% translate "سجل الصيانة" %}</h2>
 {% for o in orders %}<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row"><a href="{% url 'orders:detail' o.pk %}"><b>#{{ o.number }}</b> · {{ o.created_at|date:"Y-m-d" }}{% if o.odometer %} · <bdi dir="ltr">{{ o.odometer }} km</bdi>{% endif %}</a><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
 <div class="muted" style="margin:4px 0">{{ o.complaint|truncatechars:120 }}</div>
-{% for i in o.items.all %}<div class="itemrow"><span class="kind {{ i.kind }}">{{ i.get_kind_display }}</span><span>{{ i.description }}</span><span class="muted">{{ i.quantity|floatformat:"-2" }} × {{ i.unit_price|money }}</span><b>{{ i.total|money }}</b></div>{% endfor %}</div>
+{% for i in o.billable_items %}<div class="itemrow"><span class="kind {{ i.kind }}">{{ i.get_kind_display }}</span><span>{{ i.description }}</span><span class="muted">{{ i.quantity|floatformat:"-2" }} × {{ i.unit_price|money }}</span><b>{{ i.total|money }}</b></div>{% endfor %}</div>
 {% empty %}<div class="empty"><svg class="ico"><use href="#i-tool"/></svg>{% translate "لا توجد زيارات بعد." %}</div>{% endfor %}</div>
 <div><div class="card"><h2>{% translate "الصيانة القادمة" %}</h2>
 <p>{% if v.next_service_date %}<b>{{ v.next_service_date|date:"Y-m-d" }}</b>{% if v.next_service_date < today %} <span class="badge cancelled">{% translate "متأخرة" %}</span>{% endif %}{% else %}<span class="muted">{% translate "لم تُحدد بعد — تُحسب عند أول تسليم." %}</span>{% endif %}</p>

@@ -23,3 +23,17 @@ def reminder_text(name, plate, shop):
 def booking_text(plate, date):
     return _('مرحباً، استلمنا طلب حجزك لسيارتك {plate} بتاريخ {date}. نؤكد لك الموعد قريباً.').format(
         plate=plate, date=date)
+
+
+def extra_text(plate, shop, url):
+    return _('أثناء إصلاح سيارتك {plate} في {shop} ظهرت أعمال إضافية تحتاج موافقتك. راجعها ووافق من الرابط:\n{url}').format(
+        plate=plate, shop=shop, url=url)
+
+
+def sos_text(status, plate, shop, driver='', eta_url=''):
+    texts = {
+        'dispatched': _('وصلنا طلب المساعدة لسيارتك {plate}. السائق {driver} في الطريق إليك. تابع الحالة:\n{url}'),
+        'towed': _('تم سحب سيارتك {plate} إلى {shop}. سنبدأ الفحص قريباً.'),
+        'closed': _('تم إغلاق طلب المساعدة لسيارتك {plate}. نتمنى لك السلامة. {shop}'),
+    }
+    return texts[status].format(plate=plate, shop=shop, driver=driver, url=eta_url)

@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from django.db.models import F, Sum, Count
+from django.db.models import Avg, F, Sum, Count
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -9,7 +9,8 @@ from apps.billing.models import Invoice, Payment
 from apps.customers.health import vehicles_due_for_service
 from apps.customers.models import BookingRequest
 from apps.inventory.models import Part
-from apps.workorders.models import PIPELINE, Bay, WorkOrder, WorkOrderItem
+from apps.roadside.models import RoadsideRequest
+from apps.workorders.models import PIPELINE, Bay, ServiceRating, WorkOrder, WorkOrderItem
 from .dates import day_range
 from .decorators import workshop_required
 from django.utils.translation import gettext as _
@@ -97,11 +98,13 @@ def dashboard(request):
                if o.started_at + timedelta(minutes=o.estimated_minutes) < now)
     receivable = None
     if staff:  # unpaid balance across all invoices = items - discounts - payments (three aggregates, no per-invoice loop)
-        billed = WorkOrderItem.objects.filter(order__invoice__workshop=ws).aggregate(
+        billed = WorkOrderItem.objects.filter(order__invoice__workshop=ws, approval='approved').aggregate(
             s=Sum(F('quantity') * F('unit_price')))['s'] or 0
         discounts = Invoice.objects.filter(workshop=ws).aggregate(s=Sum('discount'))['s'] or 0
         paid = Payment.objects.filter(invoice__workshop=ws).aggregate(s=Sum('amount'))['s'] or 0
         receivable = max(billed - discounts - paid, 0)
+    rating = ServiceRating.objects.filter(workshop=ws).aggregate(a=Avg('stars'), n=Count('id')) if staff else {'a': None, 'n': 0}
+    rating_avg, rating_n = (round(rating['a'], 1) if rating['a'] else None), rating['n']
     return render(request, 'dashboard.html', {
         'board': board, 'ring': ring, 'legend': legend, 'flow_w': flow_w,
         'bays': bays, 'bays_busy': bays_busy,
@@ -113,6 +116,8 @@ def dashboard(request):
         'new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count() if staff else None,
         'due_service': vehicles_due_for_service(ws).count() if staff else None,
         'paid_today': paid_today, 'late': late, 'receivable': receivable,
+        'sos_new': RoadsideRequest.objects.filter(workshop=ws, status='new').count() if staff else 0,
+        'rating_avg': rating_avg, 'rating_n': rating_n,
     })
 
 
@@ -128,7 +133,8 @@ class WorkshopSettingsForm(forms.ModelForm):
     class Meta:
         model = Workshop
         fields = ('name', 'phone', 'address', 'tax_number', 'invoice_footer', 'logo', 'currency', 'timezone',
-                  'phone_country_code', 'service_interval_km', 'service_interval_months')
+                  'phone_country_code', 'service_interval_km', 'service_interval_months', 'emergency_phone',
+                  'payment_instructions', 'queue_notifications')
 
 
 @workshop_required(roles=OWNER)
@@ -139,8 +145,8 @@ def workshop_settings(request):
         form.save()
         messages.success(request, _('تم حفظ إعدادات الورشة.'))
         return redirect('workshop_settings')
-    main = ('name', 'phone', 'address', 'tax_number', 'invoice_footer', 'logo')
-    region = ('currency', 'timezone', 'phone_country_code', 'service_interval_km', 'service_interval_months')
+    main = ('name', 'phone', 'emergency_phone', 'address', 'tax_number', 'invoice_footer', 'payment_instructions', 'logo')
+    region = ('currency', 'timezone', 'phone_country_code', 'service_interval_km', 'service_interval_months', 'queue_notifications')
     return render(request, 'settings.html', {'form': form, 'main_fields': [form[n] for n in main],
                                              'region_fields': [form[n] for n in region]})
 

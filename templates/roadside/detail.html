@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}SOS #{{ r.pk }}{% endblock %}{% block content %}
+<div class="pagehead"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">{% include "_plate.html" with p=r.vehicle.plate s=r.vehicle.plate_style size="lg" %}
+<div><h1>{% translate "طلب طوارئ" %} #{{ r.pk }}</h1><div class="sub">{{ r.created_at|date:"Y-m-d H:i" }} · <span class="badge {% if r.status == 'new' %}received{% elif r.status == 'dispatched' %}in_progress{% elif r.status == 'cancelled' %}cancelled{% else %}ready{% endif %}">{{ r.get_status_display }}</span></div></div></div>
+<a class="btn sec" href="{% url 'roadside:list' %}">{% translate "كل الطلبات" %}</a></div>
+<div class="split"><div>
+<div class="card sevcard {{ severity }}"><h2>{% translate "ما أبلغ به العميل" %}</h2>
+<p style="margin:0 0 6px">{% for s in r.symptom_labels %}<span class="badge received">{{ s }}</span> {% empty %}<span class="muted">—</span>{% endfor %}</p>
+{% if r.note %}<p style="margin:0">{{ r.note }}</p>{% endif %}
+<h3>{% translate "ما أُرشد به العميل" %}</h3><ul style="margin:0;padding-inline-start:18px">{% for a in advice|slice:":3" %}<li>{{ a }}</li>{% endfor %}</ul></div>
+<div class="card"><h2>{% translate "الموقع" %}</h2>
+{% if r.has_location %}<p style="margin:0 0 10px"><bdi dir="ltr">{{ r.lat|floatformat:6 }}, {{ r.lng|floatformat:6 }}</bdi>{% if r.accuracy %} <span class="muted">±{{ r.accuracy }} {% translate "متر" %}</span>{% endif %}</p>
+<a class="btn" href="{{ r.maps_url }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "افتح في الخرائط" %}</a>
+{% else %}<p class="muted" style="margin:0">{% translate "لم يحدد العميل موقعه — اتصل به." %}</p>{% endif %}</div>
+<div class="card"><h2>{% translate "السائق والحالة" %}</h2>
+<form method="post" action="{% url 'roadside:update' r.pk %}" class="formgrid">{% csrf_token %}
+<p><label>{% translate "اسم السائق" %}</label><input name="driver_name" value="{{ r.driver_name }}"></p>
+<p><label>{% translate "هاتف السائق" %}</label><input name="driver_phone" value="{{ r.driver_phone }}" dir="ltr" style="text-align:end"></p>
+<p style="grid-column:1/-1"><label>{% translate "الحالة" %}</label><select name="status">{% for code, label in statuses %}<option value="{{ code }}" {% if r.status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
+<button class="btn" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form>
+<p class="muted" style="font-size:.82rem;margin:10px 0 0">{% translate "عند تغيير الحالة تُجهَّز رسالة للعميل في صندوق الرسائل." %}</p></div>
+</div><aside>
+<div class="card"><h2>{% translate "العميل" %}</h2><dl class="kv"><dt>{% translate "الاسم" %}</dt><dd><a href="{% url 'customers:detail' r.vehicle.customer.pk %}">{{ r.vehicle.customer.name }}</a></dd>
+<dt>{% translate "الهاتف" %}</dt><dd><a href="tel:{{ phone }}"><bdi dir="ltr">{{ phone }}</bdi></a></dd><dt>{% translate "السيارة" %}</dt><dd>{{ r.vehicle.make }} {{ r.vehicle.model }}</dd></dl></div>
+<div class="card"><h2>{% translate "إجراءات" %}</h2>
+{% if r.order %}<a class="btn block" href="{% url 'orders:detail' r.order.pk %}">{% translate "أمر الشغل" %} #{{ r.order.number }}</a>
+{% else %}<form method="post" action="{% url 'roadside:to_order' r.pk %}">{% csrf_token %}<button class="btn amber block"><svg class="ico"><use href="#i-plus"/></svg>{% translate "افتح أمر شغل مسبقاً" %}</button></form>{% endif %}
+{% if wa_driver %}<a class="btn wa block" style="margin-top:8px" href="{{ wa_driver }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "أرسل الموقع للسائق" %}</a>{% endif %}
+{% if wa_customer %}<a class="btn wa block" style="margin-top:8px" href="{{ wa_customer }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "أبلغ العميل بالسائق" %}</a>{% endif %}</div>
+</aside></div>{% endblock %}

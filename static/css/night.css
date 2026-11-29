@@ -927,3 +927,53 @@ html.day .dt-paging-button,html.day .pager .pb{background:#fff}
   .card.tight.inline>label{flex:1 1 auto!important}
   .card.tight.inline>button.btn{flex:1 1 100%!important}
 }
+
+/* offline queue: toast + pending pill */
+.offline-toast{position:fixed;inset-inline:16px;bottom:84px;max-width:420px;margin-inline:auto;z-index:90;padding:12px 16px;border-radius:14px;background:#17233a;color:var(--ink);border:1px solid var(--line2);box-shadow:var(--shadow-lg);font-weight:600;transition:opacity .4s,transform .4s}
+.offline-toast.out{opacity:0;transform:translateY(8px)}
+#offlineBadge{position:fixed;inset-inline-start:16px;bottom:16px;z-index:90;padding:8px 14px;border-radius:999px;border:1px solid rgba(251,165,26,.6);background:var(--amber-bg);color:var(--amber);font:inherit;font-weight:800;cursor:pointer}
+
+/* ═══ grouped side menu ═══ compact rail: flat icons (groups invisible) · pinned menu and phone drawer: collapsible groups */
+.ngrp,.ngb{display:contents}.ngh{display:none}
+.ngrp:not(:first-child) .ngb>.nav:first-child{margin-top:12px}
+.ngh{width:100%;height:42px;align-items:center;gap:0;padding:0;border:0;border-radius:12px;background:none;color:var(--slate);font:inherit;font-weight:800;font-size:.8rem;cursor:pointer;text-align:start;transition:background .2s,color .2s}
+.ngh .ico{width:20px;height:20px;margin-inline:14px;flex:none;opacity:.85}
+.ngh .lbl{flex:1;opacity:1;transform:none}
+.ngh .chev{width:16px;height:16px;margin-inline-end:12px;flex:none;transform:rotate(90deg);transition:transform .25s}
+.ngrp.open .ngh .chev{transform:rotate(-90deg)}
+.ngh:hover{background:rgba(255,255,255,.05);color:#fff}
+.ngh:focus-visible{outline:2px solid var(--amber)}
+.ngh .gcnt{min-width:20px;height:20px;padding:0 6px;margin-inline-end:6px;border-radius:99px;background:var(--bad);color:#fff;font-size:.72rem;font-weight:800;display:inline-grid;place-items:center}
+.ngrp.open .ngh .gcnt{display:none}   /* once open, the numbers are on the links themselves */
+html.day .ngh:hover{background:var(--paper);color:var(--ink)}
+@media(min-width:992px){
+  html.side-pinned .ngrp{display:block}
+  html.side-pinned .ngrp+.ngrp{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+  html.side-pinned .ngh{display:flex}
+  html.side-pinned .ngb{display:flex;flex-direction:column;gap:3px;padding-inline-start:10px}
+  html.side-pinned .ngrp:not(:first-child) .ngb>.nav:first-child{margin-top:0}
+  html.side-pinned .ngb .nav{height:44px}
+  html.side-pinned.js-groups .ngrp:not(.open) .ngb{display:none}
+}
+@media(max-width:991px){
+  .ngrp{display:block}.ngrp+.ngrp{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+  .ngh{display:flex}
+  .ngb{display:flex;flex-direction:column;gap:3px;padding-inline-start:10px}
+  .ngrp:not(:first-child) .ngb>.nav:first-child{margin-top:0}
+  .ngb .nav{height:44px}
+  html.js-groups .ngrp:not(.open) .ngb{display:none}
+}
+/* a long menu scrolls; it never squeezes the links */
+.rail>*,.rail .nav,.rail .ngrp,.rail .ngh{flex-shrink:0}
+.ngh .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ngh .ico{margin-inline:12px}
+.pagehead .btn{white-space:nowrap}
+/* roadside advice card: a coloured edge by severity (the small .sev strip is only for icon + one line) */
+.sevcard{border-inline-start:4px solid var(--amber)}
+.sevcard.stop_driving{border-inline-start-color:var(--bad);background:linear-gradient(180deg,var(--bad-bg),transparent 70%),var(--card)}
+.sevcard.ok{border-inline-start-color:var(--ok)}
+.sevcard h2{margin-top:0}
+/* page-header actions: one compact size so the primary button never towers over its neighbours */
+.pagehead .btn{height:42px;padding:0 18px;font-size:.9rem;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.pagehead .btn .ico{width:16px;height:16px}
+.pagehead>.inline{flex-wrap:wrap;gap:8px}
+@media(max-width:991px){.pagehead>.inline>.btn,.pagehead>.inline>form{flex:1 1 auto!important}.pagehead>.inline>form .btn{width:100%}}

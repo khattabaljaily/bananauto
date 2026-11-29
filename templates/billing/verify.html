@@ -5,4 +5,5 @@
 <p>{% translate "فاتورة رقم" %} #{{ invoice.number }} — {{ invoice.issued_at|date:"Y-m-d" }}</p>
 {% include "_plate.html" with p=invoice.order.vehicle.plate s=invoice.order.vehicle.plate_style size="lg" %}
 <p class="total" style="margin-top:16px">{{ invoice.total|money }} {{ invoice.workshop.currency }}</p>
-{% if invoice.balance <= 0 %}<span class="badge ready">{% translate "مدفوعة بالكامل" %}</span>{% else %}<span class="badge received">{% translate "متبقي" %} {{ invoice.balance|money }}</span>{% endif %}</div>{% endblock %}
+{% if invoice.balance <= 0 %}<span class="badge ready">{% translate "مدفوعة بالكامل" %}</span>{% else %}<span class="badge received">{% translate "متبقي" %} {{ invoice.balance|money }}</span>{% endif %}
+{% if invoice.balance > 0 and invoice.workshop.payment_instructions %}<div style="margin-top:16px;padding:12px;border:1px dashed var(--line2);border-radius:14px;text-align:start"><b>{% translate "طريقة الدفع" %}</b><p style="margin:6px 0 0;white-space:pre-line">{{ invoice.workshop.payment_instructions }}</p></div>{% endif %}</div>{% endblock %}

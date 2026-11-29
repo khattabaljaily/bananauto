@@ -47,6 +47,8 @@ class WorkOrder(WorkshopOwned):
     zones = models.JSONField(_('مناطق العطل'), default=list, blank=True)
     bay = models.ForeignKey('workorders.Bay', null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
     started_at = models.DateTimeField(null=True, blank=True, editable=False)
+    ready_at = models.DateTimeField(null=True, blank=True, editable=False)
+    delivered_at = models.DateTimeField(null=True, blank=True, editable=False)
     estimated_minutes = models.PositiveIntegerField(_('الوقت المقدّر (دقيقة)'), null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -65,7 +67,16 @@ class WorkOrder(WorkshopOwned):
 
     @property
     def total(self):
-        return sum((i.total for i in self.items.all()), Decimal('0'))
+        """Only lines the customer has agreed to count; extra work waiting for approval (or declined) does not."""
+        return sum((i.total for i in self.items.all() if i.approval == 'approved'), Decimal('0'))
+
+    @property
+    def billable_items(self):
+        return [i for i in self.items.all() if i.approval == 'approved']
+
+    @property
+    def pending_extras(self):
+        return [i for i in self.items.all() if i.approval == 'pending']
 
     @property
     def is_locked(self):
@@ -93,6 +104,10 @@ class WorkOrderItem(models.Model):
     unit_price = models.DecimalField(_('سعر الوحدة'), max_digits=10, decimal_places=2)
     unit_cost = models.DecimalField(_('تكلفة الوحدة'), max_digits=10, decimal_places=2, default=0)
     part = models.ForeignKey('inventory.Part', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    APPROVALS = [('approved', _('معتمد')), ('pending', _('بانتظار موافقة العميل')), ('declined', _('رفضه العميل'))]
+    approval = models.CharField(max_length=8, choices=APPROVALS, default='approved')
+    warranty_days = models.PositiveSmallIntegerField(_('ضمان (أيام)'), default=0)
+    photo = models.ForeignKey('workorders.OrderPhoto', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
     @property
     def total(self):
@@ -116,6 +131,9 @@ class OrderPhoto(models.Model):
     order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='photos')
     image = models.ImageField(upload_to='orders/%Y/%m')
     note = models.CharField(_('ملاحظة'), max_length=200, blank=True)
+    STAGES = [('other', _('عامة')), ('before', _('قبل الإصلاح')), ('after', _('بعد الإصلاح'))]
+    stage = models.CharField(_('المرحلة'), max_length=6, choices=STAGES, default='other')
+    public = models.BooleanField(_('أظهرها للعميل في صفحة المتابعة'), default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -132,6 +150,17 @@ class AiRequest(WorkshopOwned):
     result = models.JSONField(default=dict)
     input_tokens = models.PositiveIntegerField(default=0)
     output_tokens = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ServiceRating(WorkshopOwned):
+    """Customer's 1-5 star rating after delivery, left from the public tracking page."""
+    order = models.OneToOneField(WorkOrder, on_delete=models.CASCADE, related_name='rating')
+    stars = models.PositiveSmallIntegerField()
+    comment = models.CharField(max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -4,4 +4,4 @@
 {% if request.workshop.logo %}<img src="{{ request.workshop.logo.url }}" alt="" style="height:46px;margin-bottom:10px">{% else %}<img src="{% static 'img/wordmark-navy.png' %}" alt="" style="height:42px;margin-bottom:10px">{% endif %}<div style="font-weight:800;color:var(--navy)">{{ request.workshop.name }}</div>
 <div style="margin:12px 0">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}</div>
 <div class="qrbox" style="width:190px;margin:0 auto">{{ qr_svg|safe }}</div>
-<p style="margin:12px 0 2px;font-weight:700">{% translate "امسح لمتابعة صيانة سيارتك" %}</p><p class="muted" style="font-size:.8rem;margin:0">{% translate "وللحجز بدون اتصال" %}</p></div>{% endblock %}
+<p style="margin:12px 0 2px;font-weight:700">{% translate "امسح لمتابعة صيانة سيارتك" %}</p><p class="muted" style="font-size:.8rem;margin:0">{% translate "وللحجز بدون اتصال" %}</p>{% with ep=request.workshop.emergency_phone|default:request.workshop.phone %}{% if ep %}<p style="margin:10px 0 0;font-weight:800;border-top:1px dashed var(--line);padding-top:8px">{% translate "طوارئ / سحب" %}: <bdi dir="ltr">{{ ep }}</bdi></p>{% endif %}{% endwith %}</div>{% endblock %}

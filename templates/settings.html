@@ -9,4 +9,6 @@
 <div class="card"><h2>{% translate "الاشتراك" %}</h2><dl class="kv"><dt>{% translate "الباقة" %}</dt><dd>{{ request.workshop.get_plan_display }}</dd>
 <dt>{% translate "ينتهي في" %}</dt><dd>{{ request.workshop.subscription_ends|date:"Y-m-d"|default:"—" }}</dd><dt>{% translate "حد الذكاء الاصطناعي" %}</dt><dd>{{ request.workshop.ai_monthly_limit }} / {% translate "شهر" %}</dd></dl>
 <p class="muted" style="font-size:.82rem;margin:10px 0 0">{% translate "للتجديد أو الترقية تواصل مع بنان." %}</p></div>
+<div class="card"><h2>{% translate "بياناتك" %}</h2><p class="muted" style="font-size:.86rem;margin:0 0 10px">{% translate "نزّل نسخة من بيانات ورشتك (عملاء، سيارات، أوامر، فواتير، مخزن، مصروفات) بصيغة تفتح في Excel." %}</p>
+<a class="btn sec block" href="{% url 'export_data' %}">{% translate "تنزيل بيانات الورشة (ZIP)" %}</a></div>
 <button class="btn amber block"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ الإعدادات" %}</button></div></form>{% endblock %}

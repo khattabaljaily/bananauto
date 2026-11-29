@@ -2,6 +2,8 @@
 {% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "جواز السيارة الرقمي" %}</small></div></div>{% endblock %}
 {% block content %}<div class="track">
 <div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}<p class="muted" style="margin:8px 0 0">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</p></div>
+<a class="btn danger block" style="margin-top:16px;padding:13px" href="{% url 'sos' v.token %}"><svg class="ico"><use href="#i-alert"/></svg>{% translate "تعطلت في الطريق؟ اطلب المساعدة" %}</a>
+{% if warranties %}<div class="card"><h2>{% translate "ضماناتك السارية" %}</h2>{% for w, ends in warranties %}<div class="row" style="padding:6px 0"><span>{{ w.description }}</span><b>{% translate "حتى" %} {{ ends|date:"Y-m-d" }}</b></div>{% endfor %}</div>{% endif %}
 <div class="card" style="margin-top:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
 <svg viewBox="0 0 120 120" width="120" height="120" style="flex:none"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/>
 <circle cx="60" cy="60" r="52" fill="none" stroke="{% if score >= 65 %}var(--navy){% elif score >= 40 %}var(--amber){% else %}var(--bad){% endif %}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ dash }} {{ circ }}" transform="rotate(-90 60 60)"/>
@@ -10,7 +12,7 @@
 {% for r in reasons %}<div class="muted">• {{ r }}</div>{% empty %}<div class="muted">{% translate "لا توجد ملاحظات، استمر على الصيانة الدورية." %}</div>{% endfor %}</div></div>
 {% if v.next_service_date %}<div class="card"><h2>{% translate "الصيانة القادمة" %}</h2><b>{{ v.next_service_date|date:"Y-m-d" }}</b>{% if v.next_service_km %} <span class="muted">{% translate "أو عند" %} {{ v.next_service_km }} {% translate "كم" %}</span>{% endif %}</div>{% endif %}
 <div class="card"><h2>{% translate "سجل الصيانة" %}</h2>{% for o in history %}<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row"><b>{{ o.created_at|date:"Y-m-d" }}</b><span class="muted">{% if o.odometer %}{{ o.odometer }} {% translate "كم" %}{% endif %}</span></div>
-<div class="muted" style="font-size:.88rem">{% for i in o.items.all %}{{ i.description }}{% if not forloop.last %} · {% endif %}{% empty %}{{ o.complaint }}{% endfor %}</div></div>
+<div class="muted" style="font-size:.88rem">{% for i in o.billable_items %}{{ i.description }}{% if not forloop.last %} · {% endif %}{% empty %}{{ o.complaint }}{% endfor %}</div></div>
 {% empty %}<div class="empty">{% translate "لا يوجد سجل بعد." %}</div>{% endfor %}</div>
 <div class="card"><h2>{% translate "احجز موعداً" %}</h2>
 {% if booked %}<div class="msg">{% translate "وصل طلبك، سنتواصل معك لتأكيد الموعد." %}</div>{% endif %}

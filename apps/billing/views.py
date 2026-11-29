@@ -9,6 +9,7 @@ import io
 import qrcode
 import qrcode.image.svg
 
+from apps.core.audit import log as audit
 from apps.core.decorators import STAFF, workshop_required
 from apps.workorders.models import WorkOrder
 from .forms import PaymentForm
@@ -21,7 +22,7 @@ INVOICE_LABELS = {
     'invoice': N_('فاتورة'), 'date': N_('التاريخ'), 'customer': N_('العميل'), 'vehicle': N_('السيارة'), 'plate': N_('اللوحة'),
     'item': N_('البند'), 'qty': N_('الكمية'), 'price': N_('السعر'), 'amount': N_('الإجمالي'), 'subtotal': N_('الإجمالي الفرعي'),
     'discount': N_('الخصم'), 'total': N_('الإجمالي'), 'paid': N_('المدفوع'), 'balance': N_('المتبقي'), 'tax': N_('الرقم الضريبي:'),
-    'scan': N_('امسح الرمز للتحقق من صحة الفاتورة'), 'payments': N_('الدفعات'), 'order': N_('أمر شغل'),
+    'scan': N_('امسح الرمز للتحقق من صحة الفاتورة'), 'pay': N_('طريقة الدفع'), 'payments': N_('الدفعات'), 'order': N_('أمر شغل'),
 }
 
 
@@ -47,10 +48,11 @@ def invoice_create(request, order_pk):
     o = get_object_or_404(WorkOrder, pk=order_pk, workshop=request.workshop)
     if hasattr(o, 'invoice'):
         return redirect('invoices:detail', pk=o.invoice.pk)
-    if not o.items.exists():
+    if not o.items.filter(approval='approved').exists():
         messages.error(request, _('أضف بنوداً للأمر قبل إصدار الفاتورة.'))
         return redirect('orders:detail', pk=o.pk)
     inv = Invoice.objects.create(workshop=request.workshop, order=o)
+    audit(request, 'invoice_create', f'#{inv.number}', f'order #{o.number}')
     return redirect('invoices:detail', pk=inv.pk)
 
 
@@ -62,7 +64,7 @@ def invoice_detail(request, pk):
     buf = io.BytesIO()
     qrcode.make(verify_url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
     return render(request, 'billing/detail.html', {
-        'invoice': inv, 'qr_svg': buf.getvalue().decode(), 'verify_url': verify_url, 'items': inv.order.items.all(),
+        'invoice': inv, 'qr_svg': buf.getvalue().decode(), 'verify_url': verify_url, 'items': inv.order.items.filter(approval='approved'),
         'payments': inv.payments.all(), 'form': PaymentForm(initial={'amount': inv.balance.quantize(Decimal('0.01'))}),
         'print': request.GET.get('print') == '1'})
 
@@ -78,7 +80,7 @@ def invoice_print(request, pk):
     buf = io.BytesIO()
     qrcode.make(verify_url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
     return render(request, 'billing/print.html', {
-        'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.all(), 'payments': inv.payments.all(),
+        'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.filter(approval='approved'), 'payments': inv.payments.all(),
         'qr_svg': buf.getvalue().decode(), 'L': _labels(mode), 'mode': mode, 'rtl': mode != 'en'})
 
 
@@ -95,6 +97,7 @@ def payment_add(request, pk):
             p = form.save(commit=False)
             p.invoice = inv
             p.save()
+            audit(request, 'payment_add', f'#{inv.number}', f'{p.amount} ({p.method})')
     return redirect('invoices:detail', pk=inv.pk)
 
 

@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     'apps.billing',
     'apps.inventory',
     'apps.reports',
+    'apps.roadside',
 ]
 
 MIDDLEWARE = [

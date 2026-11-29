@@ -3,7 +3,7 @@ from django import forms
 from apps.accounts.models import User
 from apps.customers.models import Vehicle
 from apps.inventory.models import Part
-from .models import WorkOrder, WorkOrderItem
+from .models import OrderPhoto, WorkOrder, WorkOrderItem
 from .zones import clean_zones
 from django.utils.translation import gettext_lazy as _
 
@@ -41,7 +41,7 @@ class ItemForm(forms.ModelForm):
 
     class Meta:
         model = WorkOrderItem
-        fields = ('kind', 'part', 'description', 'quantity', 'unit_price')
+        fields = ('kind', 'part', 'description', 'quantity', 'unit_price', 'warranty_days')
 
     def __init__(self, *args, workshop=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -49,6 +49,8 @@ class ItemForm(forms.ModelForm):
             self.fields['part'].queryset = Part.objects.filter(workshop=workshop)
         self.fields['description'].required = False
         self.fields['unit_price'].required = False
+        self.fields['warranty_days'].required = False
+        self.fields['warranty_days'].widget.attrs.update({'placeholder': _('ضمان (أيام)'), 'min': 0})
 
     def clean(self):
         data = super().clean()
@@ -73,7 +75,24 @@ class ItemForm(forms.ModelForm):
         return item
 
 
+class ExtraItemForm(ItemForm):
+    """Extra work found during the repair: needs the customer's approval; may point at one of the order's photos."""
+    photo = forms.ModelChoiceField(OrderPhoto.objects.none(), required=False, label=_('صورة توضيحية'))
+
+    class Meta(ItemForm.Meta):
+        fields = ItemForm.Meta.fields + ('photo',)
+
+    def __init__(self, *args, order=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if order is not None:
+            self.fields['photo'].queryset = order.photos.all()
+            self.fields['photo'].label_from_instance = lambda p: p.note or f'#{p.pk}'
+        self.fields['photo'].empty_label = _('بدون صورة')
+
+
 class PhotoForm(forms.Form):
     image = forms.ImageField(label=_('صورة'))
+    stage = forms.ChoiceField(label=_('المرحلة'), choices=OrderPhoto.STAGES, required=False)
+    public = forms.BooleanField(label=_('أظهرها للعميل في صفحة المتابعة'), required=False)
     note = forms.CharField(label=_('ملاحظة'), max_length=200, required=False,
                            widget=forms.TextInput(attrs={'placeholder': _('ملاحظة على الصورة (اختياري)')}))
