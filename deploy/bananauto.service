@@ -1,0 +1,15 @@
+[Unit]
+Description=Gunicorn daemon for bananauto (bananauto.online)
+After=network.target mysql.service
+
+[Service]
+User=khattab
+Group=www-data
+WorkingDirectory=/home/banan/projects/bananauto
+Environment="PATH=/home/banan/projects/bananauto/.env/bin"
+# 150 s: an AI diagnosis can take up to ~120 s (its own timeout); nginx waits 160 s.
+ExecStart=/home/banan/projects/bananauto/.env/bin/gunicorn --workers 3 --bind 127.0.0.1:8120 --timeout 150 --access-logfile - PROJECT.wsgi:application
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

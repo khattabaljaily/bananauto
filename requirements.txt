@@ -4,3 +4,4 @@ Pillow==11.0.0
 anthropic==2.14.0
 qrcode==8.2
 mysqlclient==2.3.0
+gunicorn>=25.3.0

@@ -1,0 +1,128 @@
+# Deploying BananAuto to bananauto.online
+
+Nothing here runs by itself. Deploying, SSH to production, service restarts, DNS and certificates happen only when the owner asks, and
+each production command is shown to the owner first (rules in `LocalServer/CLAUDE.md`).
+
+**Target:** the production server (`ssh Server`), a **new** project beside the others: `/home/banan/projects/bananauto`, run by
+`khattab:www-data`, gunicorn on `127.0.0.1:8120`, nginx, MySQL database `bananauto`, domain `bananauto.online` (+ `www`).
+Python on the server is 3.10; this code base was checked for 3.10 syntax (no 3.11+ syntax, no f-string quote reuse).
+
+## What was verified on the PC (2026-11-29/30)
+
+- `manage.py check --deploy` with production-like secrets: only HSTS and SSL-redirect warnings, left on purpose (nginx / Cloudflare do both, as for TakeWing).
+- A fresh install in a throw-away copy: `migrate` on an empty database, `collectstatic` (160 files), gunicorn with `DEBUG=false`: login, register, quote,
+  static files, manifest, Leaflet all 200; wrong host 400; `/platform/` and `/orders/` redirect to login; cookies are `Secure`; `X-Frame-Options: DENY`.
+- MySQL from scratch: the whole test suite (400 tests) builds its database with every migration on MySQL.
+- Not testable here: Python 3.10 itself, nginx, certbot, the real DNS. Phase 4 below runs `check` and the tests inside the server's virtualenv before anything is switched on.
+
+## Decisions the owner has to make first
+
+1. **The code is on the branch `redesign/night-garage-i18n`, 45+ commits ahead of `origin/main`, nothing pushed.** The server clones `main`, so the branch has to be merged
+   into `main` and pushed: only on the owner's order.
+2. **Is there already a BananAuto on the server with real data?** If yes, do NOT deploy before a dry run of the migrations on a *copy* of that database
+   (inventory 0004-0005, finance 0001-0006, payroll 0001, billing 0003-0004, core 0014 move old data) and `manage.py audit_books` on the copy. If not (a new site), the fresh-install path above is what runs.
+3. **DNS:** an `A` record for `bananauto.online` and `www` to the server's IP (through Cloudflare like the other sites, or direct). Owner's action.
+4. **AI:** `AI_TEXT_PROVIDER` is `deepseek` in the example. Customer complaints and car data are then sent to DeepSeek (not the customer's name, except in the WhatsApp message to the customer). The photo and plate-reading features need a Claude key and stay hidden without one.
+5. **E-mail** (password reset): the `NOREPLY` SMTP account and its password.
+6. **Sign-up:** new workshops wait for the owner's approval by default (`/platform/settings/`). Decide at launch whether sign-up is open, and the trial length.
+
+## Phase 0: read-only checks on the server (nothing changes)
+
+```bash
+ssh Server
+python3 --version                       # expect 3.10.x
+ls /home/banan/projects                 # bananauto must not exist yet
+ss -ltn | grep -E ':(8120)\b'           # port 8120 must be free; if not, pick another and change the unit + nginx
+ls /etc/nginx/sites-enabled             # see the other sites; bananauto must not exist yet
+mysql -e "SHOW DATABASES LIKE 'bananauto%'"   # the database must not exist yet (or you are doing an update, not a first install)
+df -h /home                             # free space
+```
+
+## Phase 1: database (new, empty)
+
+```bash
+sudo mysql <<'SQL'
+CREATE DATABASE bananauto CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'bananauto'@'localhost' IDENTIFIED BY '<a long random password, written down only for secrets.json>';
+GRANT ALL PRIVILEGES ON bananauto.* TO 'bananauto'@'localhost';
+SQL
+```
+Changes: one new database and one user with rights on that database only.
+
+## Phase 2: code and virtualenv
+
+```bash
+cd /home/banan/projects && git clone git@github.com:khattabaljaily/bananauto.git && cd bananauto   # branch main (after the merge)
+python3 -m venv .env
+.env/bin/pip install -r requirements.txt          # mysqlclient needs libmariadb-dev / default-libmysqlclient-dev (already there for the other projects)
+mkdir -p media backups ~/logs
+```
+
+## Phase 3: secrets (only on the server, mode 600, never in git)
+
+```bash
+cp deploy/secrets.production.example.json secrets.json && chmod 600 secrets.json
+.env/bin/python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"   # paste into SECRET_KEY
+nano secrets.json    # SECRET_KEY, DATABASE.PASSWORD, EMAIL.NOREPLY.PASSWORD, DEEPSEEK_API_KEY (or empty)
+```
+
+## Phase 4: check before anything is switched on
+
+```bash
+.env/bin/python manage.py check --deploy          # only the HSTS and SSL-redirect warnings are expected
+.env/bin/python manage.py migrate --noinput       # empty database: every migration runs from zero
+.env/bin/python manage.py collectstatic --noinput
+.env/bin/python manage.py test apps.console apps.core.test_ops   # optional but recommended: Python 3.10 on this server (the tests build their own test database; the MySQL user needs CREATE rights on test_bananauto, or skip this line)
+.env/bin/python manage.py createsuperuser         # the platform owner: no workshop; this account opens /platform/
+```
+
+## Phase 5: service and web server
+
+```bash
+sudo cp deploy/bananauto.service /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo systemctl enable --now bananauto && systemctl is-active bananauto
+curl -sI http://127.0.0.1:8120/login/ -H "Host: bananauto.online" -H "X-Forwarded-Proto: https" | head -1      # 200
+
+sudo cp deploy/nginx-bananauto.conf /etc/nginx/sites-available/bananauto
+sudo ln -s /etc/nginx/sites-available/bananauto /etc/nginx/sites-enabled/bananauto
+sudo nginx -t && sudo systemctl reload nginx
+# after the DNS record points here:
+sudo certbot --nginx --redirect -d bananauto.online -d www.bananauto.online      # the existing certbot.timer renews it
+```
+`www-data` must be able to read `staticfiles/` and `media/` (the unit runs as `khattab:www-data`; if nginx answers 403 on `/static/`, fix the folder group, do not open the whole home folder).
+
+## Phase 6: crons (add to the `khattab` crontab, do not replace it)
+
+`deploy/crontab.txt`: nightly `backup --keep 14` and weekly `audit_books`. **Copy `backups/` off the server regularly** (it holds customer data and the database);
+a backup that lives only on the same disk is not a backup.
+
+## Phase 7: verify from outside
+
+- `https://bananauto.online/login/` 200, the HTTP address redirects to HTTPS, `www` works, a certificate for both names.
+- Register a test workshop: it must show the "request under review" page; approve it from `/platform/`; open an order, an invoice, a payment; print the invoice;
+  open `/v/<token>/` (car passport), the emergency form (the map must load) and `/quote/`.
+- `/platform/`: the overview, the settings (`contact_whatsapp`, trial days, maintenance mode off), the admin log, a backup from `/platform/backups/`.
+- Smart diagnosis on the test workshop (if the DeepSeek key is set); the cost report in `/platform/ai/`.
+- Delete the test workshop from its page (superuser password): a ZIP of its data lands in `backups/deleted-workshops/`.
+
+## Every later update
+
+On the PC: commit, merge into `main`, **push** (only when the owner orders it). On the server, after reading `git log`:
+
+```bash
+cd /home/banan/projects/bananauto && ./deploy/deploy.sh
+```
+It pulls, installs, runs `check --deploy`, takes a backup **before** migrating, migrates, collects static files, restarts the service and checks the login page.
+
+## Rollback
+
+- Code: `git log --oneline`, `git checkout <previous commit>`, `sudo systemctl restart bananauto`. If a migration already ran, restore the pre-migration backup with
+  `manage.py restore` (the backup made by `deploy.sh`) instead of reversing migrations by hand.
+- A bad first install: `sudo systemctl disable --now bananauto`, remove the nginx symlink and reload nginx; the other sites are untouched; the database `bananauto` can be dropped (only when the owner says so).
+
+## Things that are deliberately open
+
+- The Django admin (`/admin/`) is reachable by superusers only; keep the superuser list short.
+- Uploaded files in `/media/` are served by nginx without a login (their addresses are not listed anywhere, but they are not secret): customers' car photos and ticket screenshots. Do not upload anything sensitive.
+- Map tiles come from OpenStreetMap's public servers: fine for a start; if emergency use grows, move to a tile provider with a key.
+- HSTS is not enabled (Cloudflare / nginx level, decided per site).
