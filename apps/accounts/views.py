@@ -5,6 +5,9 @@ from .forms import RegisterForm
 
 
 def register(request):
+    from apps.console.models import PlatformSettings
+    if not PlatformSettings.get().signup_open:
+        return render(request, 'register.html', {'closed': True})
     form = RegisterForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         login(request, form.save())

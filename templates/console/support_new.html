@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "تذكرة جديدة" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "تذكرة جديدة" %}</h1></div><a class="btn sec" href="{% url 'support' %}">{% translate "رجوع" %}</a></div>
+<div class="card"><form method="post" enctype="multipart/form-data" class="formgrid">{% csrf_token %}{% for f in form %}{% include "console/_field.html" %}{% endfor %}
+<button class="btn amber" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-send"/></svg>{% translate "إرسال" %}</button></form></div>{% endblock %}

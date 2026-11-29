@@ -18,7 +18,6 @@ class Workshop(models.Model):
     logo = models.ImageField(_('شعار الورشة'), upload_to='workshops/logos', blank=True)
     tax_number = models.CharField(_('الرقم الضريبي / السجل التجاري'), max_length=40, blank=True)
     invoice_footer = models.CharField(_('ملاحظة أسفل الفاتورة'), max_length=200, blank=True)
-    plan = models.CharField(_('الباقة'), max_length=10, default='trial', choices=[('trial', _('تجريبي')), ('basic', _('أساسي')), ('pro', _('متقدم'))])
     subscription_ends = models.DateField(_('نهاية الاشتراك'), null=True, blank=True)
     notes = models.TextField(_('ملاحظات داخلية'), blank=True)
     phone_country_code = models.CharField(_('رمز الدولة للواتساب'), max_length=5, default='974')

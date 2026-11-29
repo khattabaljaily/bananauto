@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "الدعم الفني" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "الدعم الفني" %}</h1><div class="sub">{% translate "اسأل فريق بنان أو بلّغ عن مشكلة، والرد يظهر هنا." %}</div></div>
+<a class="btn amber" href="{% url 'support_new' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "تذكرة جديدة" %}</a></div>
+<div class="card"><table class="dt"><thead><tr><th data-m="title">{% translate "الموضوع" %}</th><th>{% translate "الرسائل" %}</th><th>{% translate "آخر تحديث" %}</th><th data-m="aside">{% translate "الحالة" %}</th></tr></thead><tbody>
+{% for t in items %}<tr><td><a href="{% url 'support_ticket' t.pk %}"><b>#{{ t.pk }} · {{ t.subject }}</b></a></td><td>{{ t.n }}</td><td data-order="{{ t.updated_at|date:'Y-m-d H:i' }}"><bdi dir="ltr">{{ t.updated_at|date:"Y-m-d H:i" }}</bdi></td><td><span class="badge t-{{ t.status }}">{{ t.get_status_display }}</span></td></tr>
+{% empty %}<tr><td colspan="4" class="empty">{% translate "لا توجد تذاكر بعد." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

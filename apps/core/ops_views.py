@@ -117,11 +117,20 @@ def _csv(rows, header):
 
 @workshop_required(roles=OWNER)
 def export_data(request):
+    ws = request.workshop
+    data = build_export(ws)
+    audit(request, 'export_data', ws.name)
+    resp = HttpResponse(data, content_type='application/zip')
+    resp['Content-Disposition'] = f'attachment; filename="banan-auto-{timezone.localdate():%Y%m%d}.zip"'
+    return resp
+
+
+def build_export(ws):
+    """All of one workshop's data as CSV files in a zip (bytes). Also used by the platform console."""
     from apps.billing.models import Invoice, Payment
     from apps.customers.models import Customer, Vehicle
     from apps.inventory.models import Part
     from apps.workorders.models import WorkOrder, WorkOrderItem
-    ws = request.workshop
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('customers.csv', _csv(((c.pk, c.name, c.phone, c.notes, c.created_at.date()) for c in Customer.objects.filter(workshop=ws)),
@@ -146,10 +155,7 @@ def export_data(request):
         z.writestr('expenses.csv', _csv(((e.date, e.get_category_display(), e.amount, e.note) for e in Expense.objects.filter(workshop=ws)),
                                         ['date', 'category', 'amount', 'note']))
         _export_books(z, ws)
-    audit(request, 'export_data', ws.name)
-    resp = HttpResponse(out.getvalue(), content_type='application/zip')
-    resp['Content-Disposition'] = f'attachment; filename="banan-auto-{timezone.localdate():%Y%m%d}.zip"'
-    return resp
+    return out.getvalue()
 
 
 def _export_books(z, ws):

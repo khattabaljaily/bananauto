@@ -35,6 +35,7 @@ class PlatformTests(TestCase):
         r = self.client.get('/')
         self.assertRedirects(r, reverse('platform:home'))
         page = self.client.get(reverse('platform:home'))
+        page = self.client.get(reverse('platform:workshops'))
         self.assertContains(page, self.ws.name)
         self.assertContains(page, self.ws2.name)
 
@@ -55,19 +56,19 @@ class PlatformTests(TestCase):
 
     def test_extend_and_edit_limits(self):
         self.client.login(username='root', password='pass123')
-        self.client.post(reverse('platform:extend', args=[self.ws.pk]))
+        self.client.post(reverse('platform:extend', args=[self.ws.pk]), {'days': '30'})
         self.ws.refresh_from_db()
         self.assertEqual(self.ws.subscription_ends, timezone.localdate() + timedelta(days=30))
         self.client.post(reverse('platform:workshop', args=[self.ws.pk]),
-                         {'plan': 'pro', 'ai_monthly_limit': '250', 'is_active': 'on', 'subscription_ends': '2030-01-01', 'notes': 'x'})
+                         {'name': 'A2', 'ai_monthly_limit': '250', 'is_active': 'on', 'subscription_ends': '2030-01-01', 'notes': 'x'})
         self.ws.refresh_from_db()
-        self.assertEqual((self.ws.plan, self.ws.ai_monthly_limit), ('pro', 250))
+        self.assertEqual((self.ws.name, self.ws.ai_monthly_limit), ('A2', 250))
 
     def test_register_starts_14_day_trial(self):
         self.client.post(reverse('register'), {'workshop_name': 'جديدة', 'username': 'newbie',
                                                'password1': 'secret123', 'password2': 'secret123'})
         w = User.objects.get(username='newbie').workshop
-        self.assertEqual((w.plan, w.subscription_ends), ('trial', timezone.localdate() + timedelta(days=14)))
+        self.assertEqual(w.subscription_ends, timezone.localdate() + timedelta(days=14))
 
     def test_expired_banner_for_owner(self):
         self.ws.subscription_ends = timezone.localdate() - timedelta(days=2)

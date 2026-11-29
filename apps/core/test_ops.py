@@ -408,6 +408,7 @@ class DataTableMarkupTests(TestCase):
                   'reports:overview', 'team']
     # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
     NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html',
+                 'console/reports.html',   # the platform's monthly revenue table with a totals row, read as a whole
                  'payroll/report.html',    # month tables that are read as a whole, never re-sorted or paged
                  'billing/edit.html',      # the invoice editor: inputs per line, all of them must be submitted
                  'inventory/count.html',   # an entry form: DataTables would drop the typed rows that sit on other pages

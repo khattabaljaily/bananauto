@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "إيصال" %} {{ p.number }}{% endblock %}
+{% block content %}<div class="pagehead noprint"><div><h1>{% translate "إيصال دفعة اشتراك" %}</h1></div><div class="inline">
+<button class="btn sec" type="button" onclick="window.print()"><svg class="ico"><use href="#i-file"/></svg>{% translate "طباعة" %}</button>
+<a class="btn sec" href="{% if console %}{% url 'platform:payments' %}{% else %}{% url 'subscription' %}{% endif %}">{% translate "رجوع" %}</a></div></div>
+<div class="card receipt{% if p.is_void %} void{% endif %}"><div class="r-head"><div><b style="font-size:1.2rem">{% translate "بنان أوتو" %}</b><div class="muted">{% translate "إيصال استلام اشتراك" %}</div></div>
+<div style="text-align:end"><b><bdi dir="ltr">{{ p.number }}</bdi></b><div class="muted"><bdi dir="ltr">{{ p.paid_on|date:"Y-m-d" }}</bdi></div>{% if p.is_void %}<div class="stamp-void" style="margin-top:8px">{% translate "ملغاة" %}</div>{% endif %}</div></div>
+<dl class="kv"><dt>{% translate "استلمنا من" %}</dt><dd><b>{{ p.workshop.name }}</b></dd>
+<dt>{% translate "المبلغ" %}</dt><dd class="r-amount"><bdi dir="ltr">{{ p.amount|money }} {{ p.currency }}</bdi></dd>
+<dt>{% translate "مقابل" %}</dt><dd>{% blocktranslate count n=p.months %}اشتراك بنان أوتو لمدة شهر واحد{% plural %}اشتراك بنان أوتو لمدة {{ n }} أشهر{% endblocktranslate %}</dd>
+<dt>{% translate "الفترة" %}</dt><dd><bdi dir="ltr">{{ p.period_start|date:"Y-m-d" }} → {{ p.period_end|date:"Y-m-d" }}</bdi></dd>
+<dt>{% translate "طريقة الدفع" %}</dt><dd>{{ p.get_method_display }}{% if p.reference %} · <bdi dir="ltr">{{ p.reference }}</bdi>{% endif %}</dd>
+{% if p.note %}<dt>{% translate "ملاحظة" %}</dt><dd>{{ p.note }}</dd>{% endif %}
+{% if p.is_void %}<dt>{% translate "سبب الإلغاء" %}</dt><dd>{{ p.void_reason }} · <bdi dir="ltr">{{ p.voided_at|date:"Y-m-d" }}</bdi></dd>{% endif %}</dl>
+{% if console %}<p class="muted" style="font-size:.8rem;margin-top:14px">{% translate "سجّلها" %}: {{ p.created_by.display_name|default:"—" }} · <bdi dir="ltr">{{ p.created_at|date:"Y-m-d H:i" }}</bdi></p>{% endif %}</div>
+{% if console and not p.is_void %}<form method="post" action="{% url 'platform:payment_void' p.pk %}" class="card noprint receipt">{% csrf_token %}<h2>{% translate "إلغاء الدفعة" %}</h2>
+<p class="muted" style="font-size:.84rem;margin-top:0">{% translate "تُعاد نهاية الاشتراك إلى ما كانت عليه قبل هذه الدفعة. لا يُلغى إلا أحدث دفعة للورشة." %}</p>
+<div class="inline">{{ void_form.reason }}<button class="btn danger">{% translate "إلغاء الدفعة" %}</button></div></form>{% endif %}{% endblock %}

@@ -12,8 +12,22 @@
   {% if request.workshop %}<div class="shop">{% if request.workshop.logo %}<img src="{{ request.workshop.logo.url }}" alt="">{% endif %}<b>{{ request.workshop.name }}</b><bdi dir="ltr">{{ request.workshop.phone }}</bdi></div>{% else %}<div class="shop"><b>{% translate "منصة بنان أوتو" %}</b>{% translate "لوحة المالك" %}</div>{% endif %}
   <nav class="rail">
   {% if not request.workshop %}
-    <a class="nav {% if name == 'home' or name == 'workshop' %}on{% endif %}" href="{% url 'platform:home' %}" data-tip="{% translate "الورش المشتركة" %}"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "الورش المشتركة" %}</span></a>
-    <a class="nav {% if name|slice:':5' == 'plate' %}on{% endif %}" href="{% url 'platform:plates' %}" data-tip="{% translate "أشكال اللوحات" %}"><svg class="ico"><use href="#i-car"/></svg><span class="lbl">{% translate "أشكال اللوحات" %}</span></a>
+    <a class="nav {% if ns == 'platform' and name == 'home' %}on{% endif %}" href="{% url 'platform:home' %}" data-tip="{% translate "نظرة عامة" %}"><svg class="ico"><use href="#i-home"/></svg><span class="lbl">{% translate "نظرة عامة" %}</span></a>
+    {% if user.is_superuser or 'workshops' in user.platform_perms %}<a class="nav {% if name == 'workshops' or name == 'workshop' or name == 'workshop_new' %}on{% endif %}" href="{% url 'platform:workshops' %}" data-tip="{% translate "الورش المشتركة" %}"><svg class="ico"><use href="#i-store"/></svg><span class="lbl">{% translate "الورش المشتركة" %}</span></a>{% endif %}
+    {% if user.is_superuser or 'billing' in user.platform_perms %}<a class="nav {% if name == 'payments' or name == 'payment_new' or name == 'receipt' %}on{% endif %}" href="{% url 'platform:payments' %}" data-tip="{% translate "الاشتراكات والمدفوعات" %}"><svg class="ico"><use href="#i-coin"/></svg><span class="lbl">{% translate "الاشتراكات والمدفوعات" %}</span></a>
+    <a class="nav {% if name == 'reports' %}on{% endif %}" href="{% url 'platform:reports' %}" data-tip="{% translate "التقارير" %}"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">{% translate "التقارير" %}</span></a>{% endif %}
+    {% if user.is_superuser or 'support' in user.platform_perms %}<a class="nav {% if name == 'tickets' or name == 'ticket' %}on{% endif %}" href="{% url 'platform:tickets' %}" data-tip="{% translate "تذاكر الدعم" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "تذاكر الدعم" %}</span>{% if con_open_tickets %}<span class="cnt">{{ con_open_tickets }}</span>{% endif %}</a>
+    <a class="nav {% if name == 'quotes' %}on{% endif %}" href="{% url 'platform:quotes' %}" data-tip="{% translate "طلبات عروض الأسعار" %}"><svg class="ico"><use href="#i-send"/></svg><span class="lbl">{% translate "طلبات عروض الأسعار" %}</span>{% if con_new_quotes %}<span class="cnt">{{ con_new_quotes }}</span>{% endif %}</a>{% endif %}
+    {% if user.is_superuser or 'broadcasts' in user.platform_perms %}<a class="nav {% if name == 'broadcasts' %}on{% endif %}" href="{% url 'platform:broadcasts' %}" data-tip="{% translate "التعاميم" %}"><svg class="ico"><use href="#i-bell"/></svg><span class="lbl">{% translate "التعاميم" %}</span></a>{% endif %}
+    {% if user.is_superuser or 'workshops' in user.platform_perms %}<a class="nav {% if name == 'ai' %}on{% endif %}" href="{% url 'platform:ai' %}" data-tip="{% translate "الذكاء الاصطناعي" %}"><svg class="ico"><use href="#i-spark"/></svg><span class="lbl">{% translate "الذكاء الاصطناعي" %}</span></a>{% endif %}
+    {% if user.is_superuser or 'system' in user.platform_perms %}<div class="ngrp{% if name == 'settings' or name == 'log' or name == 'backups' or name == 'staff' or name == 'staff_new' or name == 'staff_edit' or name|slice:':5' == 'plate' %} open{% endif %}" data-group="psys"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "النظام" %}</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+    <div class="ngb"><div class="ngt">{% translate "النظام" %}</div>
+      {% if user.is_superuser %}<a class="nav {% if name == 'staff' or name == 'staff_new' or name == 'staff_edit' %}on{% endif %}" href="{% url 'platform:staff' %}" data-tip="{% translate "طاقم المنصة" %}"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">{% translate "طاقم المنصة" %}</span></a>{% endif %}
+      <a class="nav {% if name == 'settings' %}on{% endif %}" href="{% url 'platform:settings' %}" data-tip="{% translate "إعدادات المنصة" %}"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "إعدادات المنصة" %}</span></a>
+      <a class="nav {% if name == 'log' %}on{% endif %}" href="{% url 'platform:log' %}" data-tip="{% translate "سجل الإدارة" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "سجل الإدارة" %}</span></a>
+      <a class="nav {% if name == 'backups' %}on{% endif %}" href="{% url 'platform:backups' %}" data-tip="{% translate "النسخ الاحتياطي" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "النسخ الاحتياطي" %}</span></a>
+      <a class="nav {% if name|slice:':5' == 'plate' %}on{% endif %}" href="{% url 'platform:plates' %}" data-tip="{% translate "أشكال اللوحات" %}"><svg class="ico"><use href="#i-car"/></svg><span class="lbl">{% translate "أشكال اللوحات" %}</span></a>
+    </div></div>{% elif user.is_superuser %}<a class="nav {% if name == 'staff' %}on{% endif %}" href="{% url 'platform:staff' %}" data-tip="{% translate "طاقم المنصة" %}"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">{% translate "طاقم المنصة" %}</span></a>{% endif %}
   {% else %}
     <a class="nav {% if name == 'dashboard' %}on{% endif %}" href="{% url 'dashboard' %}" data-tip="{% translate "الرئيسية" %}"><svg class="ico"><use href="#i-home"/></svg><span class="lbl">{% translate "الرئيسية" %}</span></a>
     <div class="ngrp{% if ns == 'orders' or ns == 'roadside' %} open{% endif %}" data-group="ops"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "التشغيل" %}</span>{% if nav_sos %}<span class="gcnt">{{ nav_sos }}</span>{% endif %}<svg class="chev"><use href="#i-chevron"/></svg></button>
@@ -61,13 +75,15 @@
     </div></div>
     {% endif %}
     {% if user.role == 'owner' %}
-    <div class="ngrp{% if name == 'team' or name == 'team_add' or name == 'workshop_settings' or name == 'activity' %} open{% endif %}" data-group="admin"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "الإدارة" %}</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+    <div class="ngrp{% if name == 'team' or name == 'team_add' or name == 'workshop_settings' or name == 'activity' or name == 'subscription' or name == 'my_receipt' %} open{% endif %}" data-group="admin"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "الإدارة" %}</span><svg class="chev"><use href="#i-chevron"/></svg></button>
     <div class="ngb"><div class="ngt">{% translate "الإدارة" %}</div>
       <a class="nav {% if name == 'team' or name == 'team_add' %}on{% endif %}" href="{% url 'team' %}" data-tip="{% translate "الفريق" %}"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">{% translate "الفريق" %}</span></a>
       <a class="nav {% if name == 'workshop_settings' %}on{% endif %}" href="{% url 'workshop_settings' %}" data-tip="{% translate "إعدادات الورشة" %}"><svg class="ico"><use href="#i-tool"/></svg><span class="lbl">{% translate "إعدادات الورشة" %}</span></a>
       <a class="nav {% if name == 'activity' %}on{% endif %}" href="{% url 'activity' %}" data-tip="{% translate "سجل النشاط" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "سجل النشاط" %}</span></a>
+      <a class="nav {% if name == 'subscription' or name == 'my_receipt' %}on{% endif %}" href="{% url 'subscription' %}" data-tip="{% translate "الاشتراك" %}"><svg class="ico"><use href="#i-coin"/></svg><span class="lbl">{% translate "الاشتراك" %}</span></a>
     </div></div>
     {% endif %}
+    <a class="nav {% if name == 'support' or name == 'support_new' or name == 'support_ticket' %}on{% endif %}" href="{% url 'support' %}" data-tip="{% translate "الدعم الفني" %}"><svg class="ico"><use href="#i-send"/></svg><span class="lbl">{% translate "الدعم الفني" %}</span>{% if support_answered %}<span class="cnt">{{ support_answered }}</span>{% endif %}</a>
   {% endif %}
   </nav>
   <div class="side-foot"><span class="avatar">{{ user.display_name|slice:":1" }}</span><span class="nm">{{ user.display_name }}<small>{{ user.get_role_display }}</small></span>
@@ -82,6 +98,7 @@
     <div class="act">
       {% include "_lang.html" %}
       <button class="ib" type="button" data-theme-toggle title="{% translate "الوضع النهاري / الليلي" %}" aria-label="{% translate "تبديل وضع العرض" %}"><svg class="ico t-moon"><use href="#i-sun"/></svg><svg class="ico t-sun"><use href="#i-moon"/></svg></button>
+      {% if request.workshop %}<a class="ib" href="{% url 'news' %}" title="{% translate "إشعارات بنان" %}"><svg class="ico"><use href="#i-spark"/></svg>{% if news_unread %}<b></b>{% endif %}</a>{% endif %}
       {% if request.workshop and user.role != 'technician' %}<a class="ib" href="{% url 'customers:reminders' %}" title="{% translate "التذكيرات" %}"><svg class="ico"><use href="#i-bell"/></svg>{% if nav_new_bookings %}<b></b>{% endif %}</a>
       <a class="go" href="{% url 'orders:quick' %}"><svg class="ico"><use href="#i-plus"/></svg><span>{% translate "استقبال سيارة" %}</span></a>{% endif %}
       <span class="av" title="{{ user.display_name }}">{{ user.display_name|slice:":1" }}</span>
@@ -90,7 +107,10 @@
   <main class="page">
     {% if request.workshop %}{% with ws=request.workshop %}<div class="printhead" aria-hidden="true"><div class="ph-b">{% if ws.logo %}<img src="{{ ws.logo.url }}" alt="">{% else %}<span class="mono">{{ ws.name|first }}</span>{% endif %}<div><b>{{ ws.name }}</b><small>{% if ws.phone %}<bdi dir="ltr">{{ ws.phone }}</bdi>{% endif %}{% if ws.phone and ws.address %} · {% endif %}{{ ws.address }}</small></div></div>
     <div class="ph-m">{% if ws.tax_number %}{% translate "الرقم الضريبي:" %} <bdi dir="ltr">{{ ws.tax_number }}</bdi><br>{% endif %}<bdi dir="ltr">{% now "Y-m-d H:i" %}</bdi> · {{ user.display_name }}</div></div>{% endwith %}{% endif %}
-    {% if request.workshop.subscription_expired and user.role == 'owner' %}<div class="msg error">{% translate "انتهى اشتراك الورشة في" %} {{ request.workshop.subscription_ends|date:"Y-m-d" }}. {% translate "تواصل مع بنان للتجديد." %}</div>{% endif %}
+    {% if impersonating %}<div class="msg imp"><span>{% translate "أنت داخل هذه الورشة بصفة مالكها من لوحة المنصة." %}</span><a class="btn sm amber" href="{% url 'platform:login_as_return' %}">{% translate "العودة إلى لوحة المنصة" %}</a></div>{% endif %}
+    {% if request.workshop and platform_cfg.announcement_active and platform_cfg.announcement_text %}<div class="msg {% if platform_cfg.announcement_kind == 'warning' %}error{% else %}info{% endif %}">{{ platform_cfg.announcement_text }}</div>{% endif %}
+    {% if sub_state == 'grace' %}<div class="msg error">{% translate "انتهى اشتراك الورشة في" %} <bdi dir="ltr">{{ request.workshop.subscription_ends|date:"Y-m-d" }}</bdi>. {% translate "يمكنك التصفح والطباعة فقط، ويُقفل الحساب في" %} <bdi dir="ltr">{{ sub_lock_on|date:"Y-m-d" }}</bdi>. <a href="{% url 'subscription' %}">{% translate "التجديد" %}</a></div>
+    {% elif sub_days_left is not None and user.role == 'owner' %}<div class="msg info">{% if sub_days_left == 0 %}{% translate "ينتهي اشتراك الورشة اليوم." %}{% else %}{% blocktranslate count n=sub_days_left %}ينتهي اشتراك الورشة بعد يوم واحد.{% plural %}ينتهي اشتراك الورشة بعد {{ n }} أيام.{% endblocktranslate %}{% endif %} <a href="{% url 'subscription' %}">{% translate "التجديد" %}</a></div>{% endif %}
     {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "تقارير المنصة" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "تقارير المنصة" %}</h1><div class="sub">{% translate "الدخل من المدفوعات السارية (الملغاة لا تُحسب) والورش الجديدة لآخر 12 شهراً" %}</div></div></div>
+<div class="card"><h2>{% translate "الدخل والورش الجديدة شهرياً" %}</h2><table><thead><tr><th>{% translate "الشهر" %}</th>{% for c in currencies %}<th>{% translate "الدخل" %} <bdi dir="ltr">{{ c }}</bdi></th>{% endfor %}<th>{% translate "ورش جديدة" %}</th></tr></thead><tbody>
+{% for r in table %}<tr><td><bdi dir="ltr">{{ r.month|date:"Y-m" }}</bdi></td>{% for v in r.rev %}<td><bdi dir="ltr">{{ v|money }}</bdi></td>{% endfor %}<td>{{ r.new }}</td></tr>{% endfor %}
+<tr class="fin-sum"><td>{% translate "الإجمالي" %}</td>{% for v in totals %}<td><bdi dir="ltr">{{ v|money }}</bdi></td>{% endfor %}<td></td></tr></tbody></table></div>
+<div class="card"><h2>{% translate "ورش بلا دخول منذ 30 يوماً" %}</h2><p class="muted" style="font-size:.84rem;margin-top:0">{% translate "قد تحتاج اتصالاً للمتابعة أو التدريب قبل أن تترك الخدمة." %}</p>
+<table class="dt"><thead><tr><th data-m="title">{% translate "الورشة" %}</th><th>{% translate "الحالة" %}</th><th>{% translate "آخر دخول" %}</th><th data-m="aside">{% translate "الهاتف" %}</th></tr></thead><tbody>
+{% for r in quiet %}<tr><td><a href="{% url 'platform:workshop' r.w.pk %}"><b>{{ r.w.name }}</b></a></td><td><span class="badge st-{{ r.state }}">{{ r.state_label }}</span></td><td data-order="{{ r.w.last_login|date:'Y-m-d' }}">{% if r.w.last_login %}<bdi dir="ltr">{{ r.w.last_login|date:"Y-m-d" }}</bdi>{% else %}{% translate "لم يدخل أبداً" %}{% endif %}</td><td><bdi dir="ltr">{{ r.w.phone }}</bdi></td></tr>
+{% empty %}<tr><td colspan="4" class="empty">{% translate "كل الورش نشطة." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}#{{ t.pk }} {{ t.subject }}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>#{{ t.pk }} · {{ t.subject }}</h1><div class="sub"><span class="badge t-{{ t.status }}">{{ t.get_status_display }}</span></div></div>
+<div class="inline">{% if t.status != 'closed' %}<form method="post" action="{% url 'support_close' t.pk %}">{% csrf_token %}<button class="btn sec">{% translate "إغلاق التذكرة" %}</button></form>{% endif %}<a class="btn sec" href="{% url 'support' %}">{% translate "كل التذاكر" %}</a></div></div>
+<div class="card">{% include "console/_thread.html" with mine_platform=False %}</div>
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}<h2>{% if t.status == 'closed' %}{% translate "اكتب لإعادة فتح التذكرة" %}{% else %}{% translate "رسالة" %}{% endif %}</h2>{% for f in form %}{% include "console/_field.html" %}{% endfor %}<button class="btn amber"><svg class="ico"><use href="#i-send"/></svg>{% translate "إرسال" %}</button></form>{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "طاقم المنصة" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "طاقم المنصة" %}</h1><div class="sub">{% translate "من يدير المنصة معك. حسابات موظفي الورش تُدار من داخل كل ورشة، لا من هنا." %}</div></div>
+<a class="btn amber" href="{% url 'platform:staff_new' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "عضو جديد" %}</a></div>
+<div class="card"><table class="dt"><thead><tr><th data-m="title">{% translate "الاسم" %}</th><th>{% translate "اسم الدخول" %}</th><th>{% translate "الصلاحيات" %}</th><th>{% translate "آخر دخول" %}</th><th data-m="aside">{% translate "الحالة" %}</th><th></th></tr></thead><tbody>
+{% for u in people %}<tr><td><b>{{ u.display_name }}</b></td><td><bdi dir="ltr">{{ u.username }}</bdi></td><td>{% if u.is_superuser %}<span class="badge approved">{% translate "مالك المنصة — كل الصلاحيات" %}</span>{% else %}{% for l in u.perm_labels %}<div class="muted" style="font-size:.8rem">• {{ l }}</div>{% endfor %}{% endif %}</td>
+<td data-order="{{ u.last_login|date:'Y-m-d H:i' }}"><bdi dir="ltr">{{ u.last_login|date:"Y-m-d H:i"|default:"—" }}</bdi></td><td>{% if u.is_active %}<span class="badge ready">{% translate "نشط" %}</span>{% else %}<span class="badge cancelled">{% translate "موقوف" %}</span>{% endif %}</td>
+<td>{% if not u.is_superuser %}<a class="btn sm sec" href="{% url 'platform:staff_edit' u.pk %}">{% translate "تعديل" %}</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

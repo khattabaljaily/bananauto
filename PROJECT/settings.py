@@ -81,6 +81,7 @@ INSTALLED_APPS = [
     'apps.roadside',
     'apps.finance',
     'apps.payroll',
+    'apps.console',
 ]
 
 MIDDLEWARE = [
@@ -94,6 +95,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.core.middleware.WorkshopMiddleware',
+    'apps.console.middleware.PlatformRulesMiddleware',
     'apps.finance.middleware.CurrentUserMiddleware',
 ]
 
@@ -111,6 +113,7 @@ TEMPLATES = [{
         'django.contrib.messages.context_processors.messages',
         'apps.core.context.plates',
         'apps.core.context.nav_counts',
+        'apps.console.context.console',
     ]},
 }]
 

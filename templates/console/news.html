@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "إشعارات بنان" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "إشعارات بنان" %}</h1><div class="sub">{% translate "تحديثات وتنبيهات من فريق بنان أوتو" %}</div></div></div>
+<div class="card">{% for b in items %}<div class="news-item"><h3>{% if b.unread %}<span class="badge quoted">{% translate "جديد" %}</span>{% endif %}{% if b.level == 'warning' %}<span class="badge cancelled">{{ b.get_level_display }}</span>{% endif %}{{ b.title }}</h3><p>{{ b.body }}</p><small class="muted"><bdi dir="ltr">{{ b.created_at|date:"Y-m-d H:i" }}</bdi></small></div>
+{% empty %}<p class="empty muted">{% translate "لا توجد إشعارات." %}</p>{% endfor %}</div>{% endblock %}

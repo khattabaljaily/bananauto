@@ -28,8 +28,10 @@ class RegisterForm(UserCreationForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
+        from apps.console.models import PlatformSettings
+        days = PlatformSettings.get().trial_days
         ws = Workshop.objects.create(name=self.cleaned_data['workshop_name'], phone=self.cleaned_data['phone'],
-                                     plan='trial', subscription_ends=timezone.localdate() + timedelta(days=14))
+                                     subscription_ends=timezone.localdate() + timedelta(days=days))
         user.workshop = ws
         user.role = 'owner'
         user.phone = self.cleaned_data['phone']

@@ -1,0 +1,2 @@
+{% load i18n %}<div class="thread">{% for m in msgs %}<div class="bubble {% if m.from_platform == mine_platform %}mine{% else %}theirs{% endif %}">{{ m.body }}{% if m.image %}<a href="{{ m.image.url }}" target="_blank" rel="noopener"><img src="{{ m.image.url }}" alt=""></a>{% endif %}
+<small>{% if m.from_platform %}{% translate "فريق بنان" %}{% if show_staff_name %} · {{ m.author.display_name|default:"—" }}{% endif %}{% else %}{{ m.author.display_name|default:"—" }}{% endif %} · <bdi dir="ltr">{{ m.created_at|date:"Y-m-d H:i" }}</bdi></small></div>{% endfor %}</div>

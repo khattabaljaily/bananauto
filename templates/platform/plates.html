@@ -3,7 +3,7 @@
 <div class="ogrid">{% for st in styles %}<div class="card" style="margin:0;{% if not st.is_active %}opacity:.85{% endif %}"><div class="row" style="margin-bottom:14px"><b style="font-size:1.05rem">{{ st.name_ar }}</b>
 <span>{% if st.verified %}<span class="badge ready">{% translate "مؤكد من صور حقيقية" %}</span>{% else %}<span class="badge received">{% translate "لم يُتحقق من شكله" %}</span>{% endif %}</span></div>
 <div style="text-align:center;margin:8px 0 16px">{% include "_plate.html" with p="585855" s=st size="" %}</div>
-<div class="row"><span class="muted" style="font-size:.82rem">{{ st.get_layout_display|truncatechars:34 }}</span>
-<div class="inline" style="flex:0"><a class="btn sm sec" href="{% url 'platform:plate_edit' st.pk %}" style="flex:0">{% translate "تعديل" %}</a>
-<form method="post" action="{% url 'platform:plate_toggle' st.pk %}">{% csrf_token %}<button class="btn sm {% if st.is_active %}sec{% else %}amber{% endif %}" style="flex:0">{% if st.is_active %}{% translate "تعطيل" %}{% else %}{% translate "تفعيل" %}{% endif %}</button></form></div></div>
+<div class="muted" style="font-size:.82rem;margin-bottom:12px">{{ st.get_layout_display|truncatechars:60 }}</div>
+<div class="plate-acts"><a class="btn sm sec" href="{% url 'platform:plate_edit' st.pk %}">{% translate "تعديل" %}</a>
+<form method="post" action="{% url 'platform:plate_toggle' st.pk %}">{% csrf_token %}<button class="btn sm {% if st.is_active %}sec{% else %}amber{% endif %}">{% if st.is_active %}{% translate "تعطيل" %}{% else %}{% translate "تفعيل" %}{% endif %}</button></form></div>
 {% if not st.is_active %}<div class="muted" style="font-size:.78rem;margin-top:8px">{% translate "معطّل: لا يظهر للورش عند اختيار نوع اللوحة." %}</div>{% endif %}</div>{% endfor %}</div>{% endblock %}

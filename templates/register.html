@@ -1,5 +1,5 @@
 {% extends "auth/base.html" %}{% load i18n %}{% block title %}{% translate "تسجيل ورشة — بنان أوتو" %}{% endblock %}
-{% block pitch %}{% endblock %}{% block heading %}{% translate "ابدأ مع ورشتك" %}{% endblock %}{% block sub %}{% translate "دقيقة واحدة وتبدأ باستقبال السيارات، بلا بطاقة دفع." %}{% endblock %}
-{% block body %}<form method="post" class="auth-fields two">{% csrf_token %}{% include "auth/_fields.html" %}
-<button class="auth-go">{% translate "إنشاء الحساب" %}<svg class="ico"><use href="#i-arrow"/></svg></button></form>{% endblock %}
-{% block foot %}{% translate "لديك حساب؟" %} <a href="{% url 'login' %}">{% translate "تسجيل الدخول" %}</a>{% endblock %}
+{% block pitch %}{% endblock %}{% block heading %}{% if closed %}{% translate "التسجيل مغلق حالياً" %}{% else %}{% translate "ابدأ مع ورشتك" %}{% endif %}{% endblock %}{% block sub %}{% if closed %}{% translate "اطلب عرض سعر وسيتواصل معك فريق بنان لفتح حساب ورشتك." %}{% else %}{% translate "دقيقة واحدة وتبدأ باستقبال السيارات، بلا بطاقة دفع." %}{% endif %}{% endblock %}
+{% block body %}{% if closed %}<a class="auth-go" href="{% url 'quote' %}">{% translate "اطلب عرض سعر" %}<svg class="ico"><use href="#i-arrow"/></svg></a>{% else %}<form method="post" class="auth-fields two">{% csrf_token %}{% include "auth/_fields.html" %}
+<button class="auth-go">{% translate "إنشاء الحساب" %}<svg class="ico"><use href="#i-arrow"/></svg></button></form>{% endif %}{% endblock %}
+{% block foot %}{% translate "لديك حساب؟" %} <a href="{% url 'login' %}">{% translate "تسجيل الدخول" %}</a>{% if not closed %} · <a href="{% url 'quote' %}">{% translate "اطلب عرض سعر" %}</a>{% endif %}{% endblock %}

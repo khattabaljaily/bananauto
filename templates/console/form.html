@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{{ title }}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{{ title }}</h1>{% if hint %}<div class="sub">{{ hint }}</div>{% endif %}</div>{% if back %}<a class="btn sec" href="{% url back %}">{% translate "رجوع" %}</a>{% endif %}</div>
+<div class="card"><form method="post" enctype="multipart/form-data" class="formgrid">{% csrf_token %}{{ form.non_field_errors }}{% for f in form %}{% include "console/_field.html" %}{% endfor %}
+<button class="btn amber" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form></div>{% endblock %}

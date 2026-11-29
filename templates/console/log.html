@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "سجل الإدارة" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "سجل الإدارة" %}</h1><div class="sub">{% translate "كل ما فعله طاقم المنصة (آخر 1000 حركة). لا يُعدَّل ولا يُحذف." %}</div></div></div>
+<div class="card"><table class="dt"><thead><tr><th data-m="top">{% translate "الوقت" %}</th><th data-m="title">{% translate "من" %}</th><th>{% translate "الإجراء" %}</th><th>{% translate "الورشة" %}</th><th>{% translate "التفاصيل" %}</th></tr></thead><tbody>
+{% for a in items %}<tr><td data-order="{{ a.created_at|date:'Y-m-d H:i:s' }}"><bdi dir="ltr">{{ a.created_at|date:"Y-m-d H:i" }}</bdi></td><td><b>{{ a.user.display_name|default:"—" }}</b></td><td><span class="badge received">{% for k, v in actions.items %}{% if k == a.action %}{{ v }}{% endif %}{% endfor %}</span></td>
+<td>{% if a.workshop %}<a href="{% url 'platform:workshop' a.workshop_id %}">{{ a.workshop.name }}</a>{% else %}{{ a.workshop_name|default:"—" }}{% endif %}</td><td class="muted">{{ a.detail }}</td></tr>
+{% empty %}<tr><td colspan="5" class="empty">{% translate "لا توجد حركات بعد." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "الاشتراك" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "اشتراك الورشة" %}</h1><div class="sub">{% translate "بنان أوتو بكل مزاياه، والسعر حسب الاتفاق مع فريق بنان." %}</div></div></div>
+{% if state == 'locked' %}<div class="msg error">{% translate "انتهى الاشتراك وانتهت أيام السماح، فأُقفل الحساب. بياناتك محفوظة كاملة وتعود كما هي فور التجديد." %}</div>{% endif %}
+<div class="split"><div><div class="card"><h2>{% translate "الحالة" %}</h2><dl class="kv">
+<dt>{% translate "الحالة" %}</dt><dd><span class="badge st-{{ state }}">{% for k, v in states.items %}{% if k == state %}{{ v }}{% endif %}{% endfor %}</span></dd>
+<dt>{% translate "ينتهي في" %}</dt><dd>{% if ws.subscription_ends %}<bdi dir="ltr">{{ ws.subscription_ends|date:"Y-m-d" }}</bdi>{% else %}{% translate "بلا نهاية" %}{% endif %}</dd>
+{% if lock_on %}<dt>{% translate "يُقفل الحساب في" %}</dt><dd><bdi dir="ltr">{{ lock_on|date:"Y-m-d" }}</bdi> <span class="muted">({% blocktranslate count n=cfg.grace_days %}بعد يوم سماح واحد{% plural %}بعد {{ n }} أيام سماح{% endblocktranslate %})</span></dd>{% endif %}
+<dt>{% translate "حد الذكاء الاصطناعي" %}</dt><dd>{{ ws.ai_monthly_limit }} / {% translate "شهر" %}</dd></dl>
+<p class="muted" style="font-size:.84rem;margin:12px 0 0">{% translate "بعد نهاية الاشتراك تبقى أيام السماح للتصفح والطباعة فقط، ثم يُقفل الحساب حتى التجديد." %}</p></div>
+{% if payments is not None %}<div class="card"><h2>{% translate "مدفوعاتك" %}</h2>{% for p in payments %}<div class="fin-list"><span><a href="{% url 'my_receipt' p.pk %}"><bdi dir="ltr">{{ p.number }}</bdi></a> · <bdi dir="ltr">{{ p.period_start|date:"Y-m-d" }} → {{ p.period_end|date:"Y-m-d" }}</bdi>{% if p.is_void %} <span class="badge cancelled">{% translate "ملغاة" %}</span>{% endif %}</span><b><bdi dir="ltr">{{ p.amount|money }} {{ p.currency }}</bdi></b></div>{% empty %}<p class="muted">{% translate "لا توجد مدفوعات بعد." %}</p>{% endfor %}</div>{% endif %}</div>
+<div class="card"><h2>{% translate "التجديد" %}</h2><p>{% translate "تواصل مع فريق بنان، وبعد الدفع يُسجَّل اشتراكك ويصلك إيصال هنا." %}</p>
+{% if cfg.contact_whatsapp %}<a class="btn amber block" href="https://wa.me/{{ cfg.contact_whatsapp }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "واتساب بنان" %}</a>{% endif %}
+{% if cfg.contact_email %}<p class="muted" style="margin-top:10px">{% translate "البريد:" %} <bdi dir="ltr">{{ cfg.contact_email }}</bdi></p>{% endif %}
+<a class="btn sec block" style="margin-top:10px" href="{% url 'support_new' %}">{% translate "افتح تذكرة دعم" %}</a>
+{% if state == 'locked' %}<form method="post" action="{% url 'logout' %}" style="margin-top:10px">{% csrf_token %}<button class="btn sec block">{% translate "تسجيل الخروج" %}</button></form>{% endif %}</div></div>{% endblock %}

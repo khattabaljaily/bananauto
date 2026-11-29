@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "التعاميم" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "التعاميم" %}</h1><div class="sub">{% translate "رسالة من بنان تظهر لكل مستخدمي الورش المختارة في «إشعارات بنان» أعلى الشاشة." %}</div></div></div>
+<div class="split"><div class="card"><h2>{% translate "التعاميم المرسلة" %}</h2>{% for b in items %}<div class="news-item"><h3>{% if b.level == 'warning' %}<span class="badge cancelled">{{ b.get_level_display }}</span>{% endif %}{{ b.title }}</h3><p>{{ b.body }}</p>
+<small class="muted">{{ b.get_audience_display }} · {{ b.n }} {% translate "ورشة" %} · {% translate "قرأها" %} {{ b.r }} {% translate "مستخدم" %} · {{ b.created_by.display_name|default:"—" }} · <bdi dir="ltr">{{ b.created_at|date:"Y-m-d H:i" }}</bdi></small></div>
+{% empty %}<p class="muted">{% translate "لم يُرسل أي تعميم بعد." %}</p>{% endfor %}</div>
+<form method="post" class="card">{% csrf_token %}<h2>{% translate "تعميم جديد" %}</h2>{% for f in form %}{% include "console/_field.html" %}{% endfor %}<button class="btn amber block"><svg class="ico"><use href="#i-send"/></svg>{% translate "إرسال" %}</button></form></div>{% endblock %}

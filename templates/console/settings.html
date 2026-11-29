@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "إعدادات المنصة" %}{% endblock %}
+{% block content %}<div class="pagehead"><div><h1>{% translate "إعدادات المنصة" %}</h1></div></div>
+<form method="post" class="split">{% csrf_token %}
+<div><div class="card"><h2>{% translate "التسجيل والاشتراك" %}</h2>{% include "console/_field.html" with f=form.signup_open %}{% include "console/_field.html" with f=form.trial_days %}{% include "console/_field.html" with f=form.grace_days %}</div>
+<div class="card"><h2>{% translate "التواصل" %}</h2><p class="muted" style="font-size:.84rem;margin-top:0">{% translate "يظهر للورش في صفحة الاشتراك وفي صفحة طلب عرض السعر." %}</p>{% include "console/_field.html" with f=form.contact_whatsapp %}{% include "console/_field.html" with f=form.contact_email %}</div></div>
+<div><div class="card"><h2>{% translate "شريط الإعلان" %}</h2>{% include "console/_field.html" with f=form.announcement_active %}{% include "console/_field.html" with f=form.announcement_text %}{% include "console/_field.html" with f=form.announcement_kind %}</div>
+<div class="card"><h2>{% translate "وضع الصيانة" %}</h2>{% include "console/_field.html" with f=form.maintenance_mode %}{% include "console/_field.html" with f=form.maintenance_message %}</div>
+<button class="btn amber block"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ الإعدادات" %}</button></div></form>{% endblock %}
