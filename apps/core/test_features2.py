@@ -1005,3 +1005,24 @@ class AiMessagesAreNonTechnicalTests(Base):
         with override_settings(ANTHROPIC_API_KEY=''):
             r = self.client.post(reverse('orders:diagnose', args=[self.o.pk]), follow=True)
         self.assertContains(r, 'تواصل مع بنان')
+
+
+class CompactRailTests(Base):
+    """Laptop rail: the icon list scrolls, the footer stays reachable, tooltips don't depend on an unclipped container."""
+    def test_css_and_js_guards(self):
+        from django.conf import settings
+        css = (settings.BASE_DIR / 'static' / 'css' / 'night.css').read_text(encoding='utf8')
+        self.assertIn('.rail{min-height:0;overflow-y:auto;overflow-x:hidden}', css)
+        self.assertIn('.side-foot{flex:none}', css)
+        self.assertIn('max-height:860px', css)
+        js = (settings.BASE_DIR / 'static' / 'js' / 'navgroups.js').read_text(encoding='utf8')
+        self.assertIn("navtip", js)
+        self.assertIn('data-tip', js)
+
+    def test_every_rail_link_has_a_tooltip_label_and_logout_is_in_the_footer(self):
+        html = self.client.get('/').content.decode()
+        rail = re.search(r'<nav class="rail">(.*?)</nav>', html, re.S).group(1)
+        links = re.findall(r'<a class="nav[^"]*" href="[^"]+"([^>]*)>', rail)
+        self.assertTrue(links)
+        self.assertTrue(all('data-tip="' in l for l in links))
+        self.assertRegex(html, r'<div class="side-foot">.*?class="logout-form"')

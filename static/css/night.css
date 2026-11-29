@@ -988,3 +988,28 @@ html.day .ngh:hover{background:var(--paper);color:var(--ink)}
   .statusfilter select{height:50px;font-weight:700;border-radius:16px;background-color:rgba(255,255,255,.05)}
 }
 @media(min-width:761px){.tabs{flex-wrap:wrap;overflow:visible;max-width:100%}}
+
+/* ═══ compact rail on laptops ═══ the icon list scrolls and the footer (sign-out) is always reachable ═══ */
+@media(min-width:992px){
+  .side{max-height:100vh}
+  @supports(height:100dvh){.side{max-height:100dvh}}
+  .rail{min-height:0;overflow-y:auto;overflow-x:hidden}
+  .side-foot{flex:none}
+  html:not(.side-pinned) .rail{overflow-y:auto;overflow-x:hidden}
+  html:not(.side-pinned) .nav[data-tip]::after,html:not(.side-pinned) .nav[data-tip]:hover::after{display:none!important}   /* replaced by #navtip (a clipped container would cut it) */
+  html:not(.side-pinned) .rail .nav{height:44px}
+}
+@media(min-width:992px) and (max-height:860px){
+  html:not(.side-pinned) .rail{gap:2px}
+  html:not(.side-pinned) .rail .nav{height:40px}
+  html:not(.side-pinned) .ngrp:not(:first-child) .ngb>.nav:first-child{margin-top:8px}
+  .side-head{padding-block:10px}
+}
+@media(min-width:992px) and (max-height:700px){
+  html:not(.side-pinned) .rail .nav{height:36px}
+  html:not(.side-pinned) .rail .nav .ico{width:20px;height:20px;margin-inline:14px}
+  .side-foot{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;padding-top:6px}
+}
+#navtip{position:fixed;z-index:300;pointer-events:none;padding:6px 12px;border-radius:10px;background:#1a2638;color:#fff;border:1px solid var(--line2);font-size:.85rem;font-weight:700;white-space:nowrap;box-shadow:0 10px 24px -10px #000;opacity:0;transition:opacity .12s}
+#navtip.on{opacity:1}
+html.day #navtip{background:var(--navy);color:#fff;border-color:transparent}
