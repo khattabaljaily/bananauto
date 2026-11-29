@@ -1,0 +1,940 @@
+"""Roadside help, message outbox, extra-work approvals, ratings, packages, purchasing, warranty, expenses,
+activity log, export, backup/restore, PWA and the English UI of all of it."""
+import io
+import json
+import re
+import tempfile
+import zipfile
+from datetime import timedelta
+from decimal import Decimal
+from pathlib import Path
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.billing.models import Invoice, Payment
+from apps.core.models import ActivityLog, Expense, Notification
+from apps.core.test_ops import order, shop
+from apps.customers.models import Customer, PackagePurchase, ServicePackage, Vehicle
+from apps.inventory.models import Part, PurchaseLine, PurchaseOrder, StockMovement, Supplier
+from apps.roadside.models import RoadsideRequest
+from apps.roadside.triage import triage
+from apps.workorders.models import OrderPhoto, ServiceRating, WorkOrder, WorkOrderItem
+from apps.workorders.test_creative import png
+from apps.workorders.warranty import active_warranties
+
+
+class Base(TestCase):
+    def setUp(self):
+        self.ws, self.owner, self.c, self.v = shop('A')
+        self.client.login(username='o_A', password='pass123')
+
+    def staff(self, role, name='u2'):
+        User.objects.create_user(name, password='pass123', workshop=self.ws, role=role)
+        self.client.login(username=name, password='pass123')
+
+    def public(self):
+        self.client.logout()
+
+
+# ───────────────────────── roadside ─────────────────────────
+class TriageTests(TestCase):
+    def test_worst_symptom_wins(self):
+        self.assertEqual(triage(['noise', 'brakes'])[0], 'stop_driving')
+        self.assertEqual(triage(['noise', 'engine_light'])[0], 'caution')
+        self.assertEqual(triage(['fuel'])[0], 'ok')
+
+    def test_unknown_codes_ignored_and_safety_rules_always_present(self):
+        sev, advice = triage(['nonsense'])
+        self.assertEqual(sev, 'caution')
+        self.assertGreaterEqual(len(advice), 3)
+
+    def test_most_severe_advice_first(self):
+        self.assertIn('لا تواصل القيادة', triage(['fuel', 'brakes'])[1][0])
+
+
+class RoadsidePublicTests(Base):
+    def url(self):
+        return reverse('sos', args=[self.v.token])
+
+    def test_form_page_opens_without_login(self):
+        self.public()
+        r = self.client.get(self.url())
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'name="lat"')
+
+    def test_unknown_token_404(self):
+        self.public()
+        self.assertEqual(self.client.get(reverse('sos', args=['x' * 32])).status_code, 404)
+
+    def test_submit_with_location(self):
+        self.public()
+        r = self.client.post(self.url(), {'symptoms': ['brakes', 'noise'], 'note': 'on the highway', 'lat': '25.2854', 'lng': '51.5310', 'accuracy': '18'})
+        req = RoadsideRequest.objects.get()
+        self.assertRedirects(r, reverse('sos_status', args=[self.v.token, req.token]))
+        self.assertEqual((req.lat, req.lng, req.accuracy, req.status), (25.2854, 51.531, 18, 'new'))
+        self.assertEqual(req.contact_phone, self.c.phone)
+        self.assertIn('google.com/maps?q=25.285400,51.531000', req.maps_url)
+
+    def test_needs_a_symptom_or_a_note(self):
+        self.public()
+        r = self.client.post(self.url(), {'symptoms': [], 'note': ' '})
+        self.assertEqual(RoadsideRequest.objects.count(), 0)
+        self.assertContains(r, 'msg error')
+
+    def test_half_location_is_dropped_and_bad_coordinates_rejected(self):
+        self.public()
+        self.client.post(self.url(), {'symptoms': ['noise'], 'lat': '25.1'})
+        self.assertFalse(RoadsideRequest.objects.get().has_location)
+        RoadsideRequest.objects.all().delete()
+        self.client.post(self.url(), {'symptoms': ['noise'], 'lat': '999', 'lng': '10'})
+        self.assertEqual(RoadsideRequest.objects.count(), 0)
+
+    def test_unknown_symptom_code_rejected(self):
+        self.public()
+        self.client.post(self.url(), {'symptoms': ['hack']})
+        self.assertEqual(RoadsideRequest.objects.count(), 0)
+
+    def test_rate_limit_per_car(self):
+        self.public()
+        for _ in range(3):
+            self.client.post(self.url(), {'symptoms': ['noise']})
+        r = self.client.post(self.url(), {'symptoms': ['noise']})
+        self.assertEqual(RoadsideRequest.objects.count(), 3)
+        self.assertContains(r, 'msg error')
+
+    def test_status_page_shows_advice_and_cancel_only_while_new(self):
+        self.public()
+        self.client.post(self.url(), {'symptoms': ['brakes']})
+        req = RoadsideRequest.objects.get()
+        page = self.client.get(reverse('sos_status', args=[self.v.token, req.token]))
+        self.assertContains(page, 'لا تواصل القيادة')
+        self.client.post(reverse('sos_status', args=[self.v.token, req.token]), {'action': 'cancel'})
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'cancelled')
+        req.status = 'dispatched'
+        req.save()
+        self.client.post(reverse('sos_status', args=[self.v.token, req.token]), {'action': 'cancel'})
+        req.refresh_from_db()
+        self.assertEqual(req.status, 'dispatched')  # cannot cancel a dispatched driver
+
+    def test_status_page_needs_matching_vehicle_token(self):
+        self.public()
+        _, _, c2, v2 = shop('B')
+        self.client.post(self.url(), {'symptoms': ['noise']})
+        req = RoadsideRequest.objects.get()
+        self.assertEqual(self.client.get(reverse('sos_status', args=[v2.token, req.token])).status_code, 404)
+
+    def test_suspended_workshop_blocks_form(self):
+        self.ws.is_active = False
+        self.ws.save()
+        self.public()
+        self.assertEqual(self.client.get(self.url()).status_code, 403)
+
+    def test_passport_links_to_sos_and_sticker_shows_emergency_phone(self):
+        self.ws.emergency_phone = '77700000'
+        self.ws.save()
+        self.assertContains(self.client.get(reverse('passport', args=[self.v.token])), reverse('sos', args=[self.v.token]))
+        self.assertContains(self.client.get(reverse('customers:sticker', args=[self.v.pk])), '77700000')
+
+
+class RoadsideStaffTests(Base):
+    def make(self, **kw):
+        return RoadsideRequest.objects.create(workshop=self.ws, vehicle=self.v, symptoms=['brakes'], lat=25.3, lng=51.5, **kw)
+
+    def test_list_detail_and_badge(self):
+        r = self.make()
+        self.assertEqual(self.client.get(reverse('roadside:list')).context['open_count'], 1)
+        self.assertEqual(self.client.get(reverse('dashboard')).context['sos_new'], 1)
+        self.assertContains(self.client.get(reverse('roadside:detail', args=[r.pk])), 'google.com/maps')
+        self.assertEqual(self.client.get(reverse('roadside:list')).context['nav_sos'], 1)
+
+    def test_technician_blocked_and_other_workshop_404(self):
+        r = self.make()
+        ws2, o2, c2, v2 = shop('B')
+        other = RoadsideRequest.objects.create(workshop=ws2, vehicle=v2, symptoms=['noise'])
+        self.assertEqual(self.client.get(reverse('roadside:detail', args=[other.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('roadside:update', args=[other.pk]), {'status': 'closed'}).status_code, 404)
+        self.staff('technician')
+        self.assertEqual(self.client.get(reverse('roadside:detail', args=[r.pk])).status_code, 403)
+
+    def test_dispatch_needs_driver_and_queues_customer_message(self):
+        r = self.make()
+        self.client.post(reverse('roadside:update', args=[r.pk]), {'status': 'dispatched'})
+        r.refresh_from_db()
+        self.assertEqual(r.status, 'new')  # no driver name: refused
+        self.client.post(reverse('roadside:update', args=[r.pk]), {'status': 'dispatched', 'driver_name': 'Sami', 'driver_phone': '555'})
+        r.refresh_from_db()
+        self.assertEqual((r.status, r.driver_name), ('dispatched', 'Sami'))
+        n = Notification.objects.get(kind='sos:dispatched')
+        self.assertIn('Sami', n.text)
+        self.assertIn(r.token, n.text)
+        self.assertTrue(ActivityLog.objects.filter(action='roadside_status').exists())
+
+    def test_invalid_status_ignored(self):
+        r = self.make()
+        self.client.post(reverse('roadside:update', args=[r.pk]), {'status': 'hacked'})
+        r.refresh_from_db()
+        self.assertEqual(r.status, 'new')
+
+    def test_to_order_creates_one_prefilled_order(self):
+        r = self.make(note='smoke from bonnet')
+        for _ in range(2):
+            resp = self.client.post(reverse('roadside:to_order', args=[r.pk]))
+        self.assertEqual(WorkOrder.objects.count(), 1)
+        o = WorkOrder.objects.get()
+        self.assertIn('smoke from bonnet', o.complaint)
+        self.assertIn('google.com/maps', o.complaint)
+        self.assertRedirects(resp, reverse('orders:detail', args=[o.pk]))
+        r.refresh_from_db()
+        self.assertEqual((r.order_id, r.status), (o.pk, 'towed'))
+
+    def test_detail_gives_whatsapp_links(self):
+        r = self.make(driver_name='Sami', driver_phone='55512399', status='dispatched')
+        page = self.client.get(reverse('roadside:detail', args=[r.pk]))
+        self.assertContains(page, 'https://wa.me/')
+        self.assertTrue(page.context['wa_driver'].startswith('https://wa.me/97455512399'))
+
+
+# ───────────────────────── outbox ─────────────────────────
+class OutboxTests(Base):
+    def test_status_change_queues_message_once_per_kind(self):
+        o = order(self.ws, self.c, self.v)
+        for _ in range(2):
+            self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'quoted'})
+        self.assertEqual(Notification.objects.filter(kind='status:quoted').count(), 1)
+        n = Notification.objects.get()
+        self.assertIn(f'/t/{o.token}/', n.text)
+        self.assertEqual((n.phone, n.status, n.order_id), (self.c.phone, 'pending', o.pk))
+
+    def test_each_status_gets_its_own_message(self):
+        o = order(self.ws, self.c, self.v)
+        for st in ('quoted', 'approved', 'in_progress', 'ready', 'delivered', 'cancelled'):
+            self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': st})
+        self.assertEqual(Notification.objects.count(), 6)
+
+    def test_switched_off_or_no_phone_queues_nothing(self):
+        o = order(self.ws, self.c, self.v)
+        self.ws.queue_notifications = False
+        self.ws.save()
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})
+        self.assertEqual(Notification.objects.count(), 0)
+        self.ws.queue_notifications = True
+        self.ws.save()
+        Customer.objects.filter(pk=self.c.pk).update(phone='  ')
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'delivered'})
+        self.assertEqual(Notification.objects.count(), 0)
+
+    def test_send_marks_sent_and_opens_whatsapp(self):
+        o = order(self.ws, self.c, self.v)
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})
+        n = Notification.objects.get()
+        r = self.client.post(reverse('notification_send', args=[n.pk]))
+        self.assertTrue(r['Location'].startswith('https://wa.me/97455512345'))
+        n.refresh_from_db()
+        self.assertEqual(n.status, 'sent')
+        self.assertIsNotNone(n.sent_at)
+
+    def test_skip_get_not_allowed_and_isolation(self):
+        o = order(self.ws, self.c, self.v)
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})
+        n = Notification.objects.get()
+        self.assertEqual(self.client.get(reverse('notification_send', args=[n.pk])).status_code, 405)
+        self.client.post(reverse('notification_skip', args=[n.pk]))
+        n.refresh_from_db()
+        self.assertEqual(n.status, 'skipped')
+        ws2, o2, _, _ = shop('B')
+        self.client.login(username='o_B', password='pass123')
+        self.assertEqual(self.client.post(reverse('notification_send', args=[n.pk])).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('notifications')), n.text[:20])
+
+    def test_technician_cannot_open_outbox(self):
+        self.staff('technician')
+        self.assertEqual(self.client.get(reverse('notifications')).status_code, 403)
+
+    def test_nav_counts_pending(self):
+        o = order(self.ws, self.c, self.v)
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})
+        self.assertEqual(self.client.get(reverse('notifications')).context['nav_notif'], 1)
+
+
+# ───────────────────────── extras, photos, ratings ─────────────────────────
+class ExtraWorkTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.o = order(self.ws, self.c, self.v, status='in_progress')
+        WorkOrderItem.objects.create(order=self.o, kind='labor', description='Base', quantity=1, unit_price=100)
+
+    def add_extra(self, **kw):
+        data = {'kind': 'part', 'description': 'Rotor', 'quantity': '1', 'unit_price': '80'}
+        data.update(kw)
+        return self.client.post(reverse('orders:extra_add', args=[self.o.pk]), data)
+
+    def test_pending_extra_not_in_total_until_customer_approves(self):
+        self.add_extra()
+        x = self.o.items.get(description='Rotor')
+        self.assertEqual((x.approval, self.o.total), ('pending', Decimal('100')))
+        self.public()
+        self.client.post(reverse('track', args=[self.o.token]), {'action': 'approve_extra', 'item': x.pk})
+        x.refresh_from_db()
+        self.assertEqual(x.approval, 'approved')
+        self.assertEqual(WorkOrder.objects.get(pk=self.o.pk).total, Decimal('180'))
+
+    def test_decline_keeps_total(self):
+        self.add_extra()
+        x = self.o.items.get(description='Rotor')
+        self.public()
+        self.client.post(reverse('track', args=[self.o.token]), {'action': 'decline_extra', 'item': x.pk})
+        x.refresh_from_db()
+        self.assertEqual((x.approval, WorkOrder.objects.get(pk=self.o.pk).total), ('declined', Decimal('100')))
+
+    def test_customer_cannot_approve_another_orders_item_or_a_normal_item(self):
+        self.add_extra()
+        other = order(self.ws, self.c, self.v, status='in_progress')
+        y = WorkOrderItem.objects.create(order=other, kind='labor', description='Y', quantity=1, unit_price=5, approval='pending')
+        self.public()
+        self.client.post(reverse('track', args=[self.o.token]), {'action': 'approve_extra', 'item': y.pk})
+        y.refresh_from_db()
+        self.assertEqual(y.approval, 'pending')
+        base = self.o.items.get(description='Base')
+        self.client.post(reverse('track', args=[self.o.token]), {'action': 'decline_extra', 'item': base.pk})
+        base.refresh_from_db()
+        self.assertEqual(base.approval, 'approved')  # only pending lines can be answered
+
+    def test_queues_message_with_link(self):
+        self.add_extra()
+        n = Notification.objects.get(kind='extra')
+        self.assertIn(f'/t/{self.o.token}/', n.text)
+
+    def test_not_allowed_before_approval_after_invoice_or_when_delivered(self):
+        for st in ('received', 'quoted', 'delivered', 'cancelled'):
+            WorkOrder.objects.filter(pk=self.o.pk).update(status=st)
+            self.add_extra(description=f'x-{st}')
+        self.assertFalse(self.o.items.filter(description__startswith='x-').exists())
+        WorkOrder.objects.filter(pk=self.o.pk).update(status='ready')
+        Invoice.objects.create(workshop=self.ws, order=self.o)
+        self.add_extra(description='late')
+        self.assertFalse(self.o.items.filter(description='late').exists())
+
+    def test_customer_cannot_answer_after_invoice(self):
+        self.add_extra()
+        x = self.o.items.get(description='Rotor')
+        Invoice.objects.create(workshop=self.ws, order=self.o)
+        self.public()
+        self.client.post(reverse('track', args=[self.o.token]), {'action': 'approve_extra', 'item': x.pk})
+        x.refresh_from_db()
+        self.assertEqual(x.approval, 'pending')
+
+    def test_pending_extra_can_be_withdrawn_on_locked_order_but_normal_item_cannot(self):
+        self.add_extra()
+        x, base = self.o.items.get(description='Rotor'), self.o.items.get(description='Base')
+        self.client.post(reverse('orders:item_delete', args=[self.o.pk, base.pk]))
+        self.assertTrue(WorkOrderItem.objects.filter(pk=base.pk).exists())
+        self.client.post(reverse('orders:item_delete', args=[self.o.pk, x.pk]))
+        self.assertFalse(WorkOrderItem.objects.filter(pk=x.pk).exists())
+
+    def test_only_approved_lines_billed_and_deducted(self):
+        part = Part.objects.create(workshop=self.ws, name='Rotor', quantity=10, cost=30, price=80)
+        WorkOrderItem.objects.create(order=self.o, kind='part', description='Rotor', quantity=2, unit_price=80, part=part, approval='declined')
+        WorkOrderItem.objects.create(order=self.o, kind='part', description='Rotor', quantity=1, unit_price=80, part=part, approval='approved')
+        self.client.post(reverse('orders:set_status', args=[self.o.pk]), {'status': 'delivered'})
+        part.refresh_from_db()
+        self.assertEqual(part.quantity, Decimal('9'))  # only the approved one left the shelf
+        self.client.post(reverse('invoices:create', args=[self.o.pk]))
+        inv = Invoice.objects.get()
+        self.assertEqual(inv.total, Decimal('180'))
+        self.assertNotContains(self.client.get(reverse('invoices:print', args=[inv.pk])), '160')
+
+    def test_track_page_shows_pending_extra_with_buttons_and_photo(self):
+        ph = OrderPhoto.objects.create(order=self.o, image=SimpleUploadedFile('a.png', png(), 'image/png'), note='worn')
+        self.add_extra(photo=ph.pk)
+        self.public()
+        page = self.client.get(reverse('track', args=[self.o.token]))
+        self.assertContains(page, 'approve_extra')
+        self.assertContains(page, 'Rotor')
+        self.assertEqual(page.context['extras'][0].photo_id, ph.pk)
+
+    def test_warranty_days_saved_on_item(self):
+        self.add_extra(warranty_days='90')
+        self.assertEqual(self.o.items.get(description='Rotor').warranty_days, 90)
+
+
+class PhotoVisibilityTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.o = order(self.ws, self.c, self.v, status='in_progress')
+
+    def upload(self, **kw):
+        data = {'image': SimpleUploadedFile('a.png', png(), 'image/png'), 'note': 'n', 'stage': 'before'}
+        data.update(kw)
+        self.client.post(reverse('orders:photo_add', args=[self.o.pk]), data)
+
+    def test_private_by_default_public_when_ticked_and_toggle(self):
+        self.upload()
+        self.upload(public='on', stage='after')
+        ph_private, ph_public = self.o.photos.order_by('id')
+        self.assertEqual((ph_private.public, ph_public.public, ph_public.stage), (False, True, 'after'))
+        self.public()
+        self.assertEqual(len(self.client.get(reverse('track', args=[self.o.token])).context['photos']), 1)
+        self.client.login(username='o_A', password='pass123')
+        self.client.post(reverse('orders:photo_toggle', args=[self.o.pk, ph_private.pk]))
+        ph_private.refresh_from_db()
+        self.assertTrue(ph_private.public)
+
+    def test_toggle_other_workshop_photo_404(self):
+        ws2, o2, c2, v2 = shop('B')
+        o = order(ws2, c2, v2)
+        ph = OrderPhoto.objects.create(order=o, image=SimpleUploadedFile('a.png', png(), 'image/png'))
+        self.assertEqual(self.client.post(reverse('orders:photo_toggle', args=[o.pk, ph.pk])).status_code, 404)
+
+
+class RatingTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.o = order(self.ws, self.c, self.v, status='delivered')
+
+    def rate(self, stars, comment=''):
+        self.public()
+        return self.client.post(reverse('track', args=[self.o.token]), {'action': 'rate', 'stars': stars, 'comment': comment})
+
+    def test_rating_saved_once(self):
+        self.rate(5, 'great')
+        self.rate(1, 'second try')
+        r = ServiceRating.objects.get()
+        self.assertEqual((r.stars, r.comment, r.workshop_id), (5, 'great', self.ws.pk))
+
+    def test_invalid_stars_and_wrong_status_rejected(self):
+        for bad in ('0', '6', 'x', ''):
+            self.rate(bad)
+        self.assertEqual(ServiceRating.objects.count(), 0)
+        WorkOrder.objects.filter(pk=self.o.pk).update(status='ready')
+        self.rate(5)
+        self.assertEqual(ServiceRating.objects.count(), 0)
+
+    def test_comment_is_capped(self):
+        self.rate(4, 'x' * 1000)
+        self.assertEqual(len(ServiceRating.objects.get().comment), 300)
+
+    def test_dashboard_and_report_show_average(self):
+        ServiceRating.objects.create(workshop=self.ws, order=self.o, stars=5)
+        o2 = order(self.ws, self.c, self.v, status='delivered')
+        ServiceRating.objects.create(workshop=self.ws, order=o2, stars=4, comment='ok')
+        self.client.login(username='o_A', password='pass123')
+        d = self.client.get(reverse('dashboard')).context
+        self.assertEqual((d['rating_avg'], d['rating_n']), (4.5, 2))
+        rep = self.client.get(reverse('reports:overview')).context
+        self.assertEqual((rep['rating_avg'], rep['rating_n']), (4.5, 2))
+        self.assertEqual(len(rep['recent_ratings']), 2)
+
+    def test_staff_sees_rating_on_order(self):
+        ServiceRating.objects.create(workshop=self.ws, order=self.o, stars=3, comment='fine')
+        self.assertContains(self.client.get(reverse('orders:detail', args=[self.o.pk])), 'fine')
+
+
+# ───────────────────────── packages ─────────────────────────
+class PackageTests(Base):
+    def make_pkg(self, **kw):
+        d = dict(workshop=self.ws, name='5 oil changes', price=Decimal('300'), sessions=3, valid_days=100)
+        d.update(kw)
+        return ServicePackage.objects.create(**d)
+
+    def test_create_validates(self):
+        for bad in ({'name': '', 'price': '1', 'sessions': '3'}, {'name': 'x', 'price': '-5', 'sessions': '3'},
+                    {'name': 'x', 'price': '1', 'sessions': '0'}, {'name': 'x', 'price': 'abc', 'sessions': '3'},
+                    {'name': 'x', 'price': '1', 'sessions': '500'}):
+            self.client.post(reverse('customers:packages'), dict(bad, valid_days='365'))
+        self.assertEqual(ServicePackage.objects.count(), 0)
+        self.client.post(reverse('customers:packages'), {'name': 'Pack', 'price': '120', 'sessions': '4', 'valid_days': '200'})
+        self.assertEqual(ServicePackage.objects.get().sessions, 4)
+
+    def test_sell_sets_expiry_and_balance(self):
+        p = self.make_pkg()
+        self.client.post(reverse('customers:package_sell'), {'customer': self.c.pk, 'package': p.pk})
+        b = PackagePurchase.objects.get()
+        self.assertEqual((b.remaining, b.price_paid, b.expires_on), (3, Decimal('300'), timezone.localdate() + timedelta(days=100)))
+
+    def test_sell_rejects_other_workshops_customer_and_inactive_package(self):
+        p = self.make_pkg()
+        ws2, o2, c2, v2 = shop('B')
+        self.client.post(reverse('customers:package_sell'), {'customer': c2.pk, 'package': p.pk})
+        self.client.post(reverse('customers:package_toggle', args=[p.pk]))
+        self.client.post(reverse('customers:package_sell'), {'customer': self.c.pk, 'package': p.pk})
+        self.assertEqual(PackagePurchase.objects.count(), 0)
+
+    def test_redeem_adds_free_line_decrements_and_delete_gives_back(self):
+        p = self.make_pkg()
+        buy = PackagePurchase.objects.create(workshop=self.ws, customer=self.c, package=p, remaining=2, price_paid=300,
+                                             expires_on=timezone.localdate() + timedelta(days=10))
+        o = order(self.ws, self.c, self.v)
+        self.client.post(reverse('orders:use_package', args=[o.pk, buy.pk]))
+        buy.refresh_from_db()
+        item = o.items.get()
+        self.assertEqual((buy.remaining, item.unit_price, o.total), (1, 0, Decimal('0')))
+        self.client.post(reverse('orders:item_delete', args=[o.pk, item.pk]))
+        buy.refresh_from_db()
+        self.assertEqual(buy.remaining, 2)
+
+    def test_expired_or_used_up_package_cannot_be_redeemed(self):
+        p = self.make_pkg()
+        old = PackagePurchase.objects.create(workshop=self.ws, customer=self.c, package=p, remaining=2, price_paid=1, expires_on=timezone.localdate() - timedelta(days=1))
+        empty = PackagePurchase.objects.create(workshop=self.ws, customer=self.c, package=p, remaining=0, price_paid=1, expires_on=timezone.localdate() + timedelta(days=9))
+        o = order(self.ws, self.c, self.v)
+        for b in (old, empty):
+            self.client.post(reverse('orders:use_package', args=[o.pk, b.pk]))
+        self.assertEqual(o.items.count(), 0)
+
+    def test_cannot_redeem_another_customers_package_or_on_locked_order(self):
+        p = self.make_pkg()
+        c2 = Customer.objects.create(workshop=self.ws, name='Other', phone='5')
+        theirs = PackagePurchase.objects.create(workshop=self.ws, customer=c2, package=p, remaining=2, price_paid=1, expires_on=timezone.localdate() + timedelta(days=9))
+        mine = PackagePurchase.objects.create(workshop=self.ws, customer=self.c, package=p, remaining=2, price_paid=1, expires_on=timezone.localdate() + timedelta(days=9))
+        o = order(self.ws, self.c, self.v)
+        self.assertEqual(self.client.post(reverse('orders:use_package', args=[o.pk, theirs.pk])).status_code, 404)
+        WorkOrder.objects.filter(pk=o.pk).update(status='approved')
+        self.client.post(reverse('orders:use_package', args=[o.pk, mine.pk]))
+        mine.refresh_from_db()
+        self.assertEqual(mine.remaining, 2)
+
+    def test_package_sales_flow_into_report_net_profit(self):
+        p = self.make_pkg()
+        PackagePurchase.objects.create(workshop=self.ws, customer=self.c, package=p, remaining=3, price_paid=300, expires_on=timezone.localdate() + timedelta(days=9))
+        Expense.objects.create(workshop=self.ws, category='rent', amount=120, date=timezone.localdate())
+        rep = self.client.get(reverse('reports:overview')).context
+        self.assertEqual((rep['packages_sold'], rep['expenses'], rep['net']), (Decimal('300'), Decimal('120'), Decimal('180')))
+
+
+# ───────────────────────── purchasing ─────────────────────────
+class PurchasingTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.sup = Supplier.objects.create(workshop=self.ws, name='AutoParts', phone='55500001')
+        self.low1 = Part.objects.create(workshop=self.ws, name='Filter', quantity=1, min_quantity=4, cost=10, supplier=self.sup)
+        self.low2 = Part.objects.create(workshop=self.ws, name='Pads', quantity=0, min_quantity=2, cost=50)  # no supplier
+        Part.objects.create(workshop=self.ws, name='Fine', quantity=50, min_quantity=2)
+
+    def test_from_low_groups_by_supplier_with_top_up_quantity(self):
+        self.client.post(reverse('inventory:po_from_low'))
+        self.assertEqual(PurchaseOrder.objects.count(), 2)
+        po = PurchaseOrder.objects.get(supplier=self.sup)
+        line = po.lines.get()
+        self.assertEqual((line.part_id, line.quantity, line.unit_cost), (self.low1.pk, Decimal('7'), Decimal('10')))  # 4*2 - 1
+
+    def test_parts_already_on_open_order_are_not_duplicated(self):
+        self.client.post(reverse('inventory:po_from_low'))
+        self.client.post(reverse('inventory:po_from_low'))
+        self.assertEqual(PurchaseOrder.objects.count(), 2)
+
+    def test_receive_updates_stock_cost_and_trail_once(self):
+        self.client.post(reverse('inventory:po_from_low'))
+        po = PurchaseOrder.objects.get(supplier=self.sup)
+        line = po.lines.get()
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'save', f'qty_{line.pk}': '10', f'cost_{line.pk}': '12.5', 'supplier': self.sup.pk})
+        for _ in range(2):
+            self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'receive'})
+        self.low1.refresh_from_db()
+        po.refresh_from_db()
+        self.assertEqual((self.low1.quantity, self.low1.cost, po.status), (Decimal('11'), Decimal('12.50'), 'received'))
+        self.assertEqual(StockMovement.objects.filter(part=self.low1, reason='receive').count(), 1)
+
+    def test_received_order_is_locked_and_cancel_works_on_draft(self):
+        self.client.post(reverse('inventory:po_from_low'))
+        po = PurchaseOrder.objects.get(supplier=self.sup)
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'receive'})
+        line = po.lines.get()
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'save', f'qty_{line.pk}': '99'})
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'cancel'})
+        po.refresh_from_db()
+        line.refresh_from_db()
+        self.assertEqual((po.status, line.quantity), ('received', Decimal('7')))
+
+    def test_add_line_remove_line_and_bad_numbers(self):
+        po = PurchaseOrder.objects.create(workshop=self.ws, supplier=self.sup)
+        fine = Part.objects.get(name='Fine')
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'add', 'part': fine.pk, 'quantity': '3'})
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'add', 'part': fine.pk, 'quantity': '3'})  # duplicate ignored
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'add', 'part': self.low1.pk, 'quantity': 'zzz'})
+        self.assertEqual(po.lines.count(), 1)
+        line = po.lines.get()
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'save', f'qty_{line.pk}': 'abc'})
+        line.refresh_from_db()
+        self.assertEqual(line.quantity, Decimal('3'))
+        self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'save', f'remove_{line.pk}': 'on'})
+        self.assertEqual(po.lines.count(), 0)
+
+    def test_numbers_are_per_workshop_and_other_workshop_blocked(self):
+        ws2, o2, _, _ = shop('B')
+        a = PurchaseOrder.objects.create(workshop=self.ws)
+        b = PurchaseOrder.objects.create(workshop=ws2)
+        self.assertEqual((a.number, b.number), (1, 1))
+        self.assertEqual(self.client.get(reverse('inventory:po_detail', args=[b.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('inventory:po_update', args=[b.pk]), {'action': 'receive'}).status_code, 404)
+
+    def test_supplier_whatsapp_text_lists_lines(self):
+        self.client.post(reverse('inventory:po_from_low'))
+        po = PurchaseOrder.objects.get(supplier=self.sup)
+        wa = self.client.get(reverse('inventory:po_detail', args=[po.pk])).context['wa']
+        self.assertTrue(wa.startswith('https://wa.me/97455500001'))
+        self.assertIn('Filter', wa)
+
+    def test_part_form_only_offers_own_suppliers(self):
+        ws2, _, _, _ = shop('B')
+        Supplier.objects.create(workshop=ws2, name='Rival')
+        page = self.client.get(reverse('inventory:create'))
+        self.assertContains(page, 'AutoParts')
+        self.assertNotContains(page, 'Rival')
+
+    def test_supplier_crud(self):
+        self.client.post(reverse('inventory:supplier_new'), {'name': 'New', 'phone': '1', 'notes': ''})
+        s = Supplier.objects.get(name='New')
+        self.client.post(reverse('inventory:supplier_edit', args=[s.pk]), {'name': 'Renamed', 'phone': '1', 'notes': ''})
+        s.refresh_from_db()
+        self.assertEqual(s.name, 'Renamed')
+        self.assertEqual(s.workshop_id, self.ws.pk)
+
+
+# ───────────────────────── warranty ─────────────────────────
+class WarrantyTests(Base):
+    def delivered(self, days_ago, warranty):
+        o = order(self.ws, self.c, self.v, status='delivered')
+        WorkOrder.objects.filter(pk=o.pk).update(delivered_at=timezone.now() - timedelta(days=days_ago))
+        WorkOrderItem.objects.create(order=o, kind='part', description=f'Part {days_ago}', quantity=1, unit_price=10, warranty_days=warranty)
+        return o
+
+    def test_only_unexpired_warranties_listed_soonest_first(self):
+        self.delivered(10, 90)
+        self.delivered(100, 90)   # expired 10 days ago
+        self.delivered(5, 20)
+        self.delivered(5, 0)      # no warranty
+        got = [(i.description, ends) for i, ends in active_warranties(self.v)]
+        self.assertEqual([g[0] for g in got], ['Part 5', 'Part 10'])
+        self.assertEqual(got[0][1], timezone.localdate() + timedelta(days=15))
+
+    def test_declined_or_undelivered_lines_do_not_count(self):
+        o = self.delivered(1, 30)
+        o.items.update(approval='declined')
+        o2 = order(self.ws, self.c, self.v, status='in_progress')
+        WorkOrderItem.objects.create(order=o2, kind='part', description='x', quantity=1, unit_price=1, warranty_days=30)
+        self.assertEqual(active_warranties(self.v), [])
+
+    def test_banner_on_new_order_and_in_passport(self):
+        self.delivered(2, 60)
+        o = order(self.ws, self.c, self.v)
+        self.assertContains(self.client.get(reverse('orders:detail', args=[o.pk])), 'Part 2')
+        self.public()
+        self.assertContains(self.client.get(reverse('passport', args=[self.v.token])), 'Part 2')
+
+    def test_no_banner_without_warranty(self):
+        o = order(self.ws, self.c, self.v)
+        self.assertNotContains(self.client.get(reverse('orders:detail', args=[o.pk])), 'warnbox')
+
+
+# ───────────────────────── expenses, activity, export ─────────────────────────
+class ExpenseTests(Base):
+    def test_add_filter_by_month_delete_and_owner_only(self):
+        today = timezone.localdate()
+        self.client.post(reverse('expenses'), {'category': 'rent', 'amount': '500', 'date': today.isoformat(), 'note': 'Nov'})
+        self.client.post(reverse('expenses'), {'category': 'other', 'amount': '40', 'date': (today.replace(day=1) - timedelta(days=3)).isoformat()})
+        r = self.client.get(reverse('expenses'))
+        self.assertEqual((len(r.context['items']), r.context['total']), (1, Decimal('500')))
+        e = Expense.objects.get(category='rent')
+        self.client.post(reverse('expense_delete', args=[e.pk]))
+        self.assertEqual(Expense.objects.count(), 1)
+        self.staff('advisor')
+        self.assertEqual(self.client.get(reverse('expenses')).status_code, 403)
+
+    def test_invalid_input_rejected(self):
+        for bad in ({'category': 'rent', 'amount': '0', 'date': '2026-01-01'}, {'category': 'zzz', 'amount': '5', 'date': '2026-01-01'},
+                    {'category': 'rent', 'amount': 'x', 'date': '2026-01-01'}, {'category': 'rent', 'amount': '5', 'date': 'nope'}):
+            self.client.post(reverse('expenses'), bad)
+        self.assertEqual(Expense.objects.count(), 0)
+
+    def test_other_workshop_cannot_delete(self):
+        ws2, o2, _, _ = shop('B')
+        e = Expense.objects.create(workshop=ws2, category='rent', amount=1, date=timezone.localdate())
+        self.assertEqual(self.client.post(reverse('expense_delete', args=[e.pk])).status_code, 404)
+
+    def test_net_profit_subtracts_expenses(self):
+        o = order(self.ws, self.c, self.v, status='delivered')
+        WorkOrderItem.objects.create(order=o, kind='labor', description='W', quantity=1, unit_price=400)
+        Invoice.objects.create(workshop=self.ws, order=o)
+        Expense.objects.create(workshop=self.ws, category='rent', amount=150, date=timezone.localdate())
+        self.assertEqual(self.client.get(reverse('reports:overview')).context['net'], Decimal('250'))
+
+
+class ActivityLogTests(Base):
+    def test_sensitive_actions_are_logged_with_user(self):
+        o = order(self.ws, self.c, self.v)
+        self.client.post(reverse('orders:item_add', args=[o.pk]), {'kind': 'labor', 'description': 'Job', 'quantity': '1', 'unit_price': '100'})
+        item = o.items.get()
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'quoted'})
+        self.client.post(reverse('invoices:create', args=[o.pk]))
+        inv = Invoice.objects.get()
+        self.client.post(reverse('invoices:pay', args=[inv.pk]), {'amount': '40', 'method': 'cash'})
+        p = Part.objects.create(workshop=self.ws, name='P', quantity=5)
+        self.client.post(reverse('inventory:adjust', args=[p.pk]), {'delta': '-2'})
+        self.client.post(reverse('team_add'), {'username': 'newtech', 'password': 'Passw0rd!x1', 'role': 'technician', 'first_name': 'N'})
+        actions = set(ActivityLog.objects.filter(workshop=self.ws).values_list('action', flat=True))
+        self.assertTrue({'item_add', 'order_status', 'invoice_create', 'payment_add', 'stock_adjust'} <= actions, actions)
+        self.assertEqual(ActivityLog.objects.filter(action='payment_add').get().user_id, self.owner.pk)
+
+    def test_item_delete_logged_even_though_row_is_gone(self):
+        o = order(self.ws, self.c, self.v)
+        WorkOrderItem.objects.create(order=o, kind='labor', description='Secret job', quantity=1, unit_price=9)
+        i = o.items.get()
+        self.client.post(reverse('orders:item_delete', args=[o.pk, i.pk]))
+        self.assertTrue(ActivityLog.objects.filter(action='item_delete', detail__contains='Secret job').exists())
+
+    def test_page_is_owner_only_and_tenant_scoped(self):
+        ActivityLog.objects.create(workshop=self.ws, action='x', target='mine')
+        ws2, o2, _, _ = shop('B')
+        ActivityLog.objects.create(workshop=ws2, action='x', target='theirs')
+        page = self.client.get(reverse('activity'))
+        self.assertContains(page, 'mine')
+        self.assertNotContains(page, 'theirs')
+        self.staff('advisor')
+        self.assertEqual(self.client.get(reverse('activity')).status_code, 403)
+
+
+class ExportTests(Base):
+    def test_zip_has_only_own_data_and_excel_friendly_encoding(self):
+        ws2, o2, c2, v2 = shop('B')
+        Customer.objects.filter(pk=c2.pk).update(name='Competitor Customer')
+        Customer.objects.filter(pk=self.c.pk).update(name='عميل عربي')
+        r = self.client.get(reverse('export_data'))
+        self.assertEqual(r['Content-Type'], 'application/zip')
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        self.assertEqual(set(z.namelist()), {'customers.csv', 'vehicles.csv', 'work_orders.csv', 'order_items.csv', 'invoices.csv', 'payments.csv', 'parts.csv', 'expenses.csv'})
+        raw = z.read('customers.csv')
+        self.assertTrue(raw.startswith(b'\xef\xbb\xbf'))
+        text = raw.decode('utf-8-sig')
+        self.assertIn('عميل عربي', text)
+        self.assertNotIn('Competitor', text)
+
+    def test_owner_only(self):
+        self.staff('advisor')
+        self.assertEqual(self.client.get(reverse('export_data')).status_code, 403)
+
+
+# ───────────────────────── backup / restore ─────────────────────────
+class BackupTests(TestCase):
+    def test_round_trip_and_media(self):
+        ws, owner, c, v = shop('A')
+        with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=Path(tmp) / 'media'):
+            media = Path(tmp) / 'media'
+            media.mkdir()
+            (media / 'photo.txt').write_text('hello')
+            out = Path(tmp) / 'bk'
+            call_command('backup', dir=str(out), verbosity=0)
+            dbs = list(out.glob('banan-*.json.gz'))
+            self.assertEqual(len(dbs), 1)
+            self.assertEqual(len(list(out.glob('banan-*.media.tar.gz'))), 1)
+            Customer.objects.all().delete()
+            self.assertEqual(Customer.objects.count(), 0)
+            (media / 'photo.txt').unlink()
+            call_command('restore', str(dbs[0]), yes=True, verbosity=0)
+            self.assertEqual(Customer.objects.get().name, 'John Smith')
+            self.assertEqual((media / 'photo.txt').read_text(), 'hello')
+
+    def test_restore_needs_confirmation_and_existing_file(self):
+        with self.assertRaises(CommandError):
+            call_command('restore', 'nope.json.gz', yes=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / 'x.json.gz'
+            f.write_bytes(b'')
+            with self.assertRaises(CommandError):
+                call_command('restore', str(f))
+
+    def test_retention_keeps_newest_sets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            for stamp in ('20260101-000000', '20260102-000000', '20260103-000000'):
+                (out / f'banan-{stamp}.json.gz').write_bytes(b'x')
+                (out / f'banan-{stamp}.media.tar.gz').write_bytes(b'x')
+            call_command('backup', dir=str(out), keep=2, no_media=True, verbosity=0)
+            names = sorted(p.name for p in out.glob('banan-*.json.gz'))
+            self.assertEqual(len(names), 2)
+            self.assertNotIn('banan-20260101-000000.json.gz', names)
+            self.assertFalse((out / 'banan-20260101-000000.media.tar.gz').exists())
+
+
+# ───────────────────────── PWA ─────────────────────────
+class PwaTests(Base):
+    def test_manifest_valid_and_icons_exist(self):
+        from django.conf import settings
+        r = self.client.get(reverse('manifest'))
+        self.assertEqual(r['Content-Type'], 'application/manifest+json')
+        m = json.loads(r.content)
+        self.assertEqual((m['display'], m['start_url']), ('standalone', '/'))
+        sizes = {i['sizes'] for i in m['icons']}
+        self.assertEqual(sizes, {'192x192', '512x512'})
+        for f in ('icon-192.png', 'icon-512.png'):
+            self.assertTrue((settings.BASE_DIR / 'static' / 'img' / f).exists())
+
+    def test_service_worker_scope_and_content(self):
+        self.public()
+        r = self.client.get('/sw.js')
+        self.assertEqual(r['Content-Type'], 'application/javascript')
+        self.assertEqual(r['Service-Worker-Allowed'], '/')
+        body = r.content.decode()
+        self.assertIn(reverse('offline'), body)
+        self.assertIn(reverse('orders:quick'), body)
+        self.assertIn("'GET'", body)  # never touches POSTs
+
+    def test_offline_page_public(self):
+        self.public()
+        self.assertContains(self.client.get(reverse('offline')), reverse('orders:quick'))
+
+    def test_quick_form_is_offline_capable_and_scripts_loaded(self):
+        page = self.client.get(reverse('orders:quick'))
+        self.assertContains(page, 'data-offline')
+        self.assertContains(page, 'js/offline.js')
+        self.assertContains(page, 'rel="manifest"')
+
+    def test_offline_js_ships(self):
+        from django.conf import settings
+        self.assertTrue((settings.BASE_DIR / 'static' / 'js' / 'offline.js').exists())
+
+
+# ───────────────────────── settings / payment instructions ─────────────────────────
+class SettingsTests(Base):
+    def test_new_settings_saved_and_shown_on_public_invoice(self):
+        form = {'name': 'Shop A', 'phone': '1', 'emergency_phone': '999', 'address': '', 'tax_number': '', 'invoice_footer': '',
+                'payment_instructions': 'IBAN QA00TEST', 'currency': 'QAR', 'timezone': 'Asia/Qatar', 'phone_country_code': '974',
+                'service_interval_km': '5000', 'service_interval_months': '6', 'queue_notifications': 'on'}
+        self.client.post(reverse('workshop_settings'), form)
+        self.ws.refresh_from_db()
+        self.assertEqual((self.ws.emergency_phone, self.ws.payment_instructions), ('999', 'IBAN QA00TEST'))
+        o = order(self.ws, self.c, self.v, status='delivered')
+        WorkOrderItem.objects.create(order=o, kind='labor', description='W', quantity=1, unit_price=100)
+        inv = Invoice.objects.create(workshop=self.ws, order=o)
+        self.public()
+        self.assertContains(self.client.get(reverse('verify_invoice', args=[inv.token])), 'IBAN QA00TEST')
+        Payment.objects.create(invoice=inv, amount=100)
+        self.assertNotContains(self.client.get(reverse('verify_invoice', args=[inv.token])), 'IBAN QA00TEST')  # fully paid
+
+
+# ───────────────────────── English UI of the new screens ─────────────────────────
+class EnglishUiNewScreensTests(Base):
+    ALLOWED = ('قطر', 'قطـر')
+
+    def leaks(self, html):
+        html = re.sub(r'<(script|style)\b.*?</\1>', '', html, flags=re.S)
+        html = re.sub(r'<svg\b.*?</svg>', '', html, flags=re.S)
+        html = re.sub(r'<form class="langsw".*?</form>', '', html, flags=re.S)
+        for w in self.ALLOWED:
+            html = html.replace(w, '')
+        return re.findall(r'[^<>\n]{0,25}[؀-ۿ]+[^<>\n]{0,25}', html)
+
+    def test_screens_have_no_arabic_in_english(self):
+        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
+        sup = Supplier.objects.create(workshop=self.ws, name='Sup', phone='1')
+        part = Part.objects.create(workshop=self.ws, name='Filter', quantity=0, min_quantity=2, cost=3, supplier=sup)
+        po = PurchaseOrder.objects.create(workshop=self.ws, supplier=sup)
+        PurchaseLine.objects.create(po=po, part=part, quantity=2, unit_cost=3)
+        pkg = ServicePackage.objects.create(workshop=self.ws, name='Pack', price=10, sessions=2)
+        PackagePurchase.objects.create(workshop=self.ws, customer=self.c, package=pkg, remaining=2, price_paid=10, expires_on=timezone.localdate() + timedelta(days=5))
+        req = RoadsideRequest.objects.create(workshop=self.ws, vehicle=self.v, symptoms=['brakes', 'noise'], lat=25.3, lng=51.5, driver_name='Sam', driver_phone='1', status='dispatched')
+        o = order(self.ws, self.c, self.v, status='in_progress')
+        WorkOrderItem.objects.create(order=o, kind='labor', description='Base', quantity=1, unit_price=10, warranty_days=30)
+        WorkOrderItem.objects.create(order=o, kind='part', description='Extra', quantity=1, unit_price=5, approval='pending')
+        OrderPhoto.objects.create(order=o, image=SimpleUploadedFile('a.png', png(), 'image/png'), stage='before', public=True)
+        d = order(self.ws, self.c, self.v, status='delivered')
+        WorkOrder.objects.filter(pk=d.pk).update(delivered_at=timezone.now())
+        WorkOrderItem.objects.create(order=d, kind='part', description='Pad', quantity=1, unit_price=5, warranty_days=60)
+        ServiceRating.objects.create(workshop=self.ws, order=d, stars=4, comment='good')
+        Expense.objects.create(workshop=self.ws, category='rent', amount=10, date=timezone.localdate())
+        ActivityLog.objects.create(workshop=self.ws, action='x')
+        Notification.objects.create(workshop=self.ws, phone='1', text='t', kind='status:ready', order=o)
+        urls = [reverse('roadside:list'), reverse('roadside:detail', args=[req.pk]), reverse('notifications'), reverse('expenses'),
+                reverse('activity'), reverse('customers:packages'), reverse('inventory:suppliers'), reverse('inventory:po_list'),
+                reverse('inventory:po_detail', args=[po.pk]), reverse('inventory:list'), reverse('orders:detail', args=[o.pk]),
+                reverse('orders:detail', args=[d.pk]), reverse('reports:overview'), reverse('dashboard'), reverse('workshop_settings'),
+                reverse('customers:detail', args=[self.c.pk]), reverse('offline')]
+        bad = []
+        for u in urls:
+            r = self.client.get(u)
+            self.assertEqual(r.status_code, 200, u)
+            bad += [(u, m) for m in self.leaks(r.content.decode())]
+        self.assertEqual(bad, [])
+
+    def test_public_pages_have_no_arabic_in_english(self):
+        o = order(self.ws, self.c, self.v, status='in_progress')
+        WorkOrderItem.objects.create(order=o, kind='part', description='Extra', quantity=1, unit_price=5, approval='pending')
+        OrderPhoto.objects.create(order=o, image=SimpleUploadedFile('a.png', png(), 'image/png'), stage='after', public=True)
+        d = order(self.ws, self.c, self.v, status='delivered')
+        req = RoadsideRequest.objects.create(workshop=self.ws, vehicle=self.v, symptoms=['overheat'], status='new')
+        self.public()
+        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
+        urls = [reverse('sos', args=[self.v.token]), reverse('sos_status', args=[self.v.token, req.token]),
+                reverse('track', args=[o.token]), reverse('track', args=[d.token]), reverse('passport', args=[self.v.token])]
+        bad = []
+        for u in urls:
+            r = self.client.get(u)
+            self.assertEqual(r.status_code, 200, u)
+            bad += [(u, m) for m in self.leaks(r.content.decode())]
+        self.assertEqual(bad, [])
+
+    def test_whatsapp_texts_in_english(self):
+        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
+        o = order(self.ws, self.c, self.v, status='in_progress')
+        self.client.post(reverse('orders:extra_add', args=[o.pk]), {'kind': 'labor', 'description': 'X', 'quantity': '1', 'unit_price': '5'})
+        self.assertNotRegex(Notification.objects.get(kind='extra').text, r'[؀-ۿ]')
+
+
+# ───────────────────────── grouped side menu ─────────────────────────
+class NavGroupTests(Base):
+    def groups(self, url='/'):
+        html = self.client.get(url).content.decode()
+        return re.findall(r'<div class="ngrp( open)?" data-group="(\w+)"', html), html
+
+    def test_owner_sees_four_groups_advisor_three_technician_one(self):
+        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money', 'admin'])
+        self.staff('advisor')
+        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money'])
+        self.staff('technician', 'tech2')
+        self.assertEqual([g for _, g in self.groups()[0]], ['ops'])
+
+    def test_group_with_current_page_is_open_by_default(self):
+        for url, expected in (('/orders/', 'ops'), ('/customers/', 'cust'), ('/invoices/', 'money'), ('/team/', 'admin'),
+                              (reverse('notifications'), 'cust'), (reverse('expenses'), 'money'), (reverse('roadside:list'), 'ops')):
+            opened = [g for o, g in self.groups(url)[0] if o]
+            self.assertEqual(opened, [expected], url)
+
+    def test_dashboard_opens_nothing_and_active_link_marked(self):
+        self.assertEqual([g for o, g in self.groups('/')[0] if o], [])
+        html = self.client.get(reverse('customers:packages')).content.decode()
+        self.assertRegex(html, r'class="nav on" href="/customers/packages/"')
+        self.assertNotRegex(html, r'class="nav on" href="/customers/"')
+
+    def test_every_menu_destination_still_reachable(self):
+        html = self.client.get('/').content.decode()
+        for name in ('orders:list', 'orders:bays', 'orders:obd', 'roadside:list', 'customers:list', 'customers:bookings', 'customers:reminders',
+                     'customers:packages', 'notifications', 'invoices:list', 'inventory:list', 'reports:overview', 'expenses', 'team',
+                     'workshop_settings', 'activity'):
+            self.assertIn(f'href="{reverse(name)}"', html, name)
+
+    def test_collapsed_group_header_carries_combined_badge(self):
+        from apps.customers.models import BookingRequest
+        BookingRequest.objects.create(workshop=self.ws, vehicle=self.v, preferred_date=timezone.localdate())
+        o = order(self.ws, self.c, self.v)
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})  # queues one message
+        ctx = self.client.get('/').context
+        self.assertEqual(ctx['nav_group_cust'], 2)
+        html = self.client.get('/').content.decode()
+        self.assertRegex(html, r'data-group="cust">.*?<span class="gcnt">2</span>')
+
+    def test_technician_menu_has_no_staff_links(self):
+        self.staff('technician', 'tech3')
+        html = self.client.get('/').content.decode()
+        for name in ('customers:list', 'invoices:list', 'inventory:list', 'expenses', 'team', 'roadside:list', 'notifications'):
+            self.assertNotIn(f'href="{reverse(name)}"', html, name)
+
+    def test_menu_script_loaded_and_head_flag_set(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('js/navgroups.js', html)
+        self.assertIn("classList.add('js-groups')", html)

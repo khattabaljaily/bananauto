@@ -345,7 +345,7 @@ class DataTableMarkupTests(TestCase):
     LIST_PAGES = ['invoices:list', 'customers:list', 'customers:reminders', 'customers:bookings', 'inventory:list',
                   'reports:overview', 'team']
     # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
-    NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html'}
+    NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html'}
 
     def test_vendor_files_exist(self):
         from django.conf import settings
