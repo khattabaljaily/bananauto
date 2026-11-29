@@ -41,13 +41,17 @@
   document.addEventListener('mousemove',function(e){
     g.style.setProperty('--px',(e.clientX/innerWidth-.5).toFixed(3));g.style.setProperty('--py',(e.clientY/innerHeight-.5).toFixed(3))});
 
-  // dust motes and sand, brighter inside the headlight beams
+  // blowing sand: plays once per visit (first page load of the session), then fades away
+  var seen;try{seen=sessionStorage.getItem('baSand');sessionStorage.setItem('baSand','1')}catch(x){}
+  if(seen)return;
   var cv=g.querySelector('.g-dust'),cx=cv.getContext('2d'),dots=[],w,h,dpr=Math.min(devicePixelRatio||1,2);
   var lamps=g.querySelectorAll('.g-glow');
   function size(){w=g.clientWidth;h=g.clientHeight;cv.width=w*dpr;cv.height=h*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
   size();addEventListener('resize',size);
   for(var i=0;i<80;i++)dots.push({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,vx:-Math.random()*.00025-.00004,vy:(Math.random()-.5)*.0001});
-  (function frame(){
+  var t0=performance.now(),LIFE=7500;
+  (function frame(t){
+    var k=Math.min(1,(LIFE-(t-t0))/2000);if(k<=0){cx.clearRect(0,0,w,h);cv.remove();return}
     if(!g.offsetParent){requestAnimationFrame(frame);return}
     cx.clearRect(0,0,w,h);
     var lit=g.classList.contains('beam')&&!g.classList.contains('shy'),gr=g.getBoundingClientRect(),
@@ -55,6 +59,6 @@
         l1=a1.left+a1.width/2-gr.left,l2=a2.left+a2.width/2-gr.left,ly=a1.top+a1.height/2-gr.top;
     dots.forEach(function(d){d.x=(d.x+d.vx+1)%1;d.y=(d.y+d.vy+1)%1;var x=d.x*w,y=d.y*h,a=.06;
       if(lit&&y>ly-30&&x<l2+60){var s=Math.max(0,1-Math.min(Math.abs(x-l1),Math.abs(x-l2))/(90+(y-ly)*.8));a+=s*.75}
-      cx.globalAlpha=a;cx.fillStyle='#fff0d2';cx.beginPath();cx.arc(x,y,d.r,0,6.283);cx.fill()});
-    requestAnimationFrame(frame)})();
+      cx.globalAlpha=a*k;cx.fillStyle='#fff0d2';cx.beginPath();cx.arc(x,y,d.r,0,6.283);cx.fill()});
+    requestAnimationFrame(frame)})(t0);
 })();

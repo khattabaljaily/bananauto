@@ -1,6 +1,6 @@
 {% load i18n %}{% load static %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
-<head>{% include "_head.html" %}<link rel="stylesheet" href="{% static 'css/garage.css' %}?v=6"><title>{% block title %}{% translate "بنان أوتو" %}{% endblock %}</title></head>
+<head>{% include "_head.html" %}<link rel="stylesheet" href="{% static 'css/garage.css' %}?v=7"><title>{% block title %}{% translate "بنان أوتو" %}{% endblock %}</title></head>
 <body class="authpage">{% include "_sprite.html" %}
 <div class="auth">
   <main class="auth-form">
@@ -26,7 +26,7 @@
   {% include "auth/_garage.html" %}
 </div>
 {% include "_scripts.html" %}
-<script src="{% static 'js/garage.js' %}?v=4"></script>
+<script src="{% static 'js/garage.js' %}?v=5"></script>
 <script>
 document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){
   var i=b.parentNode.querySelector('input');var show=i.type==='password';i.type=show?'text':'password';

@@ -32,6 +32,9 @@
 /* indicators: hazards on error, chirp on click */
 .g-ind{width:3.4%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;mix-blend-mode:screen;opacity:0;background:radial-gradient(circle,#ffd27a 0,rgba(255,160,20,.85) 22%,rgba(255,140,0,.25) 50%,transparent 70%)}
 .g-ind.l{left:16.4%;top:28%}.g-ind.r{left:57.6%;top:28.5%}
+/* side-mirror repeaters (from the photo: the strip on each mirror cap) */
+.g-ind.m{width:3.6%;aspect-ratio:2.4}
+.g-ind.m.l{left:25.6%;top:23.9%}.g-ind.m.r{left:71.7%;top:24.8%}
 .garage.hazard .g-ind{animation:blink .5s steps(1) 6}
 .garage.chirp .g-ind{animation:blink .25s steps(1) 4}
 @keyframes blink{0%{opacity:1}50%{opacity:0}}
