@@ -2,6 +2,12 @@
 (function(){
   var g=document.getElementById('garage');if(!g)return;
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // touch screens: no autofocus (it opens the keyboard and scrolls the page down to the form); the car stays on screen until the user taps a field
+  if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||innerWidth<=1000){
+    var tapped=false;
+    document.querySelectorAll('[autofocus]').forEach(function(e){e.removeAttribute('autofocus')});
+    addEventListener('pointerdown',function(){tapped=true},{once:true,capture:true});
+    [0,150,600].forEach(function(t){setTimeout(function(){var a=document.activeElement;if(!tapped&&a&&a.matches&&a.matches('input,textarea,select'))a.blur();if(!tapped)scrollTo(0,0)},t)})}
   function on(c){g.classList.add(c)}function off(c){g.classList.remove(c)}
   function pulse(c,ms){off(c);void g.offsetWidth;on(c);clearTimeout(pulse[c]);pulse[c]=setTimeout(function(){off(c)},ms)}
   function neon(){document.body.classList.add('neon-on')}

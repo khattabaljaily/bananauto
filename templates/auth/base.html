@@ -24,7 +24,7 @@
   {% include "auth/_garage.html" %}
 </div>
 {% include "_scripts.html" %}
-<script src="{% static 'js/garage.js' %}?v=8"></script>
+<script src="{% static 'js/garage.js' %}?v=9"></script>
 <script>
 document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){
   var i=b.parentNode.querySelector('input');var show=i.type==='password';i.type=show?'text':'password';
