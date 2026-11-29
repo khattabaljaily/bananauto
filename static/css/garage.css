@@ -1,12 +1,18 @@
 /* BananAuto — auth scene: real LC300 photo graded to a desert night; lights, plate and hazards react to the form */
 .garage{container-type:size;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;isolation:isolate;background:#05080f}
 .garage>.g-hud{position:relative;z-index:4}
-.g-scene{position:absolute;z-index:0;left:50%;top:var(--ty,42%);width:max(100cqw,100cqh*.6714);aspect-ratio:1900/2830;container-type:inline-size;
+.g-scene{position:absolute;z-index:0;left:50%;top:var(--ty,42%);width:min(max(100cqw,100cqh*.6714),100cqh*1.2);aspect-ratio:1900/2830;container-type:inline-size;
   translate:-50% -31%;transform:translate(calc(var(--px,0)*-14px),calc(var(--py,0)*-8px)) scale(1.05);transition:transform .8s cubic-bezier(.2,.9,.2,1)}
 .g-photo{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;filter:brightness(.22) saturate(.7);transition:filter 2.4s ease}
 .garage.moon .g-photo{filter:none}
 .garage:after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:42%;pointer-events:none;background:linear-gradient(transparent,rgba(4,7,13,.85))}
 .g-scene i,.g-flare{position:absolute;pointer-events:none;display:block}
+
+/* wide panels (ultrawide monitors): the photo is capped at 1.2× the panel height instead of stretching to its full
+   width, so the car keeps a sane size; its sides — and the flare inside it — fade into the night instead of ending in an edge */
+@container (aspect-ratio > 1.2){
+  .g-scene{-webkit-mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.35) 9%,#000 24%,#000 76%,rgba(0,0,0,.35) 91%,transparent);mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.35) 9%,#000 24%,#000 76%,rgba(0,0,0,.35) 91%,transparent)}
+}
 
 /* headlights, fog lamps, flare, pool of light on the sand */
 .g-glow{width:15%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;mix-blend-mode:screen;opacity:0;transition:opacity .5s;
