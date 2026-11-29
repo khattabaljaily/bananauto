@@ -1013,3 +1013,92 @@ html.day .ngh:hover{background:var(--paper);color:var(--ink)}
 #navtip{position:fixed;z-index:300;pointer-events:none;padding:6px 12px;border-radius:10px;background:#1a2638;color:#fff;border:1px solid var(--line2);font-size:.85rem;font-weight:700;white-space:nowrap;box-shadow:0 10px 24px -10px #000;opacity:0;transition:opacity .12s}
 #navtip.on{opacity:1}
 html.day #navtip{background:var(--navy);color:#fff;border-color:transparent}
+
+/* ═══ compact rail: one icon per group, its links open in a flyout beside the rail ═══ */
+.ngt{display:none}
+@media(min-width:992px){
+  html:not(.side-pinned) .ngrp{display:block}
+  html:not(.side-pinned) .ngrp:not(:first-child){margin-top:8px}
+  html:not(.side-pinned) .ngrp:not(:first-child) .ngb>.nav:first-child{margin-top:0}
+  html:not(.side-pinned) .ngh{display:flex;position:relative;width:48px;height:44px;padding:0;border-radius:15px;color:var(--slate)}
+  html:not(.side-pinned) .rail .ngh{height:44px}
+  html:not(.side-pinned) .ngh .lbl,html:not(.side-pinned) .ngh .chev{display:none}
+  html:not(.side-pinned) .ngh .ico{width:22px;height:22px;margin-inline:13px;opacity:1}
+  html:not(.side-pinned) .ngh:hover,html:not(.side-pinned) .ngrp.fly>.ngh{background:rgba(255,255,255,.07);color:#fff}
+  html:not(.side-pinned) .ngrp.has-active>.ngh{background:rgba(251,165,26,.13);color:var(--amber);box-shadow:inset 0 0 0 1px rgba(251,165,26,.35),0 0 26px rgba(251,165,26,.18)}
+  html:not(.side-pinned) .ngh .gcnt,html:not(.side-pinned) .ngrp.open .ngh .gcnt{display:block;position:absolute;top:5px;inset-inline-start:5px;min-width:9px;width:9px;height:9px;padding:0;margin:0;font-size:0;background:var(--bad);box-shadow:0 0 10px var(--bad);animation:pulse 1.8s infinite}
+  html:not(.side-pinned) .ngb{display:none}
+  html:not(.side-pinned) .ngb.ngfly{display:flex}
+}
+.ngb.ngfly{flex-direction:column;gap:3px;position:fixed;z-index:310;min-width:240px;max-width:min(320px,90vw);padding:8px;border-radius:18px;background:#0f1826;border:1px solid var(--line2);box-shadow:0 26px 60px -18px #000;animation:flyin .16s ease}
+.ngb.ngfly .ngt{display:block;padding:6px 12px 8px;font-size:.78rem;font-weight:800;color:var(--slate);letter-spacing:.02em}
+.ngb.ngfly .nav{width:100%;height:44px;margin:0!important;padding-inline-end:10px}
+.ngb.ngfly .nav .lbl{opacity:1;transform:none}
+.ngb.ngfly .nav.on:before{display:none}
+.ngb.ngfly .nav .cnt{position:static;margin-inline-start:auto;animation:none;width:9px;min-width:9px;height:9px;flex:none}
+html.day .ngb.ngfly{background:#fff;box-shadow:0 26px 60px -18px rgba(15,27,43,.4)}
+@keyframes flyin{from{opacity:0;transform:translateX(var(--fly-from,8px))}to{opacity:1;transform:none}}
+
+/* ═══ quote lines + total ═══ */
+.itemrow{grid-template-columns:1fr auto auto auto}
+.itemrow .ir-main{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.itemrow .ir-desc{min-width:0;overflow-wrap:anywhere}
+.itemrow .ir-calc{white-space:nowrap;font-size:.9rem}
+.itemrow .ir-tot{min-width:70px;text-align:end}
+.itemrow .ir-act:empty{display:none}
+.totalbox{margin-top:16px;padding:14px 18px;border-radius:18px;background:linear-gradient(180deg,rgba(251,165,26,.11),rgba(251,165,26,.03));border:1px solid rgba(251,165,26,.38)}
+.totalbox .trow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0}
+.totalbox .trow.sub{color:var(--slate);font-size:.9rem}
+.totalbox .trow.sub.warn{color:var(--amber)}
+.totalbox .trow.grand{margin-top:6px;font-size:1.05rem;font-weight:800}
+.totalbox .trow.sub+.trow.grand,.totalbox .trow.sub.warn+.trow.grand{padding-top:10px;border-top:1px dashed rgba(251,165,26,.4)}
+.totalbox .grand .total{font-size:1.55rem}
+.totalbox u{text-decoration:none;font-size:.8rem;font-weight:700;opacity:.85;margin-inline-start:5px}
+html.day .totalbox{background:#fff8e8}
+@media(max-width:760px){
+  .itemrow{grid-template-columns:1fr auto;grid-template-areas:"main main" "calc tot" "act act";row-gap:6px;padding:14px 0}
+  .itemrow .ir-main{grid-area:main}.itemrow .ir-calc{grid-area:calc;align-self:center}
+  .itemrow .ir-tot{grid-area:tot;font-size:1.1rem}.itemrow .ir-act{grid-area:act}
+  .itemform{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .itemform [name=description],.itemform [name=photo],.itemform .btn{grid-column:1/-1}
+}
+/* photo upload: on phones each control gets its own row (the checkbox used to sit on top of the button) */
+@media(max-width:760px){
+  .photoform{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+  .photoform>.drop,.photoform>[name=note],.photoform>.btn,.photoform>label{grid-column:1/-1}
+  .photoform>label{display:flex!important;align-items:center;gap:8px;white-space:normal!important;flex:none!important}
+}
+
+/* ═══ one control height ═══ inputs, selects and buttons inside a page share a single height, so a button never
+   towers over (or hides behind) its neighbours: 48px normally, 38px in table rows and for small buttons. */
+:root{--ctl-h:48px;--ctl-sm:38px}
+main.page :where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=hidden]):not([type=range]),select){
+  height:var(--ctl-h);min-height:var(--ctl-h);padding-block:0;box-sizing:border-box}   /* :where() = zero specificity, so the small-size rules below can override it */
+main.page .btn{height:var(--ctl-h);min-height:var(--ctl-h);padding-block:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box}
+main.page .btn.sm{height:var(--ctl-sm);min-height:var(--ctl-sm)}
+main.page td input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),main.page td select{height:var(--ctl-sm);min-height:var(--ctl-sm)}
+main.page td .btn{height:var(--ctl-sm);min-height:var(--ctl-sm)}
+main.page .pagehead .btn{height:42px;min-height:42px}
+main.page .pagehead form:has(input,select) .btn{height:var(--ctl-h);min-height:var(--ctl-h)}   /* a button beside a field matches the field */
+@media(max-width:760px){
+  /* phones: long Arabic labels may wrap, so the height becomes a minimum instead of a fixed size */
+  main.page .btn{height:auto;white-space:normal;line-height:1.25;padding-block:6px}
+  main.page .btn.sm,main.page td .btn{height:auto;min-height:var(--ctl-sm);padding-block:4px}
+}
+
+/* car-passport sticker: always a light printed label (the dark theme made the navy wordmark invisible) and the plate fits inside it */
+.stk{background:#fff!important;color:#14181f;border:2px solid #14181f!important;box-shadow:none;backdrop-filter:none;overflow:hidden;
+  --ink:#14181f;--slate:#5b6472;--line:rgba(20,24,31,.18);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.stk:before{display:none}
+.stk .muted{color:#5b6472}
+.stk .plate{max-width:100%}
+.stk .plate.lg{font-size:19px}
+.stk .qrbox{background:#fff;border:1px solid #e3e6ec}
+
+/* a row whose button is small gets small fields too (same height, same centre line) */
+main.page :is(form,div):has(>.btn.sm)>:where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=hidden]),select){height:var(--ctl-sm);min-height:var(--ctl-sm)}
+/* a lone button inside a form inside a flex row keeps its label's width (it used to be squeezed and spill out of its box) */
+main.page .inline>form{flex:none}
+main.page .inline>form:has(input,select){flex:1 1 auto}
+main.page .inline{align-items:center}
+@media(max-width:991px){main.page .pagehead>.inline>form{flex:1 1 auto!important}}

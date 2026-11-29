@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}{% load l10n %}{% block title %}{% translate "باقات الخدمة" %}{% endblock %}{% block content %}
+{% extends "base.html" %}{% load i18n %}{% load l10n %}{% load bidi %}{% block title %}{% translate "باقات الخدمة" %}{% endblock %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "باقات الخدمة" %}</h1><div class="sub">{% translate "باقات مدفوعة مسبقاً مثل «5 تغييرات زيت» تُستهلك زيارة بزيارة من أمر الشغل" %}</div></div></div>
 <div class="grid2"><div class="card"><h2>{% translate "باقة جديدة" %}</h2><form method="post" class="formgrid">{% csrf_token %}
 <p style="grid-column:1/-1"><label>{% translate "اسم الباقة" %}</label><input name="name" required maxlength="120" placeholder="{% translate "مثال: 5 تغييرات زيت" %}"></p>
@@ -6,7 +6,7 @@
 <p><label>{% translate "الصلاحية (أيام)" %}</label><input name="valid_days" type="number" min="1" max="3650" value="365" required></p><p><label>{% translate "الوصف" %}</label><input name="description" maxlength="250"></p>
 <button class="btn" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-plus"/></svg>{% translate "إنشاء" %}</button></form></div>
 <div class="card"><h2>{% translate "بيع باقة لعميل" %}</h2><form method="post" action="{% url 'customers:package_sell' %}" class="formgrid">{% csrf_token %}
-<p style="grid-column:1/-1"><label>{% translate "العميل" %}</label><select name="customer" required>{% for c in customers %}<option value="{{ c.pk }}">{{ c.name }} — {{ c.phone }}</option>{% endfor %}</select></p>
+<p style="grid-column:1/-1"><label>{% translate "العميل" %}</label><select name="customer" required>{% for c in customers %}<option value="{{ c.pk }}">{{ c.name }} — {{ c.phone|ltr }}</option>{% endfor %}</select></p>
 <p><label>{% translate "الباقة" %}</label><select name="package" required>{% for p in packages %}{% if p.is_active %}<option value="{{ p.pk }}">{{ p.name }} ({{ p.price|money }})</option>{% endif %}{% endfor %}</select></p>
 <p><label>{% translate "المبلغ المدفوع (اختياري)" %}</label><input name="price" type="number" step="0.01" min="0"></p>
 <button class="btn amber" style="grid-column:1/-1;justify-self:start">{% translate "بيع" %}</button></form></div></div>

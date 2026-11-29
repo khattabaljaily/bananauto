@@ -1026,3 +1026,134 @@ class CompactRailTests(Base):
         self.assertTrue(links)
         self.assertTrue(all('data-tip="' in l for l in links))
         self.assertRegex(html, r'(?s)<div class="side-foot">.*?class="logout-form"')
+
+
+class PhoneDirectionTests(Base):
+    """A phone number inside right-to-left text must keep its '+' in front."""
+    def test_filter_isolates_and_handles_empty(self):
+        from apps.core.templatetags.bidi import ltr_isolate
+        self.assertEqual(ltr_isolate('+97455512345'), '⁦+97455512345⁩')
+        self.assertEqual((ltr_isolate(''), ltr_isolate(None)), ('', ''))
+
+    def test_customer_picker_on_packages_page_isolates_the_phone(self):
+        Customer.objects.filter(pk=self.c.pk).update(phone='+97467382745')
+        for lang in ('ar', 'en'):
+            self.client.post(reverse('set_language'), {'language': lang, 'next': '/'})
+            html = self.client.get(reverse('customers:packages')).content.decode()
+            self.assertIn('— ⁦+97467382745⁩</option>', html, lang)
+
+    def test_global_search_results_isolate_the_phone(self):
+        Customer.objects.filter(pk=self.c.pk).update(phone='+97467382745')
+        data = self.client.get(reverse('search'), {'q': 'John'}).json()
+        subs = [i['sub'] for g in data['groups'] for i in g['items']]
+        self.assertIn('⁦+97467382745⁩', subs)
+
+    def test_no_bare_phone_in_visible_text_of_main_pages(self):
+        """Every place a phone shows as text carries its own direction (bdi / dir=ltr / isolate)."""
+        Customer.objects.filter(pk=self.c.pk).update(phone='+97467382745')
+        o = order(self.ws, self.c, self.v)
+        for url in (reverse('customers:list'), reverse('customers:detail', args=[self.c.pk]), reverse('orders:detail', args=[o.pk]),
+                    reverse('customers:reminders'), reverse('customers:bookings'), reverse('customers:packages')):
+            html = self.client.get(url).content.decode()
+            for m in re.finditer(r'\+97467382745', html):
+                before = html[max(0, m.start() - 120):m.start()]
+                ok = ('<bdi dir="ltr">' in before or '⁦' in before[-3:] or 'value="' in before[-12:] or 'href=' in before[-30:]
+                      or 'dir="ltr"' in before[-60:] or 'text=' in before[-12:] or 'wa.me/' in before[-30:])
+                self.assertTrue(ok, (url, before[-80:]))
+
+
+class RailGroupsAndLogoTests(Base):
+    def test_logo_is_only_the_name(self):
+        html = self.client.get('/').content.decode()
+        lock = re.search(r'<span class="lockup">(.*?)</span>', html, re.S).group(1)
+        self.assertEqual(lock.strip(), '<b>بنان أوتو</b>')
+        self.assertNotIn('<small>Banan Auto</small>', html)
+
+    def test_each_group_carries_a_flyout_title_matching_its_header(self):
+        html = self.client.get('/').content.decode()
+        groups = re.findall(r'<div class="ngrp[^"]*" data-group="(\w+)">(.*?)<div class="ngb"><div class="ngt">(.*?)</div>', html, re.S)
+        self.assertEqual([g for g, _, _ in groups], ['ops', 'cust', 'money', 'admin'])
+        for gid, header, title in groups:
+            self.assertIn(f'<span class="lbl">{title}</span>', header, gid)
+
+    def test_rail_flyout_assets(self):
+        from django.conf import settings
+        js = (settings.BASE_DIR / 'static' / 'js' / 'navgroups.js').read_text(encoding='utf8')
+        for needle in ("'ngfly'", "'Escape'", 'has-active', 'document.body.appendChild(ngb)', 'stopImmediatePropagation'):
+            self.assertIn(needle, js, needle)
+        css = (settings.BASE_DIR / 'static' / 'css' / 'night.css').read_text(encoding='utf8')
+        for needle in ('.ngb.ngfly{', 'html:not(.side-pinned) .ngb{display:none}', '.ngrp.has-active>.ngh'):
+            self.assertIn(needle, css, needle)
+
+
+class QuoteTotalBoxTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.o = order(self.ws, self.c, self.v, status='in_progress')
+        WorkOrderItem.objects.create(order=self.o, kind='labor', description='Base', quantity=2, unit_price=50)
+        self.url = reverse('orders:detail', args=[self.o.pk])
+
+    def test_plain_order_shows_a_single_grand_total_row(self):
+        html = self.client.get(self.url).content.decode()
+        box = html[html.index('class="totalbox"'):]
+        box = box[:box.index('</div></div>') + 12] if '</div></div>' in box else box
+        self.assertIn('class="trow grand"', box)
+        self.assertNotIn('trow sub', box.split('class="trow grand"')[0])
+        self.assertEqual(self.client.get(self.url).context['pending_total'], Decimal('0'))
+
+    def test_pending_and_declined_are_listed_separately_and_not_in_the_grand_total(self):
+        WorkOrderItem.objects.create(order=self.o, kind='part', description='Pending', quantity=1, unit_price=30, approval='pending')
+        WorkOrderItem.objects.create(order=self.o, kind='part', description='Declined', quantity=1, unit_price=20, approval='declined')
+        r = self.client.get(self.url)
+        self.assertEqual((r.context['pending_total'], r.context['declined_total'], r.context['order'].total), (Decimal('30'), Decimal('20'), Decimal('100')))
+        html = r.content.decode()
+        box = html[html.index('class="totalbox"'):]
+        self.assertIn('trow sub warn', box)
+        self.assertRegex(box, r'(?s)trow grand.*?class="total">100<u>')
+
+    def test_line_shows_quantity_times_price_and_a_separate_line_total(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertRegex(html, r'(?s)class="ir-calc muted"[^>]*><bdi dir="ltr">2 × 50</bdi></span><b class="ir-tot">100</b>')
+
+    def test_item_forms_have_placeholders_and_grid_class(self):
+        html = self.client.get(self.url).content.decode()
+        self.assertEqual(html.count('inline itemform'), 1)  # extra form only appears once the order is approved: here the plain one is locked
+        self.assertContains(self.client.get(self.url), 'placeholder="الكمية"')
+
+    def test_empty_warranty_box_means_zero(self):
+        o = order(self.ws, self.c, self.v)
+        self.client.post(reverse('orders:item_add', args=[o.pk]), {'kind': 'labor', 'description': 'W', 'quantity': '1', 'unit_price': '5', 'warranty_days': ''})
+        self.assertEqual(o.items.get().warranty_days, 0)
+        self.assertNotContains(self.client.get(reverse('orders:detail', args=[o.pk])), 'name="warranty_days" value="0"')
+
+
+class PhotoFormLayoutTests(Base):
+    def test_photo_form_has_its_own_layout_class_and_every_control(self):
+        o = order(self.ws, self.c, self.v, status='in_progress')
+        html = self.client.get(reverse('orders:detail', args=[o.pk])).content.decode()
+        form = re.search(r'<form[^>]*class="inline photoform"[^>]*>(.*?)</form>', html, re.S).group(1)
+        for name in ('image', 'note', 'stage', 'public'):
+            self.assertIn(f'name="{name}"', form, name)
+        self.assertEqual(len(re.findall(r'<button', form)), 1)
+
+
+class StickerAndControlsTests(Base):
+    def test_sticker_carries_the_workshop_identity_not_the_platform_brand(self):
+        html = self.client.get(reverse('customers:sticker', args=[self.v.pk])).content.decode()
+        self.assertNotIn('wordmark', html)
+        self.assertNotIn('Banan Information', html)
+        self.assertIn(self.ws.name, html)
+        self.assertIn('card stk', html)  # light printed label with the plate fitted inside
+
+    def test_sticker_uses_the_workshop_logo_when_uploaded(self):
+        self.ws.logo.save('logo.png', SimpleUploadedFile('logo.png', png(), 'image/png'))
+        html = self.client.get(reverse('customers:sticker', args=[self.v.pk])).content.decode()
+        self.assertIn('/media/workshops/logos/', html)
+        self.assertNotIn('wordmark', html)
+
+    def test_control_height_rules_ship(self):
+        from django.conf import settings
+        css = (settings.BASE_DIR / 'static' / 'css' / 'night.css').read_text(encoding='utf8')
+        for needle in ('--ctl-h:48px', '--ctl-sm:38px', 'main.page :where(input:not(', 'main.page .inline>form{flex:none}',
+                       'main.page :is(form,div):has(>.btn.sm)>', '.stk .plate.lg{font-size:19px}'):
+            self.assertIn(needle, css, needle)

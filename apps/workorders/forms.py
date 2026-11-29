@@ -50,7 +50,15 @@ class ItemForm(forms.ModelForm):
         self.fields['description'].required = False
         self.fields['unit_price'].required = False
         self.fields['warranty_days'].required = False
+        self.fields['warranty_days'].initial = None  # empty box with the "Warranty (days)" hint instead of a bare 0
+        self.fields['description'].widget.attrs['placeholder'] = _('البند')
+        self.fields['quantity'].widget.attrs['placeholder'] = _('الكمية')
+        self.fields['unit_price'].widget.attrs['placeholder'] = _('سعر الوحدة')
+        self.fields['part'].empty_label = _('من المخزن (اختياري)')
         self.fields['warranty_days'].widget.attrs.update({'placeholder': _('ضمان (أيام)'), 'min': 0})
+
+    def clean_warranty_days(self):
+        return self.cleaned_data.get('warranty_days') or 0
 
     def clean(self):
         data = super().clean()

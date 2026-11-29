@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 06:38+0300\n"
+"POT-Creation-Date: 2026-11-29 07:25+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -24,7 +24,7 @@ msgstr "Workshop name"
 #: apps/accounts/forms.py:15 apps/accounts/models.py:11 apps/core/models.py:14
 #: templates/core/notifications.html:3 templates/customers/list.html:4
 #: templates/inventory/suppliers.html:3 templates/roadside/detail.html:23
-#: templates/workorders/detail.html:69
+#: templates/workorders/detail.html:73
 msgid "الهاتف"
 msgstr "Phone"
 
@@ -303,7 +303,7 @@ msgstr "Code"
 #: templates/customers/list.html:4 templates/customers/packages.html:13
 #: templates/inventory/suppliers.html:3 templates/platform/workshop.html:6
 #: templates/roadside/detail.html:22 templates/team/list.html:3
-#: templates/workorders/detail.html:69 templates/workorders/quick.html:13
+#: templates/workorders/detail.html:73 templates/workorders/quick.html:13
 msgid "الاسم"
 msgstr "Name"
 
@@ -400,9 +400,9 @@ msgstr "Marketing"
 msgid "أخرى"
 msgstr "Other"
 
-#: apps/core/models.py:107 apps/workorders/models.py:102
-#: templates/billing/detail.html:5 templates/core/expenses.html:8
-#: templates/workorders/track.html:9
+#: apps/core/models.py:107 apps/workorders/forms.py:54
+#: apps/workorders/models.py:102 templates/billing/detail.html:5
+#: templates/core/expenses.html:8 templates/workorders/track.html:9
 msgid "البند"
 msgstr "Item"
 
@@ -413,7 +413,7 @@ msgstr "Date"
 
 #: apps/core/models.py:110 apps/customers/models.py:45
 #: apps/inventory/models.py:67 apps/roadside/models.py:34
-#: apps/workorders/forms.py:97 apps/workorders/models.py:133
+#: apps/workorders/forms.py:105 apps/workorders/models.py:133
 #: templates/core/expenses.html:8 templates/customers/bookings.html:3
 #: templates/inventory/po_detail.html:12
 msgid "ملاحظة"
@@ -451,7 +451,7 @@ msgstr "Banan Auto"
 msgid "استقبال سيارة"
 msgstr "Receive a car"
 
-#: apps/core/ops_views.py:157 apps/core/views.py:177 templates/base.html:21
+#: apps/core/ops_views.py:157 apps/core/views.py:178 templates/base.html:21
 #: templates/base.html:81 templates/dashboard.html:11
 #: templates/workorders/list.html:2
 msgid "أوامر الشغل"
@@ -470,11 +470,11 @@ msgstr "Extended until %(d)s."
 msgid "تم حفظ شكل اللوحة."
 msgstr "Plate style saved."
 
-#: apps/core/views.py:146
+#: apps/core/views.py:147
 msgid "تم حفظ إعدادات الورشة."
 msgstr "Workshop settings saved."
 
-#: apps/core/views.py:182 templates/base.html:29 templates/base.html:83
+#: apps/core/views.py:183 templates/base.html:29 templates/base.html:83
 #: templates/customers/list.html:2 templates/dashboard.html:12
 msgid "العملاء"
 msgstr "Customers"
@@ -482,14 +482,19 @@ msgstr "Customers"
 #: apps/core/wamsg.py:7
 #, python-brace-format
 msgid "تم استلام سيارتك {plate} في {shop} وبدأنا بالفحص."
-msgstr "Your car {plate} has been received at {shop} and we've started the inspection."
+msgstr ""
+"Your car {plate} has been received at {shop} and we've started the "
+"inspection."
 
 #: apps/core/wamsg.py:8
 #, python-brace-format
 msgid ""
 "جهّزنا لك عرض السعر لسيارتك {plate}. تقدر تراجعه وتوافق عليه من الرابط:\n"
 "{url}"
-msgstr "We've prepared the quote for your car {plate}. You can review and approve it here:\n{url}"
+msgstr ""
+"We've prepared the quote for your car {plate}. You can review and approve it "
+"here:\n"
+"{url}"
 
 #: apps/core/wamsg.py:9
 #, python-brace-format
@@ -514,20 +519,26 @@ msgstr "Thank you for trusting {shop}. Drive safe."
 #: apps/core/wamsg.py:13
 #, python-brace-format
 msgid "تم إلغاء أمر الشغل الخاص بسيارتك {plate}. للاستفسار تواصل مع {shop}."
-msgstr "The work order for your car {plate} has been cancelled. Contact {shop} with any questions."
+msgstr ""
+"The work order for your car {plate} has been cancelled. Contact {shop} with "
+"any questions."
 
 #: apps/core/wamsg.py:19
 #, python-brace-format
 msgid ""
 "مرحباً {name}، حان موعد الصيانة الدورية لسيارتك {plate} في {shop}. نسعد "
 "بخدمتك."
-msgstr "Hello {name}, it's time for the routine service of your car {plate} at {shop}. We'd be happy to serve you."
+msgstr ""
+"Hello {name}, it's time for the routine service of your car {plate} at "
+"{shop}. We'd be happy to serve you."
 
 #: apps/core/wamsg.py:24
 #, python-brace-format
 msgid ""
 "مرحباً، استلمنا طلب حجزك لسيارتك {plate} بتاريخ {date}. نؤكد لك الموعد قريباً."
-msgstr "Hello, we've received your booking request for your car {plate} on {date}. We'll confirm the appointment shortly."
+msgstr ""
+"Hello, we've received your booking request for your car {plate} on {date}. "
+"We'll confirm the appointment shortly."
 
 #: apps/core/wamsg.py:29
 #, python-brace-format
@@ -1063,7 +1074,8 @@ msgstr "Could not reach the AI service, check the internet connection."
 
 #: apps/workorders/ai.py:157
 msgid "تعذّر إتمام الطلب الآن، حاول بعد قليل."
-msgstr "The request could not be completed right now, please try again shortly."
+msgstr ""
+"The request could not be completed right now, please try again shortly."
 
 #: apps/workorders/ai.py:159
 msgid "لم يكتمل الرد، أعد المحاولة أو غيّر المدخلات."
@@ -1078,7 +1090,7 @@ msgid "نوع الصورة غير مدعوم (JPG أو PNG أو WebP)."
 msgstr "Unsupported image type (JPG, PNG or WebP)."
 
 #: apps/workorders/ai.py:236 apps/workorders/ai.py:267
-#: apps/workorders/views.py:349
+#: apps/workorders/views.py:351
 msgid "الصورة كبيرة (الحد 5 ميجابايت)."
 msgstr "The photo is too large (5 MB max)."
 
@@ -1093,35 +1105,49 @@ msgstr "Vehicle"
 msgid "من المخزن"
 msgstr "From stock"
 
-#: apps/workorders/forms.py:53 apps/workorders/models.py:109
+#: apps/workorders/forms.py:55 apps/workorders/models.py:103
+#: templates/billing/detail.html:5 templates/inventory/list.html:4
+#: templates/inventory/po_detail.html:5 templates/workorders/track.html:9
+msgid "الكمية"
+msgstr "Quantity"
+
+#: apps/workorders/forms.py:56 apps/workorders/models.py:104
+msgid "سعر الوحدة"
+msgstr "Unit price"
+
+#: apps/workorders/forms.py:57
+msgid "من المخزن (اختياري)"
+msgstr "From stock (optional)"
+
+#: apps/workorders/forms.py:58 apps/workorders/models.py:109
 msgid "ضمان (أيام)"
 msgstr "Warranty (days)"
 
-#: apps/workorders/forms.py:64
+#: apps/workorders/forms.py:72
 msgid "اكتب البند والسعر أو اختر قطعة من المخزن."
 msgstr "Enter the item and price, or pick a part from stock."
 
-#: apps/workorders/forms.py:80
+#: apps/workorders/forms.py:88
 msgid "صورة توضيحية"
 msgstr "Illustrative photo"
 
-#: apps/workorders/forms.py:90
+#: apps/workorders/forms.py:98
 msgid "بدون صورة"
 msgstr "No photo"
 
-#: apps/workorders/forms.py:94
+#: apps/workorders/forms.py:102
 msgid "صورة"
 msgstr "Photo"
 
-#: apps/workorders/forms.py:95 apps/workorders/models.py:135
+#: apps/workorders/forms.py:103 apps/workorders/models.py:135
 msgid "المرحلة"
 msgstr "Stage"
 
-#: apps/workorders/forms.py:96 apps/workorders/models.py:136
+#: apps/workorders/forms.py:104 apps/workorders/models.py:136
 msgid "أظهرها للعميل في صفحة المتابعة"
 msgstr "Show it to the customer on the tracking page"
 
-#: apps/workorders/forms.py:98
+#: apps/workorders/forms.py:106
 msgid "ملاحظة على الصورة (اختياري)"
 msgstr "Photo note (optional)"
 
@@ -1174,7 +1200,7 @@ msgid "الحالة"
 msgstr "Status"
 
 #: apps/workorders/models.py:44 templates/reports/overview.html:21
-#: templates/workorders/detail.html:70
+#: templates/workorders/detail.html:74
 msgid "الفني"
 msgstr "Technician"
 
@@ -1199,16 +1225,6 @@ msgstr "Parts"
 #: templates/reports/overview.html:14
 msgid "النوع"
 msgstr "Type"
-
-#: apps/workorders/models.py:103 templates/billing/detail.html:5
-#: templates/inventory/list.html:4 templates/inventory/po_detail.html:5
-#: templates/workorders/track.html:9
-msgid "الكمية"
-msgstr "Quantity"
-
-#: apps/workorders/models.py:104
-msgid "سعر الوحدة"
-msgstr "Unit price"
 
 #: apps/workorders/models.py:105
 msgid "تكلفة الوحدة"
@@ -1250,85 +1266,85 @@ msgstr "Photo analysis"
 msgid "قراءة لوحة"
 msgstr "Plate reading"
 
-#: apps/workorders/views.py:110 apps/workorders/views.py:170
-#: apps/workorders/views.py:321
+#: apps/workorders/views.py:112 apps/workorders/views.py:172
+#: apps/workorders/views.py:323
 msgid "لا يمكن تعديل البنود بعد موافقة العميل."
 msgstr "Items cannot be changed after the customer approves."
 
-#: apps/workorders/views.py:119
+#: apps/workorders/views.py:121
 #, python-format
 msgid "تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط."
 msgstr "Warning: only %(q)s of \"%(name)s\" in stock."
 
-#: apps/workorders/views.py:122 apps/workorders/views.py:159
+#: apps/workorders/views.py:124 apps/workorders/views.py:161
 msgid "بيانات البند غير صحيحة: "
 msgstr "Invalid item details:"
 
-#: apps/workorders/views.py:147
+#: apps/workorders/views.py:149
 msgid "لا يمكن إضافة أعمال إضافية في هذه المرحلة."
 msgstr "Extra work cannot be added at this stage."
 
-#: apps/workorders/views.py:157
+#: apps/workorders/views.py:159
 msgid "أُرسل البند للعميل بانتظار موافقته (الرسالة جاهزة في صندوق الرسائل)."
 msgstr ""
 "The item was sent to the customer for approval (the message is ready in the "
 "message box)."
 
-#: apps/workorders/views.py:172
+#: apps/workorders/views.py:174
 msgid "الباقة منتهية أو مستهلكة."
 msgstr "The package has expired or is used up."
 
-#: apps/workorders/views.py:181
+#: apps/workorders/views.py:183
 msgid "تم استهلاك زيارة من الباقة."
 msgstr "One package visit redeemed."
 
-#: apps/workorders/views.py:303
+#: apps/workorders/views.py:305
 msgid "شخّص العطل أولاً ثم اطلب الشرح للعميل."
 msgstr "Diagnose the fault first, then ask for the customer explanation."
 
-#: apps/workorders/views.py:337
+#: apps/workorders/views.py:339
 #, python-format
 msgid "تمت إضافة %(n)s بند للعرض."
 msgstr "%(n)s items added to the quote."
 
-#: apps/workorders/views.py:354
+#: apps/workorders/views.py:356
 msgid "ارفع صورة صحيحة."
 msgstr "Upload a valid image."
 
-#: apps/workorders/views.py:411
+#: apps/workorders/views.py:413
 msgid "تم حفظ مناطق العطل."
 msgstr "Fault areas saved."
 
-#: apps/workorders/views.py:444
+#: apps/workorders/views.py:446
 msgid "لم تصل صورة."
 msgstr "No photo received."
 
-#: apps/workorders/views.py:467
+#: apps/workorders/views.py:469
 msgid "اكتب رقم اللوحة أو صوّرها."
 msgstr "Enter the plate number or take a photo of it."
 
-#: apps/workorders/views.py:469
+#: apps/workorders/views.py:471
 msgid "اكتب شكوى العميل (يمكنك الإملاء بالصوت)."
 msgstr "Enter the customer complaint (you can dictate it)."
 
-#: apps/workorders/views.py:471
+#: apps/workorders/views.py:473
 msgid "سيارة جديدة: أدخل اسم العميل وهاتفه."
 msgstr "New vehicle: enter the customer name and phone."
 
-#: apps/workorders/views.py:499
+#: apps/workorders/views.py:501
 #, python-format
 msgid "تم فتح الأمر، لكن التشخيص تعذّر: %(e)s"
 msgstr "The order was opened, but the diagnosis failed: %(e)s"
 
-#: apps/workorders/views.py:540
+#: apps/workorders/views.py:542
 msgid "المنصة مشغولة، أخلِها أولاً."
 msgstr "The bay is occupied, clear it first."
 
-#: apps/workorders/views.py:565
+#: apps/workorders/views.py:567
 msgid "المنصة مشغولة بسيارة أخرى."
 msgstr "The bay is occupied by another vehicle."
 
-#: apps/workorders/views.py:567
+#: apps/workorders/views.py:569
 msgid "لا يمكن وضع أمر منتهٍ على منصة."
 msgstr "A finished order cannot be placed on a bay."
 
@@ -1689,7 +1705,7 @@ msgstr "Plate styles"
 msgid "الرئيسية"
 msgstr "Home"
 
-#: templates/base.html:19
+#: templates/base.html:19 templates/base.html:20
 msgid "التشغيل"
 msgstr "Operations"
 
@@ -1707,7 +1723,7 @@ msgstr "OBD codes"
 msgid "طلبات الطوارئ"
 msgstr "Emergency requests"
 
-#: templates/base.html:27
+#: templates/base.html:27 templates/base.html:28
 msgid "العملاء والتواصل"
 msgstr "Customers & messages"
 
@@ -1729,7 +1745,7 @@ msgstr "Service packages"
 msgid "صندوق الرسائل"
 msgstr "Message box"
 
-#: templates/base.html:35
+#: templates/base.html:35 templates/base.html:36
 msgid "المالية والمخزن"
 msgstr "Finance & stock"
 
@@ -1751,7 +1767,7 @@ msgstr "Reports"
 msgid "المصروفات"
 msgstr "Expenses"
 
-#: templates/base.html:43
+#: templates/base.html:43 templates/base.html:44
 msgid "الإدارة"
 msgstr "Administration"
 
@@ -1881,7 +1897,7 @@ msgstr "Customer:"
 #: templates/billing/list.html:3 templates/core/expenses.html:2
 #: templates/inventory/po_detail.html:5 templates/inventory/po_detail.html:11
 #: templates/inventory/po_list.html:5 templates/reports/overview.html:24
-#: templates/workorders/detail.html:44 templates/workorders/track.html:9
+#: templates/workorders/detail.html:48 templates/workorders/track.html:9
 #: templates/workorders/track.html:11
 msgid "الإجمالي"
 msgstr "Total"
@@ -1926,7 +1942,7 @@ msgstr "Record payment"
 #: templates/billing/list.html:3 templates/customers/bookings.html:3
 #: templates/customers/packages.html:9 templates/customers/packages.html:18
 #: templates/customers/reminders.html:3 templates/roadside/detail.html:22
-#: templates/roadside/list.html:4 templates/workorders/detail.html:69
+#: templates/roadside/list.html:4 templates/workorders/detail.html:73
 #: templates/workorders/quick.html:12
 msgid "العميل"
 msgstr "Customer"
@@ -2012,7 +2028,7 @@ msgid "ملاحظة (اختياري)"
 msgstr "Note (optional)"
 
 #: templates/core/expenses.html:7 templates/workorders/bays.html:3
-#: templates/workorders/detail.html:46
+#: templates/workorders/detail.html:50
 msgid "إضافة"
 msgstr "Add"
 
@@ -2116,7 +2132,7 @@ msgstr "Work order"
 msgid "أضف سيارة للعميل أولاً."
 msgstr "Add a vehicle for the customer first."
 
-#: templates/customers/detail.html:7 templates/workorders/detail.html:72
+#: templates/customers/detail.html:7 templates/workorders/detail.html:76
 msgid "باقات العميل"
 msgstr "Customer packages"
 
@@ -2249,7 +2265,7 @@ msgid "أو عند"
 msgstr "or at"
 
 #: templates/customers/passport.html:13 templates/customers/passport.html:14
-#: templates/workorders/detail.html:70 templates/workorders/quick.html:31
+#: templates/workorders/detail.html:74 templates/workorders/quick.html:31
 msgid "كم"
 msgstr "km"
 
@@ -2289,13 +2305,15 @@ msgstr "Periodic service reminders"
 msgid ""
 "سيارات يحين موعد صيانتها بالتاريخ (خلال 30 يوماً) أو بالعداد — تُحسب تلقائياً "
 "عند التسليم"
-msgstr "Cars due for service by date (within 30 days) or by mileage, calculated automatically at delivery"
+msgstr ""
+"Cars due for service by date (within 30 days) or by mileage, calculated "
+"automatically at delivery"
 
 #: templates/customers/reminders.html:3
 msgid "الموعد"
 msgstr "Date"
 
-#: templates/customers/reminders.html:3 templates/workorders/detail.html:70
+#: templates/customers/reminders.html:3 templates/workorders/detail.html:74
 #: templates/workorders/quick.html:31
 msgid "العداد"
 msgstr "Odometer"
@@ -3446,11 +3464,27 @@ msgstr "Warranty"
 msgid "مخزن)"
 msgstr "stock)"
 
+#: templates/workorders/detail.html:41
+msgid "الكمية × سعر الوحدة"
+msgstr "Quantity × unit price"
+
 #: templates/workorders/detail.html:43
 msgid "لا توجد بنود بعد."
 msgstr "No items yet."
 
+#: templates/workorders/detail.html:45
+msgid "بنود معتمدة"
+msgstr "Approved lines"
+
+#: templates/workorders/detail.html:46
+msgid "بانتظار موافقة العميل (غير محسوب)"
+msgstr "Awaiting customer approval (not counted)"
+
 #: templates/workorders/detail.html:47
+msgid "رفضها العميل (غير محسوب)"
+msgstr "Declined by customer (not counted)"
+
+#: templates/workorders/detail.html:51
 msgid ""
 "اختر قطعة من المخزن ليتعبأ سعرها وتتخصم عند التسليم، أو اكتب البند يدوياً. "
 "بعد إضافة البنود حوّل الحالة إلى «بانتظار موافقة العميل» وأرسل له رابط "
@@ -3460,97 +3494,97 @@ msgstr ""
 "the item manually. After adding items, move the status to Awaiting customer "
 "approval and send the customer the tracking link."
 
-#: templates/workorders/detail.html:48
+#: templates/workorders/detail.html:52
 msgid "عمل إضافي يحتاج موافقة العميل"
 msgstr "Extra work needing customer approval"
 
-#: templates/workorders/detail.html:49
+#: templates/workorders/detail.html:53
 msgid "أرسل للموافقة"
 msgstr "Send for approval"
 
-#: templates/workorders/detail.html:50
+#: templates/workorders/detail.html:54
 msgid "لا يدخل البند في الإجمالي حتى يوافق العميل من رابط المتابعة."
 msgstr ""
 "The line is not counted in the total until the customer approves it from the "
 "tracking link."
 
-#: templates/workorders/detail.html:53
+#: templates/workorders/detail.html:57
 msgid "صور العطل"
 msgstr "Fault photos"
 
-#: templates/workorders/detail.html:54
+#: templates/workorders/detail.html:58
 msgid "أظهرها للعميل"
 msgstr "Show to customer"
 
-#: templates/workorders/detail.html:54
+#: templates/workorders/detail.html:58
 msgid "رفع"
 msgstr "Upload"
 
-#: templates/workorders/detail.html:56
+#: templates/workorders/detail.html:60
 msgid "مرئية للعميل — إخفاء"
 msgstr "Visible to customer: hide"
 
-#: templates/workorders/detail.html:56
+#: templates/workorders/detail.html:60
 msgid "إظهار للعميل"
 msgstr "Show to customer"
 
-#: templates/workorders/detail.html:57
+#: templates/workorders/detail.html:61
 msgid "حلّل الصورة"
 msgstr "Analyse photo"
 
-#: templates/workorders/detail.html:59
+#: templates/workorders/detail.html:63
 msgid "الخطوات التالية"
 msgstr "Next steps"
 
-#: templates/workorders/detail.html:60
+#: templates/workorders/detail.html:64
 msgid "لا توجد صور."
 msgstr "No photos."
 
-#: templates/workorders/detail.html:65
+#: templates/workorders/detail.html:69
 msgid "خريطة العطل"
 msgstr "Fault map"
 
-#: templates/workorders/detail.html:67
+#: templates/workorders/detail.html:71
 msgid "الذهبي: نتيجة التشخيص الذكي (الأغمق"
 msgstr "Gold: AI diagnosis result (darker"
 
-#: templates/workorders/detail.html:67
+#: templates/workorders/detail.html:71
 msgid "الأرجح)"
 msgstr "more likely)"
 
-#: templates/workorders/detail.html:67
+#: templates/workorders/detail.html:71
 msgid "الإطار الكحلي: ما حدده المستقبِل"
 msgstr "Navy outline: marked by the advisor"
 
-#: templates/workorders/detail.html:68
+#: templates/workorders/detail.html:72
 msgid "حفظ المناطق"
 msgstr "Save areas"
 
-#: templates/workorders/detail.html:71 templates/workorders/quick.html:15
+#: templates/workorders/detail.html:75 templates/workorders/quick.html:15
 msgid "الشكوى"
 msgstr "Complaint"
 
-#: templates/workorders/detail.html:73
+#: templates/workorders/detail.html:77
 msgid "متبقية"
 msgstr "left"
 
-#: templates/workorders/detail.html:74
+#: templates/workorders/detail.html:78
 msgid "استهلاك زيارة"
 msgstr "Redeem a visit"
 
-#: templates/workorders/detail.html:75
+#: templates/workorders/detail.html:79
 msgid "تقييم العميل"
 msgstr "Customer rating"
 
-#: templates/workorders/detail.html:76
+#: templates/workorders/detail.html:80
 msgid "التواصل مع العميل"
 msgstr "Customer contact"
 
-#: templates/workorders/detail.html:77
+#: templates/workorders/detail.html:81
 msgid "إرسال الحالة على واتساب"
 msgstr "Send status on WhatsApp"
 
-#: templates/workorders/detail.html:78
+#: templates/workorders/detail.html:82
 msgid "رابط متابعة العميل:"
 msgstr "Customer tracking link:"
 

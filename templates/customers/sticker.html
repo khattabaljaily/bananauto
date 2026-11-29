@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}{% load static %}{% block content %}
 <div class="pagehead noprint"><div><h1>{% translate "ملصق جواز السيارة" %}</h1><div class="sub">{% translate "اطبعه والصقه على الزجاج الأمامي — العميل يمسحه ليرى سجله ويحجز" %}</div></div><button class="btn" onclick="window.print()">{% translate "طباعة" %}</button></div>
-<div class="card" style="width:340px;margin:0 auto;text-align:center;border:2px solid var(--navy)">
-{% if request.workshop.logo %}<img src="{{ request.workshop.logo.url }}" alt="" style="height:46px;margin-bottom:10px">{% else %}<img src="{% static 'img/wordmark-navy.png' %}" alt="" style="height:42px;margin-bottom:10px">{% endif %}<div style="font-weight:800;color:var(--navy)">{{ request.workshop.name }}</div>
+<div class="card stk" style="width:340px;max-width:100%;margin:0 auto;text-align:center">
+{% if request.workshop.logo %}<img src="{{ request.workshop.logo.url }}" alt="" style="height:54px;max-width:100%;object-fit:contain;margin-bottom:8px"><div style="font-weight:800">{{ request.workshop.name }}</div>{% else %}<div style="font-weight:900;font-size:1.35rem;line-height:1.3">{{ request.workshop.name }}</div>{% endif %}
 <div style="margin:12px 0">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}</div>
 <div class="qrbox" style="width:190px;margin:0 auto">{{ qr_svg|safe }}</div>
 <p style="margin:12px 0 2px;font-weight:700">{% translate "امسح لمتابعة صيانة سيارتك" %}</p><p class="muted" style="font-size:.8rem;margin:0">{% translate "وللحجز بدون اتصال" %}</p>{% with ep=request.workshop.emergency_phone|default:request.workshop.phone %}{% if ep %}<p style="margin:10px 0 0;font-weight:800;border-top:1px dashed var(--line);padding-top:8px">{% translate "طوارئ / سحب" %}: <bdi dir="ltr">{{ ep }}</bdi></p>{% endif %}{% endwith %}</div>{% endblock %}

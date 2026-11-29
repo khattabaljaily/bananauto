@@ -95,6 +95,8 @@ def order_detail(request, pk):
         'track_url': track_url,
         'wa_status_text': status_text(o.status, **ctx),
         'extra_form': ExtraItemForm(workshop=request.workshop, order=o),
+        'pending_total': sum((i.total for i in o.items.all() if i.approval == 'pending'), Decimal('0')),
+        'declined_total': sum((i.total for i in o.items.all() if i.approval == 'declined'), Decimal('0')),
         'can_extra': o.status in ('approved', 'in_progress', 'ready') and not hasattr(o, 'invoice'),
         'warranties': active_warranties(o.vehicle)[:6],
         'packages': [p for p in o.customer.packages.select_related('package') if p.is_valid],

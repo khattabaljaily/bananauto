@@ -12,6 +12,7 @@ from apps.inventory.models import Part
 from apps.roadside.models import RoadsideRequest
 from apps.workorders.models import PIPELINE, Bay, ServiceRating, WorkOrder, WorkOrderItem
 from .dates import day_range
+from .templatetags.bidi import ltr_isolate
 from .decorators import workshop_required
 from django.utils.translation import gettext as _
 
@@ -177,7 +178,7 @@ def search(request):
             groups.append({'label': _('أوامر الشغل'), 'items': items})
         if request.user.role in STAFF:
             customers = Customer.objects.filter(workshop=ws).filter(Q(name__icontains=q) | Q(phone__icontains=q) | Q(vehicles__plate__icontains=q)).distinct()[:5]
-            items = [{'title': c.name, 'sub': c.phone, 'url': reverse('customers:detail', args=[c.pk])} for c in customers]
+            items = [{'title': c.name, 'sub': ltr_isolate(c.phone), 'url': reverse('customers:detail', args=[c.pk])} for c in customers]
             if items:
                 groups.append({'label': _('العملاء'), 'items': items})
     return JsonResponse({'groups': groups})
