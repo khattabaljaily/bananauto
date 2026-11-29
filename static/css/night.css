@@ -1179,3 +1179,32 @@ html.day .ba-spinner{background:rgba(255,255,255,.97)}
 @keyframes ba-pulse{50%{transform:scale(.88);opacity:.75}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(prefers-reduced-motion:reduce){.ba-spinner__ring:before{animation-duration:2s}.ba-spinner__ring img{animation:none}}
+
+/* compact dashboard: slim KPI tiles (icon + number on one row, label below) and tighter charts, so the live floor peeks in */
+.hello{margin-bottom:14px}
+.tiles{gap:12px;margin-bottom:12px}
+.tile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;row-gap:2px;min-height:0;padding:12px 16px}
+.tile .ti{width:36px;height:36px;border-radius:11px;margin:0}
+.tile .ti svg{width:18px;height:18px}
+.tile b{font-size:1.75rem;line-height:1}
+.tile span{grid-column:1/-1;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile:has(.sp){padding-bottom:12px}
+.tile .sp{height:26px;opacity:.35}
+.tile:after{width:80px;height:80px;top:-26px;inset-inline-end:-26px}
+.duo{gap:12px}
+.ch{margin-bottom:4px}
+.ringc{padding:14px 18px}
+.rbody{gap:18px}
+.ring{width:clamp(130px,10vw,168px);height:clamp(130px,10vw,168px)}
+.ring .ctr b{font-size:clamp(2.8rem,3.3vw,4rem)}
+.ring .ctr small{font-size:.78rem}
+.ring .ctr small{font-size:.78rem;margin-top:2px}
+.legend{gap:6px}
+.legend a{padding:6px 12px;font-size:.86rem}
+.legend em{font-size:1rem}
+.rev{padding:14px 18px 6px}
+.rev .tot{font-size:2rem}
+.rev svg.ch2{min-height:110px;margin-top:6px}
+.days{padding-bottom:4px}
+.sech{margin:20px 4px 10px}
+@media(max-width:700px){.tile{padding:10px 12px}.tile .ti{width:32px;height:32px;margin:0}.tile b{font-size:1.4rem}.tile span{font-size:.76rem}.ringc,.rev{padding:14px}}
