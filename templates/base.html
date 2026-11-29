@@ -67,6 +67,8 @@
     </div>
   </header></div>
   <main class="page">
+    {% if request.workshop %}{% with ws=request.workshop %}<div class="printhead" aria-hidden="true"><div class="ph-b">{% if ws.logo %}<img src="{{ ws.logo.url }}" alt="">{% else %}<span class="mono">{{ ws.name|first }}</span>{% endif %}<div><b>{{ ws.name }}</b><small>{% if ws.phone %}<bdi dir="ltr">{{ ws.phone }}</bdi>{% endif %}{% if ws.phone and ws.address %} · {% endif %}{{ ws.address }}</small></div></div>
+    <div class="ph-m">{% if ws.tax_number %}{% translate "الرقم الضريبي:" %} <bdi dir="ltr">{{ ws.tax_number }}</bdi><br>{% endif %}<bdi dir="ltr">{% now "Y-m-d H:i" %}</bdi> · {{ user.display_name }}</div></div>{% endwith %}{% endif %}
     {% if request.workshop.subscription_expired and user.role == 'owner' %}<div class="msg error">{% translate "انتهى اشتراك الورشة في" %} {{ request.workshop.subscription_ends|date:"Y-m-d" }}. {% translate "تواصل مع بنان للتجديد." %}</div>{% endif %}
     {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
     {% block content %}{% endblock %}

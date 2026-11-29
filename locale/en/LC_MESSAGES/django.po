@@ -3769,3 +3769,12 @@ msgstr "Loading…"
 
 msgid "حساب جديد"
 msgstr "New account"
+
+msgid "مدفوعة جزئياً"
+msgstr "Partially paid"
+
+msgid "غير مدفوعة"
+msgstr "Unpaid"
+
+msgid "شكراً لثقتكم"
+msgstr "Thank you for your business"

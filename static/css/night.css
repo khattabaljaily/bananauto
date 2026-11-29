@@ -877,7 +877,7 @@ th.dt-orderable-none .dt-column-order,th.no-sort .dt-column-order{display:none}
 html.day .dt-paging-button,html.day .pager .pb{background:#fff}
 @media(max-width:991px){.card:has(.dt-container){overflow-x:auto}}
 
-@media(max-width:760px){
+@media screen and (max-width:760px){  /* screen only: on paper tables stay tables */
   /* the cards are the surface: drop the outer card box around a table, keep its heading */
   .card:has(table.dt){padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;overflow:visible}
   .card:has(table.dt):before{display:none}

@@ -15,24 +15,36 @@ from apps.workorders.models import WorkOrder
 from .forms import PaymentForm
 from .models import Invoice
 from django.utils import translation
-from django.utils.translation import gettext as _, gettext_noop as N_
+from django.utils.html import format_html
+from django.utils.translation import gettext as _, gettext_noop
 
-# printed-invoice captions; msgids are Arabic, ``N_`` only marks them for makemessages
+# printed-invoice captions; msgids are Arabic. Spelled ``gettext_noop`` (not an alias) so makemessages extracts them.
 INVOICE_LABELS = {
-    'invoice': N_('فاتورة'), 'date': N_('التاريخ'), 'customer': N_('العميل'), 'vehicle': N_('السيارة'), 'plate': N_('اللوحة'),
-    'item': N_('البند'), 'qty': N_('الكمية'), 'price': N_('السعر'), 'amount': N_('الإجمالي'), 'subtotal': N_('الإجمالي الفرعي'),
-    'discount': N_('الخصم'), 'total': N_('الإجمالي'), 'paid': N_('المدفوع'), 'balance': N_('المتبقي'), 'tax': N_('الرقم الضريبي:'),
-    'scan': N_('امسح الرمز للتحقق من صحة الفاتورة'), 'pay': N_('طريقة الدفع'), 'payments': N_('الدفعات'), 'order': N_('أمر شغل'),
+    'invoice': gettext_noop('فاتورة'), 'date': gettext_noop('التاريخ'), 'customer': gettext_noop('العميل'),
+    'vehicle': gettext_noop('السيارة'), 'plate': gettext_noop('اللوحة'), 'item': gettext_noop('البند'),
+    'qty': gettext_noop('الكمية'), 'price': gettext_noop('السعر'), 'amount': gettext_noop('الإجمالي'),
+    'subtotal': gettext_noop('الإجمالي الفرعي'), 'discount': gettext_noop('الخصم'), 'total': gettext_noop('الإجمالي'),
+    'paid': gettext_noop('المدفوع'), 'balance': gettext_noop('المتبقي'), 'tax': gettext_noop('الرقم الضريبي:'),
+    'scan': gettext_noop('امسح الرمز للتحقق من صحة الفاتورة'), 'pay': gettext_noop('طريقة الدفع'),
+    'payments': gettext_noop('الدفعات'), 'order': gettext_noop('أمر شغل'), 'method': gettext_noop('الطريقة'),
+    'vin': gettext_noop('رقم الشاسيه'), 'odometer': gettext_noop('قراءة العداد (كم)'),
+    'st_paid': gettext_noop('مدفوعة'), 'st_partial': gettext_noop('مدفوعة جزئياً'),
+    'st_unpaid': gettext_noop('غير مدفوعة'), 'thanks': gettext_noop('شكراً لثقتكم'),
 }
 
 
+def _en(msgid):
+    with translation.override('en'):
+        return translation.gettext(msgid)
+
+
 def _labels(mode):
-    """Caption per key in 'ar', 'en', or both ("عربي / English")."""
+    """Caption per key in 'ar', 'en', or both (Arabic first, English in a smaller ``<i>`` the sheet styles)."""
     out = {}
     for k, msgid in INVOICE_LABELS.items():
-        with translation.override('en'):
-            en = translation.gettext(msgid)
-        out[k] = msgid if mode == 'ar' else en if mode == 'en' else (msgid if en == msgid else f'{msgid} / {en}')
+        en = _en(msgid)
+        out[k] = msgid if mode == 'ar' else en if mode == 'en' else (
+            msgid if en == msgid else format_html('{}<i lang="en" dir="ltr">{}</i>', msgid, en))
     return out
 
 
@@ -79,9 +91,21 @@ def invoice_print(request, pk):
     verify_url = request.build_absolute_uri(f'/i/{inv.token}/')
     buf = io.BytesIO()
     qrcode.make(verify_url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
+    methods = dict(inv.payments.model.METHODS)
+    payments = []
+    for p in inv.payments.all():
+        lazy = methods.get(p.method, p.method)
+        with translation.override('ar'):
+            ar = str(lazy)
+        with translation.override('en'):
+            en = str(lazy)
+        payments.append({'p': p, 'method': ar if mode == 'ar' else en if mode == 'en' else f'{ar} · {en}'})
+    status = 'paid' if inv.balance <= 0 else 'partial' if inv.paid > 0 else 'unpaid'
+    L = _labels(mode)
     return render(request, 'billing/print.html', {
-        'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.filter(approval='approved'), 'payments': inv.payments.all(),
-        'qr_svg': buf.getvalue().decode(), 'L': _labels(mode), 'mode': mode, 'rtl': mode != 'en'})
+        'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.filter(approval='approved'), 'payments': payments,
+        'qr_svg': buf.getvalue().decode(), 'L': L, 'mode': mode, 'rtl': mode != 'en', 'status': status,
+        'status_label': L['st_' + status], 'title': INVOICE_LABELS['invoice'] if mode == 'ar' else _en(INVOICE_LABELS['invoice'])})
 
 
 @workshop_required(roles=STAFF)

@@ -228,7 +228,15 @@ class InvoicePrintTests(TestCase):
     def test_default_is_bilingual_and_bad_value_falls_back(self):
         for params in ({}, {'lang': 'xx'}):
             r = self.client.get(self.url, params)
-            self.assertContains(r, 'الإجمالي الفرعي / Subtotal')
+            self.assertContains(r, 'الإجمالي الفرعي<i lang="en" dir="ltr">Subtotal</i>')
+
+    def test_status_and_payments_shown_in_sheet_language(self):
+        Payment.objects.create(invoice=self.inv, amount=50, method='card')
+        r = self.client.get(self.url, {'lang': 'en'})
+        self.assertContains(r, 'Partially paid')
+        self.assertContains(r, 'Card')
+        r = self.client.get(self.url, {'lang': 'ar'})
+        self.assertContains(r, 'مدفوعة جزئياً')
 
     def test_amounts_match_invoice(self):
         r = self.client.get(self.url, {'lang': 'en'})
