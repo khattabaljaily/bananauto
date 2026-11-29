@@ -198,6 +198,8 @@ a.kpi:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
 .pub{min-height:100vh;display:flex;flex-direction:column}
 .pubbar{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
 .pubbar img{height:36px}.pubbar b{font-weight:800}.pubbar small{display:block;color:#9fb0c7;font-weight:500;font-size:.75rem}
+.hcard{justify-content:center}
+@media(max-width:560px){.hcard{text-align:center}.hcard>div{flex:1 1 100%!important}}
 .pubbar .brand{color:#fff}.pubbar .lockup b{color:#fff}
 .pubbar .wlogo{height:38px;width:auto;background:#fff;border-radius:9px;padding:3px 10px}
 .pubbody{flex:1;display:grid;place-items:center;padding:24px 16px}

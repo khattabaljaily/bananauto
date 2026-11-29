@@ -4,7 +4,7 @@
 <div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}<p class="muted" style="margin:8px 0 0">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</p></div>
 <a class="btn danger block" style="margin-top:16px;padding:13px" href="{% url 'sos' v.token %}"><svg class="ico"><use href="#i-alert"/></svg>{% translate "تعطلت في الطريق؟ اطلب المساعدة" %}</a>
 {% if warranties %}<div class="card"><h2>{% translate "ضماناتك السارية" %}</h2>{% for w, ends in warranties %}<div class="row" style="padding:6px 0"><span>{{ w.description }}</span><b>{% translate "حتى" %} {{ ends|date:"Y-m-d" }}</b></div>{% endfor %}</div>{% endif %}
-<div class="card" style="margin-top:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+<div class="card hcard" style="margin-top:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
 <svg viewBox="0 0 120 120" width="120" height="120" style="flex:none"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/>
 <circle cx="60" cy="60" r="52" fill="none" stroke="{% if score >= 65 %}var(--navy){% elif score >= 40 %}var(--amber){% else %}var(--bad){% endif %}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ dash }} {{ circ }}" transform="rotate(-90 60 60)"/>
 <text x="60" y="58" text-anchor="middle" font-size="30" font-weight="800" fill="var(--navy)" font-family="Cairo">{{ score }}</text><text x="60" y="78" text-anchor="middle" font-size="11" fill="var(--slate)">{% translate "من 100" %}</text></svg>
