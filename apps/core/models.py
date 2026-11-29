@@ -1,5 +1,5 @@
 from django.db import models
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
 
 
 CURRENCIES = [('QAR', _('ريال قطري QAR')), ('SAR', _('ريال سعودي SAR')), ('AED', _('درهم إماراتي AED')), ('KWD', _('دينار كويتي KWD')),
@@ -98,7 +98,12 @@ class PlateStyle(models.Model):
         ordering = ['position', 'id']
 
     def __str__(self):
-        return self.name_ar
+        return self.display_name
+
+    @property
+    def display_name(self):
+        """The name in the interface language (the built-in plate kinds are translated; a name the platform owner adds shows as typed)."""
+        return gettext(self.name_ar)
 
 
 class Expense(WorkshopOwned):

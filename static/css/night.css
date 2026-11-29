@@ -604,7 +604,9 @@ body{font-size:14px}
   .topwrap{padding:10px 10px 0}
   .nb{grid-template-columns:auto minmax(0,1fr) auto;height:58px;gap:8px;padding:0 8px;border-radius:18px}
   .nb .search{min-width:0;height:42px;padding:0 12px;gap:8px}
-  .nb .search .lbl2{font-size:.85rem}
+  /* on phones the search is one square icon button, the same size as its neighbours (the label squeezed it into an odd pill) */
+  .nb .search{width:42px;min-width:42px;padding:0;gap:0;justify-content:center;justify-self:start;border-radius:13px}
+  .nb .search .lbl2,.nb .search kbd{display:none}
   .nb .act{gap:6px}.nb .av{display:none}
   .ib,.go{width:42px;height:42px;padding:0;justify-content:center;border-radius:13px}
   .go span{display:none}

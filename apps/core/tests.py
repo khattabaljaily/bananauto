@@ -317,3 +317,36 @@ class MoneyAndSearchTests(TestCase):
         self.assertNotIn('nav-label', page)
         self.assertNotIn('toggleTheme', page)
         self.assertIn('id="palette"', page)
+
+
+class PlateNameLanguageTests(TestCase):
+    """The built-in plate kinds follow the interface language, and the private plate is not listed twice."""
+
+    def test_names_follow_the_interface_language(self):
+        from django.utils import translation
+        from apps.core.models import PlateStyle
+        taxi = PlateStyle.objects.get(code='taxi')
+        with translation.override('en'):
+            self.assertEqual(str(taxi), 'Taxi')
+        with translation.override('ar'):
+            self.assertEqual(str(taxi), 'أجرة (تاكسي)')
+
+    def test_vehicle_form_lists_private_once(self):
+        from django.utils import translation
+        from apps.customers.forms import VehicleForm
+        with translation.override('en'):
+            labels = [str(l) for _v, l in VehicleForm().fields['plate_style'].choices]
+        self.assertEqual(labels[0], 'Private (default)')
+        self.assertNotIn('Private', labels[1:])
+        self.assertNotIn('خصوصي', labels)
+        self.assertIn('Taxi', labels)
+
+
+class StickerLinkTests(TestCase):
+    def test_sticker_has_a_tap_link_that_is_not_printed(self):
+        from apps.workorders.tests import make_shop
+        ws, owner, c, v = make_shop('S')
+        self.client.login(username=owner.username, password='pass123')
+        r = self.client.get(reverse('customers:sticker', args=[v.pk]))
+        self.assertContains(r, 'href="http://testserver/v/%s/"' % v.token)
+        self.assertContains(r, 'class="noprint" style="margin:10px 0 0"')

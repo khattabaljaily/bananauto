@@ -20,5 +20,6 @@ class VehicleForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['plate_style'].queryset = PlateStyle.objects.filter(is_active=True)
+        # the plain private plate is the empty choice below ("Private (default)"), so it is not listed twice
+        self.fields['plate_style'].queryset = PlateStyle.objects.filter(is_active=True).exclude(code='private')
         self.fields['plate_style'].empty_label = _('خصوصي (الافتراضي)')

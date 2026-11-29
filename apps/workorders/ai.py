@@ -154,10 +154,23 @@ def _usage(response_usage):
                            provider='anthropic', model=settings.AI_MODEL)
 
 
+EN_RULE = ("\n\nIMPORTANT — OUTPUT LANGUAGE: the user's interface is English. The instructions above are written in Arabic, but write "
+           "EVERY free-text value of your answer (meanings, causes, checks, questions, suggestions, notes, messages) in clear, simple "
+           "English, using terms a garage technician knows. Keep the technical field values exactly as the schema defines them.")
+
+
+def _in_user_language(system):
+    """The prompts are Arabic; an English interface must not receive Arabic answers."""
+    if system is not PLATE_SYSTEM and (translation.get_language() or 'ar').startswith('en'):
+        return system + EN_RULE
+    return system
+
+
 def _ask(content, system, schema=None, client=None, max_tokens=16000):
     """One AI call. Returns (text_or_dict, usage) where usage has input_tokens, output_tokens, provider and model.
     Text requests go to the chosen text provider; requests that carry an image (a list of blocks) go to Claude.
     Raises DiagnosisError with an Arabic message."""
+    system = _in_user_language(system)
     vision = isinstance(content, list)
     if client is None:
         if vision and not vision_enabled():

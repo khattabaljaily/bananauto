@@ -316,3 +316,23 @@ class SchemaConformTests(TestCase):
         for bad in ({'a': 'z', 'n': 1}, {'a': 'x'}, {'a': 'x', 'n': 'abc'}, {'a': 'x', 'n': True}, {'a': 'x', 'n': 1, 'l': 'no'}, 'text'):
             with self.assertRaises(ValueError):
                 ai._conform(bad, s)
+
+
+class AiLanguageTests(TestCase):
+    """An English interface must get English AI answers; the Arabic prompts stay as they are for Arabic users."""
+
+    def test_english_interface_adds_the_english_output_rule(self):
+        from django.utils import translation
+        from . import ai
+        with translation.override('en'):
+            for prompt in (ai.SYSTEM_PROMPT, ai.OBD_SYSTEM, ai.PHOTO_SYSTEM, ai.EXPLAIN_SYSTEM):
+                out = ai._in_user_language(prompt)
+                self.assertTrue(out.startswith(prompt))
+                self.assertIn('English', out)
+            self.assertEqual(ai._in_user_language(ai.PLATE_SYSTEM), ai.PLATE_SYSTEM)   # plate reading has no prose
+
+    def test_arabic_interface_keeps_the_prompt_untouched(self):
+        from django.utils import translation
+        from . import ai
+        with translation.override('ar'):
+            self.assertEqual(ai._in_user_language(ai.OBD_SYSTEM), ai.OBD_SYSTEM)

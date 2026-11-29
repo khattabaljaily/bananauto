@@ -35,8 +35,8 @@ msgid "البريد الإلكتروني"
 msgstr "Email"
 
 #: apps/accounts/forms.py:17
-msgid "اختياري، لاستعادة كلمة المرور إذا نسيتها."
-msgstr "Optional, to recover your password if you forget it."
+msgid "اختياري، لاستقبال رسائل الحساب (الاستلام والتفعيل) واستعادة كلمة المرور إذا نسيتها."
+msgstr "Optional, to receive account e-mails (sign-up received, activation) and to recover your password if you forget it."
 
 #: apps/accounts/forms.py:25 apps/console/forms.py:30
 msgid "بالإنجليزية، بدون مسافات."
@@ -6815,3 +6815,44 @@ msgstr "Submit rating"
 
 #~ msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)"
 #~ msgstr "Feature disabled (Claude key not set)"
+
+# built-in licence plate kinds (PlateStyle.name_ar)
+
+msgid "خصوصي"
+msgstr "Private"
+
+msgid "أجرة (تاكسي)"
+msgstr "Taxi"
+
+msgid "شرطة"
+msgstr "Police"
+
+msgid "تصدير"
+msgstr "Export"
+
+msgid "نقل تجاري خاص"
+msgstr "Private commercial"
+
+msgid "نقل عام (حافلات)"
+msgstr "Public transport (buses)"
+
+msgid "ليموزين"
+msgstr "Limousine"
+
+msgid "شاحنة / نقل ثقيل"
+msgstr "Truck / heavy transport"
+
+msgid "دبلوماسي"
+msgstr "Diplomatic"
+
+msgid "حكومي"
+msgstr "Government"
+
+msgid "الجيش (القوات المسلحة)"
+msgstr "Army (armed forces)"
+
+msgid "اضغط هنا لفتح الصفحة"
+msgstr "Tap here to open the page"
+
+msgid "من نفس الهاتف لا يمكن مسح الرمز، فافتح الرابط مباشرة."
+msgstr "You cannot scan a code on the same phone, so open the link directly."
