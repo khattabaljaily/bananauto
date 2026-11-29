@@ -977,3 +977,6 @@ html.day .ngh:hover{background:var(--paper);color:var(--ink)}
 .pagehead .btn .ico{width:16px;height:16px}
 .pagehead>.inline{flex-wrap:wrap;gap:8px}
 @media(max-width:991px){.pagehead>.inline>.btn,.pagehead>.inline>form{flex:1 1 auto!important}.pagehead>.inline>form .btn{width:100%}}
+/* group chevron: a stroked icon like every other one (it was drawn as a black fill, invisible on the dark menu) */
+.ngh .chev{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;color:var(--slate)}
+.ngh:hover .chev,.ngrp.open .ngh .chev{color:var(--amber)}
