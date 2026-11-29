@@ -1,13 +1,12 @@
 {% load i18n %}{% load static %}<!doctype html>
-<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<html class="day" lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
 <head>{% include "_head.html" %}<link rel="stylesheet" href="{% static 'css/garage.css' %}?v=14"><title>{% block title %}{% translate "بنان أوتو" %}{% endblock %}</title></head>
 <body class="authpage">{% include "_sprite.html" %}
 <div class="auth">
   <main class="auth-form">
     <header class="auth-top">
       <a class="auth-brand" href="{% url 'login' %}"><img class="m-night" src="{% static 'img/mark-white.png' %}" alt=""><img class="m-day" src="{% static 'img/mark.png' %}" alt=""><span><b>{% translate "بنان أوتو" %}</b><small>{% translate "نظام إدارة ورش السيارات" %}</small></span></a>
-      <div class="auth-tools">{% include "_lang.html" %}
-      <button class="ib" type="button" data-theme-toggle title="{% translate "الوضع النهاري / الليلي" %}" aria-label="{% translate "تبديل وضع العرض" %}"><svg class="ico t-moon"><use href="#i-sun"/></svg><svg class="ico t-sun"><use href="#i-moon"/></svg></button></div>
+      <div class="auth-tools">{% include "_lang.html" %}</div>
     </header>
     {% block pitch %}<div class="auth-pitch">
       <h2>{% translate "ورشتك كلها" %}<br><em class="neon">{% translate "في شاشة واحدة." %}</em></h2>
