@@ -59,7 +59,7 @@
     zone.addEventListener('drop',function(e){e.preventDefault();zone.classList.remove('over');
       var id=e.dataTransfer.getData('text/plain')||dragId;if(!id)return;
       var fd=new FormData();fd.append('order',id);fd.append('bay',bay);fd.append('csrfmiddlewaretoken',token);
-      fetch('{% url "orders:bay_assign" %}',{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'}}).then(function(r){return r.json()}).then(function(j){
+      BaSpinner.fetch('{% url "orders:bay_assign" %}',{method:'POST',body:fd,headers:{'X-Requested-With':'fetch'}}).then(function(r){return r.json()}).then(function(j){
         if(j.ok)location.reload();else{var t=document.getElementById('toast');t.textContent=j.error;t.style.display='';setTimeout(function(){t.style.display='none'},3500);}});
     });
   }

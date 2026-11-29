@@ -37,7 +37,7 @@
   // submit: ignition, then go
   document.querySelectorAll('.auth-form form').forEach(function(f){
     f.addEventListener('submit',function(e){if(reduce||f.dataset.go)return;e.preventDefault();f.dataset.go=1;
-      off('shy');on('beam');on('ignite');setTimeout(function(){f.submit()},650)})});
+      off('shy');on('beam');on('ignite');setTimeout(function(){if(window.BaSpinner&&navigator.onLine)BaSpinner.show();f.submit()},650)})});
   addEventListener('pageshow',function(e){if(e.persisted){off('ignite');document.querySelectorAll('form[data-go]').forEach(function(f){delete f.dataset.go})}});
 
   if(reduce)return;

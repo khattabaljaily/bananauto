@@ -1,11 +1,6 @@
-/* BananAuto — motion layer: count-up, live clock, cursor spotlight, card tilt, nav progress bar */
+/* BananAuto — motion layer: count-up, live clock, cursor spotlight, card tilt (page loading: spinner.js) */
 (function(){
   var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var bar=document.createElement('div');bar.className='nprog';document.body.appendChild(bar);
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');
-    if(!a||a.target||e.metaKey||e.ctrlKey||/^(#|javascript|tel|mailto)/.test(a.getAttribute('href')))return;
-    bar.classList.add('run')});
-  addEventListener('pageshow',function(){bar.classList.remove('run')});
   if(reduce||document.documentElement.classList.contains("shot"))return;
   document.querySelectorAll('[data-count]').forEach(function(el){
     var to=parseInt(el.dataset.count,10);if(isNaN(to)||to<1)return;var t0=null,d=1100;

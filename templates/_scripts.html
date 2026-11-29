@@ -1,4 +1,9 @@
-{% load i18n %}<script>
+{% load i18n static %}<div id="baSpinner" class="ba-spinner" role="status" aria-live="polite">
+  <div class="ba-spinner__ring"><img class="m-night" src="{% static 'img/mark-white.png' %}" alt=""><img class="m-day" src="{% static 'img/mark.png' %}" alt=""></div>
+  <span class="sr-only">{% translate "جارٍ التحميل…" %}</span>
+</div>
+<script src="{% static 'js/spinner.js' %}?v=1"></script>
+<script>
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-theme-toggle]');if(!t)return;var d=document.documentElement.classList.toggle('day');try{localStorage.setItem('baTheme',d?'day':'night')}catch(x){}});
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-side-toggle]');if(!t)return;var c=document.documentElement.classList.toggle('side-pinned');t.title=t.ariaLabel=c?'{% translate "طيّ القائمة" %}':'{% translate "تثبيت القائمة مفتوحة" %}';try{localStorage.setItem('baSidePin',c?'1':'0')}catch(x){}});
 // Voice input for fields marked data-voice (Web Speech API; Chrome/Edge/Safari)

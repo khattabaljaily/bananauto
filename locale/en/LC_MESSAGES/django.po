@@ -3763,3 +3763,6 @@ msgstr "Submit rating"
 
 #~ msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)"
 #~ msgstr "Feature disabled (Claude key not set)"
+
+msgid "جارٍ التحميل…"
+msgstr "Loading…"

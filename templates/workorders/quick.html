@@ -35,7 +35,7 @@
   $('plateShot').addEventListener('change',function(){
     var f=this.files[0];if(!f)return;var s=$('plateStatus');s.textContent='{% translate "جارٍ قراءة اللوحة" %}…';
     var fd=new FormData();fd.append('image',f);fd.append('csrfmiddlewaretoken',token);
-    fetch('{% url "orders:quick_plate" %}',{method:'POST',body:fd}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
+    BaSpinner.fetch('{% url "orders:quick_plate" %}',{method:'POST',body:fd}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
       if(!x.ok){s.textContent=x.j.error||'{% translate "تعذرت القراءة" %}';return;}
       var j=x.j;if(j.plate){$('f_plate').value=j.plate;if(j.type){var o=document.querySelector('#f_style option[data-code="'+j.type+'"]');if(o)$('f_style').value=o.value;}}
       if(j.make&&!$('f_make').value)$('f_make').value=j.make;if(j.model&&!$('f_model').value)$('f_model').value=j.model;

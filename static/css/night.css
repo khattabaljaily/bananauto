@@ -1164,3 +1164,18 @@ html.day .vrow,html.day .orow{background:var(--card2)}
 /* customer page vehicle row: just the car name (small) and the next-service date */
 .vinfo .vname{font-size:.88rem;font-weight:700;color:var(--ink)}
 .vinfo small{font-size:.8rem}
+
+/* ---------- global page spinner (as in Wakeel / enjazpms) ---------- */
+.ba-spinner{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;
+  background:rgba(6,11,18,.94);opacity:0;pointer-events:none;transition:opacity .18s ease}
+.ba-spinner.active{opacity:1;pointer-events:auto}
+.ba-spinner__ring{position:relative;width:68px;height:68px;display:flex;align-items:center;justify-content:center}
+.ba-spinner__ring:before{content:"";position:absolute;inset:0;border-radius:50%;
+  border:4px solid rgba(251,165,26,.16);border-top-color:var(--amber);border-inline-end-color:#3b9bff;animation:ba-spin .75s linear infinite}
+.ba-spinner__ring img{width:34px;height:34px;object-fit:contain;animation:ba-pulse 1.5s ease-in-out infinite}
+.ba-spinner .m-day{display:none}html.day .ba-spinner .m-day{display:block}html.day .ba-spinner .m-night{display:none}
+html.day .ba-spinner{background:rgba(255,255,255,.97)}
+@keyframes ba-spin{to{transform:rotate(360deg)}}
+@keyframes ba-pulse{50%{transform:scale(.88);opacity:.75}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){.ba-spinner__ring:before{animation-duration:2s}.ba-spinner__ring img{animation:none}}
