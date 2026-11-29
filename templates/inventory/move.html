@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load i18n %}{% load l10n %}{% block title %}{% translate "حركة مخزون" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "حركة مخزون" %}</h1><div class="sub">{% translate "كل تغيير في الكمية يُسجَّل هنا بسببه، ولا تُعدَّل الكمية مباشرة" %}</div></div><a class="btn sec noprint" href="{% url 'inventory:movements' %}">{% translate "حركات المخزن" %}</a></div>
+<div class="card" style="max-width:640px"><form method="post" id="mform">{% csrf_token %}
+<p><label>{% translate "النوع" %}</label><select name="kind" id="mkind">{% for code, label in kinds %}<option value="{{ code }}"{% if code == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
+<p><label>{% translate "القطعة" %}</label><select name="part" id="mpart" required><option value="">—</option>{% for p in parts %}<option value="{{ p.pk }}" data-cost="{{ p.cost|unlocalize }}" data-unit="{{ p.get_unit_display }}"{% if preset == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.name }} — {{ p.quantity|floatformat:"-2" }} {{ p.get_unit_display }}</option>{% endfor %}</select></p>
+<div class="grid2"><p><label>{% translate "الكمية" %} <span class="muted" id="munit"></span></label><input name="quantity" type="number" step="0.01" min="0.01" required></p>
+<p data-for="purchase return_out"><label>{% translate "سعر الوحدة" %}</label><input name="unit_cost" id="mcost" type="number" step="0.01" min="0"></p></div>
+<p data-for="purchase return_out"><label>{% translate "المورّد" %}</label><select name="supplier"><option value="">—</option>{% for s in suppliers %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}</select></p>
+<p data-for="purchase"><label>{% translate "الدفع" %}</label><select name="cashbox"><option value="">{% translate "على حساب المورّد (آجل)" %}</option>{% for b in boxes %}<option value="{{ b.pk }}">{% translate "دُفع الآن من" %}: {{ b }}</option>{% endfor %}</select></p>
+<p data-for="return_out"><label>{% translate "التسوية" %}</label><select name="cashbox"><option value="">{% translate "خصم من مستحقات المورّد" %}</option>{% for b in boxes %}<option value="{{ b.pk }}">{% translate "استرداد نقدي إلى" %}: {{ b }}</option>{% endfor %}</select></p>
+<p><label>{% translate "ملاحظة" %}</label><input name="note" maxlength="200"></p>
+<button class="btn block"><svg class="ico"><use href="#i-check"/></svg>{% translate "تسجيل الحركة" %}</button>
+<p class="muted" id="mhint" style="font-size:.82rem;margin:12px 0 0"></p></form></div>
+<script>(function(){
+var k=document.getElementById('mkind'),p=document.getElementById('mpart'),c=document.getElementById('mcost'),u=document.getElementById('munit'),h=document.getElementById('mhint');
+var hints={purchase:"{% translate "الشراء يزيد المخزن ويُعاد حساب متوسط التكلفة، ويُسجَّل على المورّد أو يخرج من الخزينة." %}",
+return_in:"{% translate "المرتجع من عميل يعيد القطعة للمخزن بالتكلفة الحالية؛ صحّح الفاتورة بالخصم إن لزم." %}",
+return_out:"{% translate "المرتجع للمورّد ينقص المخزن ويخفض مستحقاته أو يُسترد نقداً." %}",damage:"{% translate "التالف أو الفاقد ينقص المخزن فقط." %}"};
+function f(){document.querySelectorAll('#mform [data-for]').forEach(function(el){var on=el.getAttribute('data-for').split(' ').indexOf(k.value)>-1;el.classList.toggle('on',on);el.querySelectorAll('input,select').forEach(function(x){x.disabled=!on})});h.textContent=hints[k.value]||''}
+function g(){var o=p.options[p.selectedIndex];u.textContent=o&&o.dataset.unit?'('+o.dataset.unit+')':'';if(o&&o.dataset.cost&&c&&!c.dataset.touched)c.value=o.dataset.cost}
+k.addEventListener('change',f);p.addEventListener('change',function(){if(c)delete c.dataset.touched;g()});if(c)c.addEventListener('input',function(){c.dataset.touched=1});f();g()})();</script>
+{% endblock %}

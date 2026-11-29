@@ -17,7 +17,7 @@ from apps.accounts.models import User
 from apps.billing.models import Invoice, Payment
 from apps.core.models import PlateStyle
 from apps.customers.models import BookingRequest, Customer, Vehicle
-from apps.inventory.models import Part
+from apps.inventory.models import Part, move_stock
 from apps.workorders.models import Bay, WorkOrder, WorkOrderItem
 
 CUSTOMERS = [
@@ -79,9 +79,12 @@ class Command(BaseCommand):
         adv.set_unusable_password(); adv.save()
 
         bays = [Bay.objects.get_or_create(workshop=ws, name=f'منصة {i}', defaults={'position': i})[0] for i in range(1, 7)]
-        parts = [Part.objects.create(workshop=ws, name=n, sku=s, cost=c, price=p, min_quantity=4,
-                                     quantity=random.choice([1, 2, 3]) if i in (2, 8, 12) else random.randint(8, 40))
-                 for i, (n, s, c, p) in enumerate(PARTS)]
+        parts = []
+        for i, (pname, psku, pcost, pprice) in enumerate(PARTS):
+            part = Part.objects.create(workshop=ws, name=pname, sku=psku, cost=pcost, price=pprice, min_quantity=4)
+            # starting stock is the part's first movement, like a part added through the app
+            move_stock(part, random.choice([1, 2, 3]) if i in (2, 8, 12) else random.randint(8, 40), 'opening', unit_cost=pcost)
+            parts.append(part)
 
         styles = {s.code: s for s in PlateStyle.objects.filter(is_active=True)}
         style_pool = ['private'] * 8 + ['taxi', 'limousine', 'export', 'commercial', 'police']

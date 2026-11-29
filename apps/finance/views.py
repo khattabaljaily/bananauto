@@ -19,8 +19,8 @@ from .models import Cashbox, Entry, Voucher
 from .services import ensure_cashboxes
 
 ZERO = Value(Decimal('0'), output_field=DecimalField(max_digits=12, decimal_places=2))
-CASH_IN = ('payment', 'package', 'income', 'owner_in')
-CASH_OUT = ('expense', 'supplier_payment', 'owner_out')
+CASH_IN = ('payment', 'package', 'income', 'owner_in', 'supplier_refund')
+CASH_OUT = ('expense', 'supplier_payment', 'owner_out', 'purchase')
 
 
 def _month(request):

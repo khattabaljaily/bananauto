@@ -69,7 +69,8 @@ class Entry(WorkshopOwned):
     KINDS = [('opening', _('رصيد افتتاحي')), ('invoice', _('فاتورة')), ('payment', _('تحصيل فاتورة')),
              ('package', _('بيع باقة')), ('expense', _('مصروف')), ('purchase', _('مشتريات')),
              ('income', _('إيراد آخر')), ('supplier_payment', _('دفع لمورد')), ('transfer', _('تحويل بين الخزائن')),
-             ('owner_in', _('إيداع من المالك')), ('owner_out', _('سحب المالك'))]
+             ('owner_in', _('إيداع من المالك')), ('owner_out', _('سحب المالك')),
+             ('purchase_return', _('مرتجع مشتريات')), ('supplier_refund', _('استرداد من مورد'))]
     date = models.DateField(db_index=True)
     kind = models.CharField(max_length=20, choices=KINDS)
     source = models.CharField(max_length=40, db_index=True)   # "payment:12" — the document this entry mirrors
@@ -112,8 +113,16 @@ class Entry(WorkshopOwned):
             t = gettext('دفعة %(method)s — فاتورة %(n)s') % {'method': dict(Payment.METHODS).get(self.extra, ''), 'n': ref}
         elif k == 'expense':
             t = gettext('مصروف: %(cat)s') % {'cat': dict(Expense.CATEGORIES).get(self.extra, '')}
-        elif k == 'purchase':
+        elif k == 'purchase' and self.po_id:
             t = gettext('أمر شراء %(n)s') % {'n': ref}
+        elif k == 'purchase':
+            t = gettext('شراء مباشر: %(name)s') % {'name': self.ref}
+        elif k == 'purchase_return':
+            t = gettext('مرتجع مشتريات: %(name)s') % {'name': self.ref}
+        elif k == 'supplier_refund':
+            t = gettext('استرداد من مورد: %(name)s') % {'name': self.ref}
+        elif k == 'supplier_payment' and self.ref and not self.voucher_id:
+            t = gettext('دفع لمورد: %(name)s') % {'name': self.ref}
         elif k == 'package':
             t = gettext('بيع باقة: %(name)s') % {'name': self.ref}
         elif k == 'transfer' and self.voucher_id:

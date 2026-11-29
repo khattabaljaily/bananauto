@@ -9,7 +9,7 @@ from apps.accounts.models import User
 from apps.billing.models import Invoice
 from apps.core.models import Workshop
 from apps.customers.models import BookingRequest
-from apps.inventory.models import Part
+from apps.inventory.models import Part, StockMovement
 from apps.workorders.models import Bay, WorkOrder, WorkOrderItem
 from apps.workorders.tests import make_shop
 from apps.workorders.test_creative import png
@@ -135,6 +135,7 @@ class IsolationSweep(TestCase):
         WorkOrderItem.objects.create(order=self.o2, description='a', quantity=1, unit_price=5)
         self.inv2 = Invoice.objects.create(workshop=self.ws2, order=self.o2)
         self.part2 = Part.objects.create(workshop=self.ws2, name='p', quantity=1)
+        self.move2 = StockMovement.objects.create(part=self.part2, delta=1, balance_after=1, reason='opening')
         self.bay2 = Bay.objects.create(workshop=self.ws2, name='b')
         self.book2 = BookingRequest.objects.create(workshop=self.ws2, vehicle=self.v2, preferred_date=timezone.localdate())
         self.c2.phone = '9990001'
@@ -152,7 +153,7 @@ class IsolationSweep(TestCase):
                            ('orders:photo_add', [self.o2.pk]), ('orders:set_status', [self.o2.pk]), ('orders:save_zones', [self.o2.pk]),
                            ('orders:estimate', [self.o2.pk]), ('customers:vehicle_create', [self.c2.pk]),
                            ('invoices:create', [self.o2.pk]), ('invoices:pay', [self.inv2.pk]),
-                           ('inventory:adjust', [self.part2.pk]), ('orders:bay_delete', [self.bay2.pk]),
+                           ('inventory:movement_reverse', [self.move2.pk]), ('orders:bay_delete', [self.bay2.pk]),
                            ('customers:booking_done', [self.book2.pk])]:
             self.assertEqual(self.client.post(reverse(name, args=args), {}).status_code, 404, name)
         self.o2.refresh_from_db()

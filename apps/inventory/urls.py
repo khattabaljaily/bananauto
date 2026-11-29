@@ -14,5 +14,9 @@ urlpatterns = [
     path('orders/<int:pk>/', views.po_detail, name='po_detail'),
     path('orders/<int:pk>/update/', views.po_update, name='po_update'),
     path('<int:pk>/history/', views.part_history, name='history'),
-    path('<int:pk>/adjust/', views.part_adjust, name='adjust'),
+    path('move/', views.stock_move, name='move'),
+    path('movements/', views.movements, name='movements'),
+    path('movements/<int:pk>/reverse/', views.movement_reverse, name='movement_reverse'),
+    path('count/', views.stock_count, name='count'),
+    path('report/', views.stock_report, name='report'),
 ]

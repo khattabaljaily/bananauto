@@ -117,9 +117,12 @@ def item_add(request, pk):
         item.order = o
         item.save()
         audit(request, 'item_add', f'#{o.number}', f'{item.description} × {item.quantity} @ {item.unit_price}')
-        if item.part and item.quantity > item.part.quantity:
-            messages.warning(request, _('تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط.') % {
-                'name': item.part.name, 'q': item.part.quantity.normalize()})
+        if item.part:
+            from apps.inventory.models import reserved_map   # stock leaves at delivery, so approved orders already hold some
+            free = item.part.quantity - reserved_map(request.workshop, exclude_order=o).get(item.part.pk, Decimal('0'))
+            if item.quantity > free:
+                messages.warning(request, _('تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط.') % {
+                    'name': item.part.name, 'q': max(free, Decimal('0')).normalize()})
     else:
         messages.error(request, _('بيانات البند غير صحيحة: ') + ' '.join(sum(form.errors.values(), [])))
     return redirect('orders:detail', pk=o.pk)

@@ -538,7 +538,8 @@ class PurchasingTests(Base):
             self.client.post(reverse('inventory:po_update', args=[po.pk]), {'action': 'receive'})
         self.low1.refresh_from_db()
         po.refresh_from_db()
-        self.assertEqual((self.low1.quantity, self.low1.cost, po.status), (Decimal('11'), Decimal('12.50'), 'received'))
+        # moving average: (1 on hand @10 + 10 received @12.50) / 11
+        self.assertEqual((self.low1.quantity, self.low1.cost, po.status), (Decimal('11'), Decimal('12.27'), 'received'))
         self.assertEqual(StockMovement.objects.filter(part=self.low1, reason='receive').count(), 1)
 
     def test_received_order_is_locked_and_cancel_works_on_draft(self):
@@ -676,10 +677,10 @@ class ActivityLogTests(Base):
         inv = Invoice.objects.get()
         self.client.post(reverse('invoices:pay', args=[inv.pk]), {'amount': '40', 'method': 'cash'})
         p = Part.objects.create(workshop=self.ws, name='P', quantity=5)
-        self.client.post(reverse('inventory:adjust', args=[p.pk]), {'delta': '-2'})
+        self.client.post(reverse('inventory:move'), {'kind': 'damage', 'part': p.pk, 'quantity': '2'})
         self.client.post(reverse('team_add'), {'username': 'newtech', 'password': 'Passw0rd!x1', 'role': 'technician', 'first_name': 'N'})
         actions = set(ActivityLog.objects.filter(workshop=self.ws).values_list('action', flat=True))
-        self.assertTrue({'item_add', 'order_status', 'invoice_create', 'payment_add', 'stock_adjust'} <= actions, actions)
+        self.assertTrue({'item_add', 'order_status', 'invoice_create', 'payment_add', 'stock_move'} <= actions, actions)
         self.assertEqual(ActivityLog.objects.filter(action='payment_add').get().user_id, self.owner.pk)
 
     def test_item_delete_logged_even_though_row_is_gone(self):
@@ -892,15 +893,16 @@ class NavGroupTests(Base):
         html = self.client.get(url).content.decode()
         return re.findall(r'<div class="ngrp( open)?" data-group="(\w+)"', html), html
 
-    def test_owner_sees_four_groups_advisor_three_technician_one(self):
-        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money', 'admin'])
+    def test_owner_sees_five_groups_advisor_four_technician_one(self):
+        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money', 'stock', 'admin'])
         self.staff('advisor')
-        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money'])
+        self.assertEqual([g for _, g in self.groups()[0]], ['ops', 'cust', 'money', 'stock'])
         self.staff('technician', 'tech2')
         self.assertEqual([g for _, g in self.groups()[0]], ['ops'])
 
     def test_group_with_current_page_is_open_by_default(self):
-        for url, expected in (('/orders/', 'ops'), ('/customers/', 'cust'), ('/invoices/', 'money'), ('/team/', 'admin'),
+        for url, expected in (('/orders/', 'ops'), ('/customers/', 'cust'), ('/invoices/', 'money'), ('/team/', 'admin'), ('/inventory/', 'stock'),
+                              ('/inventory/movements/', 'stock'), ('/inventory/count/', 'stock'),
                               (reverse('notifications'), 'cust'), (reverse('expenses'), 'money'), (reverse('roadside:list'), 'ops')):
             opened = [g for o, g in self.groups(url)[0] if o]
             self.assertEqual(opened, [expected], url)
@@ -915,6 +917,7 @@ class NavGroupTests(Base):
         html = self.client.get('/').content.decode()
         for name in ('orders:list', 'orders:bays', 'orders:obd', 'roadside:list', 'customers:list', 'customers:bookings', 'customers:reminders',
                      'customers:packages', 'notifications', 'invoices:list', 'inventory:list', 'reports:overview', 'expenses', 'team',
+                     'finance:home', 'inventory:po_list', 'inventory:suppliers', 'inventory:movements', 'inventory:count', 'inventory:report',
                      'workshop_settings', 'activity'):
             self.assertIn(f'href="{reverse(name)}"', html, name)
 
@@ -1072,7 +1075,7 @@ class RailGroupsAndLogoTests(Base):
     def test_each_group_carries_a_flyout_title_matching_its_header(self):
         html = self.client.get('/').content.decode()
         groups = re.findall(r'<div class="ngrp[^"]*" data-group="(\w+)">(.*?)<div class="ngb"><div class="ngt">(.*?)</div>', html, re.S)
-        self.assertEqual([g for g, _, _ in groups], ['ops', 'cust', 'money', 'admin'])
+        self.assertEqual([g for g, _, _ in groups], ['ops', 'cust', 'money', 'stock', 'admin'])
         for gid, header, title in groups:
             self.assertIn(f'<span class="lbl">{title}</span>', header, gid)
 

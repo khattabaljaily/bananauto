@@ -35,27 +35,32 @@ class StockTrailTests(TestCase):
         self.part = Part.objects.create(workshop=self.ws, name='Oil filter', quantity=5, min_quantity=2, cost=10, price=25)
         self.client.login(username='o_A', password='pass123')
 
-    def test_receive_and_correct_are_logged_with_balance(self):
-        self.client.post(reverse('inventory:adjust', args=[self.part.pk]), {'delta': '10'})
-        self.client.post(reverse('inventory:adjust', args=[self.part.pk]), {'delta': '-3'})
+    def test_manual_movements_are_logged_with_reason_and_balance(self):
+        self.client.post(reverse('inventory:move'), {'kind': 'return_in', 'part': self.part.pk, 'quantity': '10'})
+        self.client.post(reverse('inventory:move'), {'kind': 'damage', 'part': self.part.pk, 'quantity': '3', 'note': 'dropped'})
         self.part.refresh_from_db()
         self.assertEqual(self.part.quantity, Decimal('12'))
         moves = list(self.part.movements.order_by('id').values_list('reason', 'delta', 'balance_after'))
-        self.assertEqual(moves, [('receive', Decimal('10'), Decimal('15')), ('adjust', Decimal('-3'), Decimal('12'))])
+        self.assertEqual(moves, [('return_in', Decimal('10'), Decimal('15')), ('damage', Decimal('-3'), Decimal('12'))])
 
-    def test_zero_adjust_logs_nothing(self):
-        self.client.post(reverse('inventory:adjust', args=[self.part.pk]), {'delta': '0'})
+    def test_zero_or_invalid_movement_logs_nothing(self):
+        for q in ('0', '-2', 'abc', ''):
+            self.client.post(reverse('inventory:move'), {'kind': 'damage', 'part': self.part.pk, 'quantity': q})
         self.assertEqual(StockMovement.objects.count(), 0)
 
-    def test_edit_form_quantity_change_is_logged(self):
+    def test_edit_form_can_no_longer_change_the_quantity(self):
         self.client.post(reverse('inventory:edit', args=[self.part.pk]), {
-            'name': 'Oil filter', 'sku': '', 'quantity': '9', 'min_quantity': '2', 'cost': '10', 'price': '25'})
-        m = StockMovement.objects.get()
-        self.assertEqual((m.reason, m.delta, m.balance_after), ('receive', Decimal('4'), Decimal('9')))
-        # saving without touching the quantity adds nothing
-        self.client.post(reverse('inventory:edit', args=[self.part.pk]), {
-            'name': 'Oil filter 2', 'sku': '', 'quantity': '9', 'min_quantity': '2', 'cost': '10', 'price': '25'})
-        self.assertEqual(StockMovement.objects.count(), 1)
+            'name': 'Oil filter 2', 'sku': '', 'unit': 'pc', 'quantity': '99', 'min_quantity': '2', 'cost': '10', 'price': '25'})
+        self.part.refresh_from_db()
+        self.assertEqual((self.part.name, self.part.quantity), ('Oil filter 2', Decimal('5')))
+        self.assertEqual(StockMovement.objects.count(), 0)
+
+    def test_new_part_with_a_starting_quantity_gets_an_opening_movement(self):
+        self.client.post(reverse('inventory:create'), {
+            'name': 'Wipers', 'sku': '', 'unit': 'set', 'quantity': '6', 'min_quantity': '2', 'cost': '8', 'price': '20'})
+        p = Part.objects.get(name='Wipers')
+        m = p.movements.get()
+        self.assertEqual((p.quantity, m.reason, m.delta, m.balance_after, m.unit_cost), (6, 'opening', 6, 6, 8))
 
     def test_delivery_deducts_once_and_links_the_order(self):
         o = order(self.ws, self.c, self.v, status='in_progress')
@@ -76,7 +81,7 @@ class StockTrailTests(TestCase):
         self.assertEqual(o.items.count(), 1)  # a warning, not a block
 
     def test_history_page_and_isolation(self):
-        self.client.post(reverse('inventory:adjust', args=[self.part.pk]), {'delta': '4'})
+        self.client.post(reverse('inventory:move'), {'kind': 'return_in', 'part': self.part.pk, 'quantity': '4'})
         self.assertContains(self.client.get(reverse('inventory:history', args=[self.part.pk])), 'Oil filter')
         ws2, _, _, _ = shop('B')
         other = Part.objects.create(workshop=ws2, name='Secret', quantity=1)
@@ -283,6 +288,17 @@ class EnglishUiTests(TestCase):
         Payment.objects.create(invoice=self.inv, amount=5, method='cash').delete()   # a reversal row must read in English too
         from apps.finance.models import Cashbox
         urls.append(reverse('finance:cashbox', args=[Cashbox.objects.get(workshop=self.ws, kind='cash').pk]))
+        from apps.inventory.models import PurchaseLine, PurchaseOrder, StockCount, Supplier, move_stock, reverse_movement
+        sup = Supplier.objects.create(workshop=self.ws, name='Parts Co')
+        bought = move_stock(self.part, 3, 'purchase', unit_cost=4, supplier=sup, note='bulk')
+        reverse_movement(bought)    # a reversal and a reversed row must read in English too
+        move_stock(self.part, -1, 'damage')
+        move_stock(self.part, -1, 'count', count=StockCount.objects.create(workshop=self.ws))
+        po = PurchaseOrder.objects.create(workshop=self.ws, supplier=sup, status='partial')
+        PurchaseLine.objects.create(po=po, part=self.part, quantity=5, unit_cost=4, received=2)
+        urls += [reverse('inventory:movements'), reverse('inventory:move'), reverse('inventory:count'), reverse('inventory:report'),
+                 reverse('inventory:po_list'), reverse('inventory:po_detail', args=[po.pk]), reverse('inventory:suppliers'),
+                 reverse('finance:supplier', args=[sup.pk]), reverse('finance:entries')]
         leaks = []
         for u in urls:
             r = self.client.get(u)
@@ -359,6 +375,7 @@ class DataTableMarkupTests(TestCase):
                   'reports:overview', 'team']
     # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
     NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html',
+                 'inventory/count.html',   # an entry form: DataTables would drop the typed rows that sit on other pages
                  # account statements (running balance: never re-sorted or paged), the finance summary, cash-box edit rows
                  'finance/statement.html', 'finance/home.html', 'finance/cashboxes.html'}
 

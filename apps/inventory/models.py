@@ -1,3 +1,5 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.db import models
 from apps.core.models import WorkshopOwned
 from django.utils.translation import gettext_lazy as _
@@ -16,11 +18,14 @@ class Supplier(WorkshopOwned):
 
 
 class Part(WorkshopOwned):
+    UNITS = [('pc', _('حبة')), ('l', _('لتر')), ('set', _('طقم')), ('box', _('كرتونة')), ('kg', _('كيلو')), ('m', _('متر'))]
     name = models.CharField(_('اسم القطعة'), max_length=200)
     sku = models.CharField(_('الكود'), max_length=60, blank=True)
+    unit = models.CharField(_('الوحدة'), max_length=4, choices=UNITS, default='pc')
     quantity = models.DecimalField(_('الكمية بالمخزن'), max_digits=10, decimal_places=2, default=0)
     min_quantity = models.DecimalField(_('حد التنبيه'), max_digits=10, decimal_places=2, default=2)
-    cost = models.DecimalField(_('سعر الشراء'), max_digits=10, decimal_places=2, default=0)
+    # the moving-average buying price: every purchase / receipt re-averages it (see ``move_stock``)
+    cost = models.DecimalField(_('متوسط سعر الشراء'), max_digits=10, decimal_places=2, default=0)
     price = models.DecimalField(_('سعر البيع'), max_digits=10, decimal_places=2, default=0)
     supplier = models.ForeignKey('inventory.Supplier', null=True, blank=True, on_delete=models.SET_NULL,
                                  related_name='parts', verbose_name=_('المورّد المعتاد'))
@@ -35,32 +40,108 @@ class Part(WorkshopOwned):
     def is_low(self):
         return self.quantity <= self.min_quantity
 
+    @property
+    def value(self):
+        return self.quantity * self.cost
+
+
+def reserved_map(workshop, exclude_order=None):
+    """{part_id: quantity} promised to approved work orders that are not delivered yet (stock leaves at delivery)."""
+    from django.db.models import Sum
+    from apps.workorders.models import WorkOrderItem
+    qs = WorkOrderItem.objects.filter(order__workshop=workshop, part__isnull=False, approval='approved',
+                                      order__stock_deducted=False, order__status__in=('approved', 'in_progress', 'ready'))
+    if exclude_order is not None:
+        qs = qs.exclude(order=exclude_order)
+    return {pid: q for pid, q in qs.values_list('part').annotate(q=Sum('quantity'))}
+
+
+class StockCount(WorkshopOwned):
+    """One stock-taking session; the differences it found are ordinary movements pointing back here."""
+    number = models.PositiveIntegerField()
+    note = models.CharField(_('ملاحظة'), max_length=200, blank=True)
+    user = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        unique_together = ('workshop', 'number')
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            from apps.core.models import next_number
+            self.number = next_number(StockCount, self.workshop)
+        super().save(*args, **kwargs)
+
 
 class StockMovement(models.Model):
-    """Audit trail of every change to a part's quantity (receiving, manual correction, use on a work order)."""
-    REASONS = [('receive', _('استلام')), ('adjust', _('تعديل يدوي')), ('order', _('استهلاك بأمر شغل'))]
+    """Append-only trail of every change to a part's quantity. A mistake is fixed by a reversing movement, never an edit."""
+    REASONS = [('receive', _('استلام')), ('purchase', _('شراء مباشر')), ('order', _('استهلاك بأمر شغل')),
+               ('return_in', _('مرتجع من عميل')), ('return_out', _('مرتجع لمورّد')), ('damage', _('تالف / فاقد')),
+               ('count', _('تسوية جرد')), ('opening', _('رصيد افتتاحي')), ('adjust', _('تعديل يدوي'))]
+    # reasons that can be undone by hand (receipts and order consumption belong to their documents)
+    REVERSIBLE = ('purchase', 'return_in', 'return_out', 'damage', 'count', 'opening', 'adjust')
     part = models.ForeignKey(Part, on_delete=models.CASCADE, related_name='movements')
     delta = models.DecimalField(_('التغيّر'), max_digits=10, decimal_places=2)
     balance_after = models.DecimalField(_('الرصيد بعد الحركة'), max_digits=10, decimal_places=2)
-    reason = models.CharField(_('السبب'), max_length=8, choices=REASONS)
+    reason = models.CharField(_('السبب'), max_length=12, choices=REASONS)
+    unit_cost = models.DecimalField(_('سعر الوحدة'), max_digits=10, decimal_places=2, null=True, blank=True)
     order = models.ForeignKey('workorders.WorkOrder', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    supplier = models.ForeignKey('inventory.Supplier', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    po = models.ForeignKey('inventory.PurchaseOrder', null=True, blank=True, on_delete=models.SET_NULL, related_name='moves')
+    cashbox = models.ForeignKey('finance.Cashbox', null=True, blank=True, on_delete=models.PROTECT, related_name='+')
+    count = models.ForeignKey(StockCount, null=True, blank=True, on_delete=models.SET_NULL, related_name='moves')
+    reverses = models.ForeignKey('self', null=True, blank=True, on_delete=models.PROTECT, related_name='reversals')
+    note = models.CharField(_('ملاحظة'), max_length=200, blank=True)
     user = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-created_at', '-id']
 
+    @property
+    def is_reversal(self):
+        return self.reverses_id is not None
 
-def move_stock(part, delta, reason, order=None, user=None):
-    """Change a part's quantity and record why. The single entry point for stock changes."""
-    part.quantity += delta
-    part.save(update_fields=['quantity'])
-    return StockMovement.objects.create(part=part, delta=delta, balance_after=part.quantity,
-                                        reason=reason, order=order, user=user)
+    @property
+    def value(self):
+        return abs(self.delta) * (self.unit_cost or 0)
+
+
+INBOUND = ('receive', 'purchase', 'opening')   # stock coming in at a price: these re-average the part's cost
+CENT = Decimal('0.01')
+
+
+def move_stock(part, delta, reason, order=None, user=None, *, unit_cost=None, supplier=None, po=None, cashbox=None,
+               note='', count=None, reverses=None):
+    """Change a part's quantity and record why. The single entry point for stock changes.
+
+    Stock coming in at a positive price re-averages ``part.cost`` (weighted by quantity on hand; when nothing is on
+    hand the new price simply replaces it). Everything else values the movement at the current average."""
+    delta = Decimal(delta)
+    before = part.quantity
+    if unit_cost is not None:
+        unit_cost = Decimal(unit_cost)
+    if delta > 0 and reason in INBOUND and unit_cost and unit_cost > 0:
+        avg = unit_cost if before <= 0 else (before * part.cost + delta * unit_cost) / (before + delta)
+        part.cost = avg.quantize(CENT, ROUND_HALF_UP)
+    part.quantity = before + delta
+    part.save(update_fields=['quantity', 'cost'])
+    return StockMovement.objects.create(
+        part=part, delta=delta, balance_after=part.quantity, reason=reason, order=order, user=user,
+        unit_cost=part.cost if unit_cost is None else unit_cost, supplier=supplier, po=po, cashbox=cashbox,
+        note=note[:200], count=count, reverses=reverses)
+
+
+def reverse_movement(m, user=None, note=''):
+    """Undo a movement with an opposite one (same price, same party / box) that points back at it."""
+    return move_stock(m.part, -m.delta, m.reason, order=m.order, user=user, unit_cost=m.unit_cost, supplier=m.supplier,
+                      po=m.po, cashbox=m.cashbox, note=note, count=m.count, reverses=m)
 
 
 class PurchaseOrder(WorkshopOwned):
-    STATUSES = [('draft', _('مسودة')), ('sent', _('أُرسل للمورّد')), ('received', _('تم الاستلام')), ('cancelled', _('ملغي'))]
+    STATUSES = [('draft', _('مسودة')), ('sent', _('أُرسل للمورّد')), ('partial', _('استلام جزئي')), ('received', _('تم الاستلام')),
+                ('cancelled', _('ملغي'))]
     number = models.PositiveIntegerField()
     supplier = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.SET_NULL, related_name='orders')
     status = models.CharField(max_length=10, choices=STATUSES, default='draft')
@@ -80,8 +161,15 @@ class PurchaseOrder(WorkshopOwned):
 
     @property
     def total(self):
-        from decimal import Decimal
         return sum((l.total for l in self.lines.all()), Decimal('0'))
+
+    @property
+    def received_total(self):
+        return sum((l.received * l.unit_cost for l in self.lines.all()), Decimal('0'))
+
+    @property
+    def is_open(self):
+        return self.status in ('draft', 'sent', 'partial')
 
 
 class PurchaseLine(models.Model):
@@ -89,7 +177,12 @@ class PurchaseLine(models.Model):
     part = models.ForeignKey(Part, on_delete=models.CASCADE, related_name='+')
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
     unit_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    received = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
     @property
     def total(self):
         return self.quantity * self.unit_cost
+
+    @property
+    def remaining(self):
+        return max(self.quantity - self.received, Decimal('0'))

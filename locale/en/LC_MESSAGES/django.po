@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 15:22+0300\n"
+"POT-Creation-Date: 2026-11-29 16:16+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -120,8 +120,8 @@ msgstr "Invoice"
 #: apps/billing/views.py:23 apps/core/models.py:109 apps/finance/models.py:45
 #: templates/core/expenses.html:8 templates/finance/entries.html:8
 #: templates/finance/home.html:33 templates/finance/home.html:46
-#: templates/finance/statement.html:8 templates/inventory/history.html:3
-#: templates/inventory/po_list.html:5
+#: templates/finance/statement.html:8 templates/inventory/history.html:11
+#: templates/inventory/movements.html:7 templates/inventory/po_list.html:5
 msgid "التاريخ"
 msgstr "Date"
 
@@ -145,15 +145,17 @@ msgstr "Vehicle"
 msgid "اللوحة"
 msgstr "Plate"
 
-#: apps/billing/views.py:24 apps/core/models.py:107 apps/workorders/forms.py:54
-#: apps/workorders/models.py:102 templates/billing/detail.html:5
-#: templates/core/expenses.html:8 templates/workorders/track.html:9
+#: apps/billing/views.py:24 apps/core/models.py:107
+#: apps/workorders/forms.py:54 apps/workorders/models.py:102
+#: templates/billing/detail.html:5 templates/core/expenses.html:8
+#: templates/workorders/track.html:9
 msgid "البند"
 msgstr "Item"
 
 #: apps/billing/views.py:25 apps/workorders/forms.py:55
 #: apps/workorders/models.py:103 templates/billing/detail.html:5
-#: templates/inventory/list.html:4 templates/inventory/po_detail.html:5
+#: templates/inventory/list.html:4 templates/inventory/move.html:6
+#: templates/inventory/po_detail.html:5 templates/inventory/report.html:8
 #: templates/workorders/track.html:9
 msgid "الكمية"
 msgstr "Quantity"
@@ -189,7 +191,7 @@ msgstr "Paid"
 msgid "المتبقي"
 msgstr "Balance"
 
-#: apps/billing/views.py:27 templates/base.html:71
+#: apps/billing/views.py:27 templates/base.html:81
 #: templates/billing/detail.html:3
 msgid "الرقم الضريبي:"
 msgstr "Tax no.:"
@@ -545,15 +547,16 @@ msgid "أخرى"
 msgstr "Other"
 
 #: apps/core/models.py:110 apps/customers/models.py:45
-#: apps/finance/models.py:52 apps/inventory/models.py:67
+#: apps/finance/models.py:52 apps/inventory/models.py:62
+#: apps/inventory/models.py:95 apps/inventory/models.py:148
 #: apps/roadside/models.py:34 apps/workorders/forms.py:105
 #: apps/workorders/models.py:133 templates/core/expenses.html:8
 #: templates/customers/bookings.html:3 templates/finance/home.html:34
-#: templates/inventory/po_detail.html:12
+#: templates/inventory/move.html:11 templates/inventory/po_detail.html:12
 msgid "ملاحظة"
 msgstr "Note"
 
-#: apps/core/models.py:133 templates/base.html:93
+#: apps/core/models.py:133 templates/base.html:103
 #: templates/core/notifications.html:2
 msgid "بانتظار الإرسال"
 msgstr "Waiting to send"
@@ -580,13 +583,13 @@ msgstr "Banan Auto — workshop management"
 msgid "بنان أوتو"
 msgstr "Banan Auto"
 
-#: apps/core/ops_views.py:163 templates/base.html:65 templates/base.html:82
+#: apps/core/ops_views.py:163 templates/base.html:75 templates/base.html:92
 #: templates/dashboard.html:9
 msgid "استقبال سيارة"
 msgstr "Receive a car"
 
 #: apps/core/ops_views.py:163 apps/core/views.py:178 templates/base.html:21
-#: templates/base.html:83 templates/dashboard.html:11
+#: templates/base.html:93 templates/dashboard.html:11
 #: templates/workorders/list.html:2
 msgid "أوامر الشغل"
 msgstr "Work orders"
@@ -608,7 +611,7 @@ msgstr "Plate style saved."
 msgid "تم حفظ إعدادات الورشة."
 msgstr "Workshop settings saved."
 
-#: apps/core/views.py:183 templates/base.html:29 templates/base.html:85
+#: apps/core/views.py:183 templates/base.html:29 templates/base.html:95
 #: templates/customers/list.html:2 templates/dashboard.html:12
 msgid "العملاء"
 msgstr "Customers"
@@ -626,8 +629,7 @@ msgid ""
 "جهّزنا لك عرض السعر لسيارتك {plate}. تقدر تراجعه وتوافق عليه من الرابط:\n"
 "{url}"
 msgstr ""
-"We've prepared the quote for your car {plate}. You can review and approve it "
-"here:\n"
+"We've prepared the quote for your car {plate}. You can review and approve it here:\n"
 "{url}"
 
 #: apps/core/wamsg.py:9
@@ -643,7 +645,8 @@ msgstr "Your car {plate} is now being repaired."
 #: apps/core/wamsg.py:11
 #, python-brace-format
 msgid "سيارتك {plate} جاهزة للتسليم. بانتظارك في {shop}."
-msgstr "Your car {plate} is ready for pickup. We're waiting for you at {shop}."
+msgstr ""
+"Your car {plate} is ready for pickup. We're waiting for you at {shop}."
 
 #: apps/core/wamsg.py:12
 #, python-brace-format
@@ -669,7 +672,8 @@ msgstr ""
 #: apps/core/wamsg.py:24
 #, python-brace-format
 msgid ""
-"مرحباً، استلمنا طلب حجزك لسيارتك {plate} بتاريخ {date}. نؤكد لك الموعد قريباً."
+"مرحباً، استلمنا طلب حجزك لسيارتك {plate} بتاريخ {date}. نؤكد لك الموعد "
+"قريباً."
 msgstr ""
 "Hello, we've received your booking request for your car {plate} on {date}. "
 "We'll confirm the appointment shortly."
@@ -677,30 +681,27 @@ msgstr ""
 #: apps/core/wamsg.py:29
 #, python-brace-format
 msgid ""
-"أثناء إصلاح سيارتك {plate} في {shop} ظهرت أعمال إضافية تحتاج موافقتك. راجعها "
-"ووافق من الرابط:\n"
+"أثناء إصلاح سيارتك {plate} في {shop} ظهرت أعمال إضافية تحتاج موافقتك. راجعها ووافق من الرابط:\n"
 "{url}"
 msgstr ""
-"While repairing your car {plate} at {shop}, extra work came up that needs "
-"your approval. Review and approve it here:\n"
+"While repairing your car {plate} at {shop}, extra work came up that needs your approval. Review and approve it here:\n"
 "{url}"
 
 #: apps/core/wamsg.py:35
 #, python-brace-format
 msgid ""
-"وصلنا طلب المساعدة لسيارتك {plate}. السائق {driver} في الطريق إليك. تابع "
-"الحالة:\n"
+"وصلنا طلب المساعدة لسيارتك {plate}. السائق {driver} في الطريق إليك. تابع الحالة:\n"
 "{url}"
 msgstr ""
-"We received your help request for car {plate}. Driver {driver} is on the "
-"way. Follow the status:\n"
+"We received your help request for car {plate}. Driver {driver} is on the way. Follow the status:\n"
 "{url}"
 
 #: apps/core/wamsg.py:36
 #, python-brace-format
 msgid "تم سحب سيارتك {plate} إلى {shop}. سنبدأ الفحص قريباً."
 msgstr ""
-"Your car {plate} has been towed to {shop}. We will start the inspection soon."
+"Your car {plate} has been towed to {shop}. We will start the inspection "
+"soon."
 
 #: apps/core/wamsg.py:37
 #, python-brace-format
@@ -747,12 +748,12 @@ msgstr "Needs attention"
 msgid "حرجة"
 msgstr "Critical"
 
-#: apps/customers/models.py:9 apps/inventory/models.py:8
+#: apps/customers/models.py:9 apps/inventory/models.py:10
 #: templates/workorders/quick.html:13
 msgid "الهاتف / واتساب"
 msgstr "Phone / WhatsApp"
 
-#: apps/customers/models.py:10 apps/inventory/models.py:9
+#: apps/customers/models.py:10 apps/inventory/models.py:11
 #: templates/inventory/suppliers.html:3
 msgid "ملاحظات"
 msgstr "Notes"
@@ -846,7 +847,7 @@ msgstr "Bank account"
 #: apps/finance/models.py:22 apps/finance/models.py:44
 #: apps/workorders/models.py:101 templates/core/notifications.html:3
 #: templates/finance/cashboxes.html:6 templates/finance/home.html:28
-#: templates/reports/overview.html:14
+#: templates/inventory/move.html:4 templates/reports/overview.html:14
 msgid "النوع"
 msgstr "Type"
 
@@ -888,11 +889,11 @@ msgid "إلى خزينة"
 msgstr "To cash box"
 
 #: apps/finance/models.py:51 templates/finance/home.html:31
-#: templates/inventory/po_list.html:5
+#: templates/inventory/move.html:8 templates/inventory/po_list.html:5
 msgid "المورّد"
 msgstr "Supplier"
 
-#: apps/finance/models.py:69
+#: apps/finance/models.py:69 apps/inventory/models.py:81
 msgid "رصيد افتتاحي"
 msgstr "Opening balance"
 
@@ -912,47 +913,75 @@ msgstr "Expense"
 msgid "مشتريات"
 msgstr "Purchases"
 
-#: apps/finance/models.py:110
+#: apps/finance/models.py:73
+msgid "مرتجع مشتريات"
+msgstr "Purchase return"
+
+#: apps/finance/models.py:73
+msgid "استرداد من مورد"
+msgstr "Supplier refund"
+
+#: apps/finance/models.py:111
 #, python-format
 msgid "فاتورة %(n)s"
 msgstr "Invoice %(n)s"
 
-#: apps/finance/models.py:112
+#: apps/finance/models.py:113
 #, python-format
 msgid "دفعة %(method)s — فاتورة %(n)s"
 msgstr "%(method)s payment — invoice %(n)s"
 
-#: apps/finance/models.py:114
+#: apps/finance/models.py:115
 #, python-format
 msgid "مصروف: %(cat)s"
 msgstr "Expense: %(cat)s"
 
-#: apps/finance/models.py:116
+#: apps/finance/models.py:117
 #, python-format
 msgid "أمر شراء %(n)s"
 msgstr "Purchase order %(n)s"
 
-#: apps/finance/models.py:118
+#: apps/finance/models.py:119
+#, python-format
+msgid "شراء مباشر: %(name)s"
+msgstr "Direct purchase: %(name)s"
+
+#: apps/finance/models.py:121
+#, python-format
+msgid "مرتجع مشتريات: %(name)s"
+msgstr "Purchase return: %(name)s"
+
+#: apps/finance/models.py:123
+#, python-format
+msgid "استرداد من مورد: %(name)s"
+msgstr "Supplier refund: %(name)s"
+
+#: apps/finance/models.py:125
+#, python-format
+msgid "دفع لمورد: %(name)s"
+msgstr "Supplier payment: %(name)s"
+
+#: apps/finance/models.py:127
 #, python-format
 msgid "بيع باقة: %(name)s"
 msgstr "Package sale: %(name)s"
 
-#: apps/finance/models.py:121
+#: apps/finance/models.py:130
 #, python-format
 msgid "تحويل إلى %(box)s"
 msgstr "Transfer to %(box)s"
 
-#: apps/finance/models.py:122
+#: apps/finance/models.py:131
 #, python-format
 msgid "تحويل من %(box)s"
 msgstr "Transfer from %(box)s"
 
-#: apps/finance/models.py:126
+#: apps/finance/models.py:135
 #, python-format
 msgid "%(what)s · سند %(n)s"
 msgstr "%(what)s · voucher %(n)s"
 
-#: apps/finance/models.py:127
+#: apps/finance/models.py:136
 #, python-format
 msgid "عكس: %(what)s"
 msgstr "Reversal: %(what)s"
@@ -1037,114 +1066,230 @@ msgstr "Cash box saved."
 msgid "اكتب اسم الخزينة ورصيداً افتتاحياً صحيحاً."
 msgstr "Enter a cash box name and a valid opening balance."
 
-#: apps/inventory/models.py:7
+#: apps/inventory/forms.py:17
+msgid "الكمية الافتتاحية"
+msgstr "Opening quantity"
+
+#: apps/inventory/models.py:9
 msgid "اسم المورّد"
 msgstr "Supplier name"
 
-#: apps/inventory/models.py:19
+#: apps/inventory/models.py:21
+msgid "حبة"
+msgstr "Piece"
+
+#: apps/inventory/models.py:21
+msgid "لتر"
+msgstr "Litre"
+
+#: apps/inventory/models.py:21
+msgid "طقم"
+msgstr "Set"
+
+#: apps/inventory/models.py:21
+msgid "كرتونة"
+msgstr "Carton"
+
+#: apps/inventory/models.py:21
+msgid "كيلو"
+msgstr "Kilogram"
+
+#: apps/inventory/models.py:21 templates/roadside/detail.html:11
+#: templates/roadside/sos.html:23
+msgid "متر"
+msgstr "m"
+
+#: apps/inventory/models.py:22
 msgid "اسم القطعة"
 msgstr "Part name"
 
-#: apps/inventory/models.py:20 templates/inventory/list.html:4
+#: apps/inventory/models.py:23 templates/inventory/count.html:5
+#: templates/inventory/list.html:4 templates/inventory/report.html:8
 msgid "الكود"
 msgstr "Code"
 
-#: apps/inventory/models.py:21
+#: apps/inventory/models.py:24
+msgid "الوحدة"
+msgstr "Unit"
+
+#: apps/inventory/models.py:25
 msgid "الكمية بالمخزن"
 msgstr "Quantity in stock"
 
-#: apps/inventory/models.py:22
+#: apps/inventory/models.py:26
 msgid "حد التنبيه"
 msgstr "Alert level"
 
-#: apps/inventory/models.py:23 templates/inventory/po_detail.html:5
-msgid "سعر الشراء"
-msgstr "Purchase price"
+#: apps/inventory/models.py:28
+msgid "متوسط سعر الشراء"
+msgstr "Average buying price"
 
-#: apps/inventory/models.py:24
+#: apps/inventory/models.py:29
 msgid "سعر البيع"
 msgstr "Selling price"
 
-#: apps/inventory/models.py:26
+#: apps/inventory/models.py:31
 msgid "المورّد المعتاد"
 msgstr "Usual supplier"
 
-#: apps/inventory/models.py:41
+#: apps/inventory/models.py:79
 msgid "استلام"
 msgstr "Receiving"
 
-#: apps/inventory/models.py:41
-msgid "تعديل يدوي"
-msgstr "Manual adjustment"
+#: apps/inventory/models.py:79 apps/inventory/views.py:66
+msgid "شراء مباشر"
+msgstr "Direct purchase"
 
-#: apps/inventory/models.py:41
+#: apps/inventory/models.py:79
 msgid "استهلاك بأمر شغل"
 msgstr "Used on work order"
 
-#: apps/inventory/models.py:43 templates/inventory/history.html:3
+#: apps/inventory/models.py:80 apps/inventory/views.py:66
+msgid "مرتجع من عميل"
+msgstr "Customer return"
+
+#: apps/inventory/models.py:80 apps/inventory/views.py:66
+msgid "مرتجع لمورّد"
+msgstr "Return to supplier"
+
+#: apps/inventory/models.py:80 apps/inventory/views.py:67
+msgid "تالف / فاقد"
+msgstr "Damaged / lost"
+
+#: apps/inventory/models.py:81
+msgid "تسوية جرد"
+msgstr "Stock-count adjustment"
+
+#: apps/inventory/models.py:81
+msgid "تعديل يدوي"
+msgstr "Manual adjustment"
+
+#: apps/inventory/models.py:85 templates/inventory/history.html:11
+#: templates/inventory/movements.html:7
 msgid "التغيّر"
 msgstr "Change"
 
-#: apps/inventory/models.py:44 templates/inventory/history.html:3
+#: apps/inventory/models.py:86 templates/inventory/history.html:11
+#: templates/inventory/movements.html:7
 msgid "الرصيد بعد الحركة"
 msgstr "Balance after"
 
-#: apps/inventory/models.py:45 templates/inventory/history.html:3
+#: apps/inventory/models.py:87 templates/inventory/history.html:11
+#: templates/inventory/movements.html:7
 msgid "السبب"
 msgstr "Reason"
 
-#: apps/inventory/models.py:63
+#: apps/inventory/models.py:88 apps/workorders/forms.py:56
+#: apps/workorders/models.py:104 templates/inventory/history.html:11
+#: templates/inventory/move.html:7 templates/inventory/movements.html:7
+msgid "سعر الوحدة"
+msgstr "Unit price"
+
+#: apps/inventory/models.py:143
 msgid "مسودة"
 msgstr "Draft"
 
-#: apps/inventory/models.py:63
+#: apps/inventory/models.py:143
 msgid "أُرسل للمورّد"
 msgstr "Sent to supplier"
 
-#: apps/inventory/models.py:63 apps/workorders/models.py:29
+#: apps/inventory/models.py:143
+msgid "استلام جزئي"
+msgstr "Partly received"
+
+#: apps/inventory/models.py:143 apps/workorders/models.py:29
 msgid "تم الاستلام"
 msgstr "Received"
 
-#: apps/inventory/models.py:63 apps/roadside/models.py:27
+#: apps/inventory/models.py:144 apps/roadside/models.py:27
 #: apps/workorders/models.py:35
 msgid "ملغي"
 msgstr "Cancelled"
 
-#: apps/inventory/views.py:44
+#: apps/inventory/views.py:51
 msgid "تعديل قطعة"
 msgstr "Edit part"
 
-#: apps/inventory/views.py:44 templates/inventory/list.html:2
+#: apps/inventory/views.py:51 templates/inventory/list.html:2
 msgid "قطعة جديدة"
 msgstr "New part"
 
-#: apps/inventory/views.py:55
-msgid "كمية غير صحيحة."
-msgstr "Invalid quantity."
+#: apps/inventory/views.py:81
+msgid "اختر النوع والقطعة واكتب كمية صحيحة."
+msgstr "Choose the type and the part, and enter a valid quantity."
 
-#: apps/inventory/views.py:61
+#: apps/inventory/views.py:83
+msgid "اكتب سعر الوحدة."
+msgstr "Enter the unit price."
+
+#: apps/inventory/views.py:85
+msgid "اختر المورّد (على الحساب) أو الخزينة التي دُفع منها."
+msgstr "Choose the supplier (on account) or the cash box it was paid from."
+
+#: apps/inventory/views.py:87
+msgid "اختر المورّد الذي أُرجعت إليه القطعة."
+msgstr "Choose the supplier the part was returned to."
+
+#: apps/inventory/views.py:89
+#, python-format
+msgid "الكمية أكبر من المتوفر في المخزن (%(q)s)."
+msgstr "The quantity is more than is in stock (%(q)s)."
+
+#: apps/inventory/views.py:100
+#, python-format
+msgid "تم تسجيل الحركة: %(name)s."
+msgstr "Movement recorded: %(name)s."
+
+#: apps/inventory/views.py:102
 #, python-format
 msgid "تنبيه: كمية «%(name)s» منخفضة (%(q)s)."
 msgstr "Warning: stock of \"%(name)s\" is low (%(q)s)."
 
-#: apps/inventory/views.py:87
+#: apps/inventory/views.py:153
+msgid "لا يمكن عكس هذه الحركة."
+msgstr "This movement cannot be reversed."
+
+#: apps/inventory/views.py:158
+msgid "عُكست الحركة وسُجّلت حركة معاكسة."
+msgstr "Movement reversed; an opposite movement was recorded."
+
+#: apps/inventory/views.py:190
+#, python-format
+msgid "كمية غير صحيحة لـ «%(name)s»."
+msgstr "Invalid quantity for \"%(name)s\"."
+
+#: apps/inventory/views.py:196
+msgid "اكتب الكمية الفعلية لقطعة واحدة على الأقل."
+msgstr "Enter the counted quantity for at least one part."
+
+#: apps/inventory/views.py:206
+#, python-format
+msgid "اكتمل الجرد #%(n)s: عُدّت %(c)s قطعة، وسُوّيت %(d)s فروقات."
+msgstr "Count #%(n)s done: %(c)s parts counted, %(d)s differences settled."
+
+#: apps/inventory/views.py:208
+#, python-format
+msgid "عُدّت %(c)s قطعة ولا توجد فروقات."
+msgstr "%(c)s parts counted; no differences."
+
+#: apps/inventory/views.py:245
 msgid "تعديل مورّد"
 msgstr "Edit supplier"
 
-#: apps/inventory/views.py:87 templates/inventory/suppliers.html:2
+#: apps/inventory/views.py:245 templates/inventory/suppliers.html:2
 msgid "مورّد جديد"
 msgstr "New supplier"
 
-#: apps/inventory/views.py:115
+#: apps/inventory/views.py:274
 #, python-format
 msgid "أُنشئت %(n)s مسودة أمر شراء."
 msgstr "%(n)s purchase order draft(s) created."
 
-#: apps/inventory/views.py:117
+#: apps/inventory/views.py:276
 msgid "لا توجد قطع منخفضة تحتاج أمر شراء جديد."
 msgstr "No low parts need a new purchase order."
 
-#: apps/inventory/views.py:128
+#: apps/inventory/views.py:287
 #, python-brace-format
 msgid ""
 "طلب شراء رقم {n} من {shop}:\n"
@@ -1153,9 +1298,17 @@ msgstr ""
 "Purchase order #{n} from {shop}:\n"
 "{lines}"
 
-#: apps/inventory/views.py:179
+#: apps/inventory/views.py:348
 msgid "تم استلام أمر الشراء وتحديث المخزن."
 msgstr "Purchase order received and stock updated."
+
+#: apps/inventory/views.py:349
+msgid "استلام جزئي: سُجّل ما وصل وبقي الباقي مفتوحاً."
+msgstr "Partial receipt: what arrived was recorded and the rest stays open."
+
+#: apps/inventory/views.py:351
+msgid "اكتب كمية مستلمة لبند واحد على الأقل."
+msgstr "Enter a received quantity for at least one line."
 
 #: apps/reports/views.py:51
 msgid "بدون فني"
@@ -1251,16 +1404,16 @@ msgstr "Driver phone"
 
 #: apps/roadside/triage.py:11
 msgid ""
-"لا تواصل القيادة. أوقف السيارة بهدوء في مكان آمن مستخدماً فرامل اليد تدريجياً "
-"وناقل السرعة المنخفض."
+"لا تواصل القيادة. أوقف السيارة بهدوء في مكان آمن مستخدماً فرامل اليد "
+"تدريجياً وناقل السرعة المنخفض."
 msgstr ""
 "Do not keep driving. Stop calmly in a safe place, using the handbrake "
 "gradually and a lower gear."
 
 #: apps/roadside/triage.py:12
 msgid ""
-"أوقف السيارة وأطفئ المحرك. لا تفتح غطاء الرادياتير وهو ساخن، وانتظر 30 دقيقة "
-"على الأقل."
+"أوقف السيارة وأطفئ المحرك. لا تفتح غطاء الرادياتير وهو ساخن، وانتظر 30 دقيقة"
+" على الأقل."
 msgstr ""
 "Stop and switch the engine off. Never open the radiator cap while hot; wait "
 "at least 30 minutes."
@@ -1280,8 +1433,8 @@ msgstr ""
 
 #: apps/roadside/triage.py:15
 msgid ""
-"خفّف السرعة تدريجياً وأوقف السيارة في مكان آمن؛ لا تكمل القيادة مع دركسون لا "
-"يستجيب."
+"خفّف السرعة تدريجياً وأوقف السيارة في مكان آمن؛ لا تكمل القيادة مع دركسون لا"
+" يستجيب."
 msgstr ""
 "Slow down gradually and stop in a safe place; do not continue with "
 "unresponsive steering."
@@ -1315,8 +1468,8 @@ msgid ""
 "إن كانت اللمبة ثابتة يمكنك الوصول للورشة بحذر وبسرعة منخفضة. إن كانت تومض "
 "فأوقف السيارة."
 msgstr ""
-"If the light is steady you can reach the workshop carefully at low speed. If "
-"it is flashing, stop the car."
+"If the light is steady you can reach the workshop carefully at low speed. If"
+" it is flashing, stop the car."
 
 #: apps/roadside/triage.py:20
 msgid "خفّف السرعة، وإن زاد الصوت أو ظهر اهتزاز فأوقف السيارة واطلب السحب."
@@ -1331,7 +1484,8 @@ msgstr "Stop in a safe place; we can send someone with fuel or tow the car."
 
 #: apps/roadside/triage.py:22
 msgid ""
-"إن كنت تشك في سلامة السيارة فالأفضل ألا تكمل القيادة. صِف لنا المشكلة وسنرشدك."
+"إن كنت تشك في سلامة السيارة فالأفضل ألا تكمل القيادة. صِف لنا المشكلة "
+"وسنرشدك."
 msgstr ""
 "If you doubt the car is safe, it is best not to keep driving. Describe the "
 "problem and we will guide you."
@@ -1356,8 +1510,8 @@ msgstr "Place the warning triangle far enough behind the car if you have one."
 #: apps/roadside/views.py:35
 msgid "أرسلت عدة طلبات خلال الساعة الأخيرة. اتصل بنا مباشرة على رقم الطوارئ."
 msgstr ""
-"You sent several requests in the last hour. Please call our emergency number "
-"directly."
+"You sent several requests in the last hour. Please call our emergency number"
+" directly."
 
 #: apps/roadside/views.py:75
 #, python-brace-format
@@ -1416,17 +1570,13 @@ msgid "نوع الصورة غير مدعوم (JPG أو PNG أو WebP)."
 msgstr "Unsupported image type (JPG, PNG or WebP)."
 
 #: apps/workorders/ai.py:236 apps/workorders/ai.py:267
-#: apps/workorders/views.py:351
+#: apps/workorders/views.py:354
 msgid "الصورة كبيرة (الحد 5 ميجابايت)."
 msgstr "The photo is too large (5 MB max)."
 
 #: apps/workorders/forms.py:40
 msgid "من المخزن"
 msgstr "From stock"
-
-#: apps/workorders/forms.py:56 apps/workorders/models.py:104
-msgid "سعر الوحدة"
-msgstr "Unit price"
 
 #: apps/workorders/forms.py:57
 msgid "من المخزن (اختياري)"
@@ -1570,85 +1720,85 @@ msgstr "Photo analysis"
 msgid "قراءة لوحة"
 msgstr "Plate reading"
 
-#: apps/workorders/views.py:112 apps/workorders/views.py:172
-#: apps/workorders/views.py:323
+#: apps/workorders/views.py:112 apps/workorders/views.py:175
+#: apps/workorders/views.py:326
 msgid "لا يمكن تعديل البنود بعد موافقة العميل."
 msgstr "Items cannot be changed after the customer approves."
 
-#: apps/workorders/views.py:121
+#: apps/workorders/views.py:124
 #, python-format
 msgid "تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط."
 msgstr "Warning: only %(q)s of \"%(name)s\" in stock."
 
-#: apps/workorders/views.py:124 apps/workorders/views.py:161
+#: apps/workorders/views.py:127 apps/workorders/views.py:164
 msgid "بيانات البند غير صحيحة: "
 msgstr "Invalid item details:"
 
-#: apps/workorders/views.py:149
+#: apps/workorders/views.py:152
 msgid "لا يمكن إضافة أعمال إضافية في هذه المرحلة."
 msgstr "Extra work cannot be added at this stage."
 
-#: apps/workorders/views.py:159
+#: apps/workorders/views.py:162
 msgid "أُرسل البند للعميل بانتظار موافقته (الرسالة جاهزة في صندوق الرسائل)."
 msgstr ""
 "The item was sent to the customer for approval (the message is ready in the "
 "message box)."
 
-#: apps/workorders/views.py:174
+#: apps/workorders/views.py:177
 msgid "الباقة منتهية أو مستهلكة."
 msgstr "The package has expired or is used up."
 
-#: apps/workorders/views.py:183
+#: apps/workorders/views.py:186
 msgid "تم استهلاك زيارة من الباقة."
 msgstr "One package visit redeemed."
 
-#: apps/workorders/views.py:305
+#: apps/workorders/views.py:308
 msgid "شخّص العطل أولاً ثم اطلب الشرح للعميل."
 msgstr "Diagnose the fault first, then ask for the customer explanation."
 
-#: apps/workorders/views.py:339
+#: apps/workorders/views.py:342
 #, python-format
 msgid "تمت إضافة %(n)s بند للعرض."
 msgstr "%(n)s items added to the quote."
 
-#: apps/workorders/views.py:356
+#: apps/workorders/views.py:359
 msgid "ارفع صورة صحيحة."
 msgstr "Upload a valid image."
 
-#: apps/workorders/views.py:413
+#: apps/workorders/views.py:416
 msgid "تم حفظ مناطق العطل."
 msgstr "Fault areas saved."
 
-#: apps/workorders/views.py:446
+#: apps/workorders/views.py:449
 msgid "لم تصل صورة."
 msgstr "No photo received."
 
-#: apps/workorders/views.py:469
+#: apps/workorders/views.py:472
 msgid "اكتب رقم اللوحة أو صوّرها."
 msgstr "Enter the plate number or take a photo of it."
 
-#: apps/workorders/views.py:471
+#: apps/workorders/views.py:474
 msgid "اكتب شكوى العميل (يمكنك الإملاء بالصوت)."
 msgstr "Enter the customer complaint (you can dictate it)."
 
-#: apps/workorders/views.py:473
+#: apps/workorders/views.py:476
 msgid "سيارة جديدة: أدخل اسم العميل وهاتفه."
 msgstr "New vehicle: enter the customer name and phone."
 
-#: apps/workorders/views.py:501
+#: apps/workorders/views.py:504
 #, python-format
 msgid "تم فتح الأمر، لكن التشخيص تعذّر: %(e)s"
 msgstr "The order was opened, but the diagnosis failed: %(e)s"
 
-#: apps/workorders/views.py:542
+#: apps/workorders/views.py:545
 msgid "المنصة مشغولة، أخلِها أولاً."
 msgstr "The bay is occupied, clear it first."
 
-#: apps/workorders/views.py:567
+#: apps/workorders/views.py:570
 msgid "المنصة مشغولة بسيارة أخرى."
 msgstr "The bay is occupied by another vehicle."
 
-#: apps/workorders/views.py:569
+#: apps/workorders/views.py:572
 msgid "لا يمكن وضع أمر منتهٍ على منصة."
 msgstr "A finished order cannot be placed on a bay."
 
@@ -1762,11 +1912,11 @@ msgstr "Pages"
 msgid "%(a)s–%(b)s من %(t)s"
 msgstr "%(a)s–%(b)s of %(t)s"
 
-#: templates/_pager.html:4 templates/base.html:92
+#: templates/_pager.html:4 templates/base.html:102
 msgid "السابق"
 msgstr "Previous"
 
-#: templates/_pager.html:6 templates/base.html:92
+#: templates/_pager.html:6 templates/base.html:102
 msgid "التالي"
 msgstr "Next"
 
@@ -1778,7 +1928,7 @@ msgstr "Loading…"
 msgid "طيّ القائمة"
 msgstr "Collapse menu"
 
-#: templates/_scripts.html:8 templates/base.html:53
+#: templates/_scripts.html:8 templates/base.html:63
 msgid "تثبيت القائمة مفتوحة"
 msgstr "Keep menu open"
 
@@ -1831,11 +1981,11 @@ msgstr "Profit per order"
 msgid "نظام إدارة ورش السيارات"
 msgstr "Auto workshop management system"
 
-#: templates/auth/base.html:10 templates/base.html:63
+#: templates/auth/base.html:10 templates/base.html:73
 msgid "الوضع النهاري / الليلي"
 msgstr "Light / dark mode"
 
-#: templates/auth/base.html:10 templates/base.html:63
+#: templates/auth/base.html:10 templates/base.html:73
 msgid "تبديل وضع العرض"
 msgstr "Toggle display mode"
 
@@ -1942,8 +2092,8 @@ msgstr "Check your email"
 
 #: templates/auth/reset_done.html:3
 msgid ""
-"إذا كان الحساب موجوداً وله بريد مسجّل، فستصلك رسالة خلال دقائق فيها رابط تعيين "
-"كلمة المرور."
+"إذا كان الحساب موجوداً وله بريد مسجّل، فستصلك رسالة خلال دقائق فيها رابط "
+"تعيين كلمة المرور."
 msgstr ""
 "If the account exists and has an email on file, you will receive a message "
 "within minutes with a link to set your password."
@@ -1979,7 +2129,7 @@ msgstr ""
 msgid "فريق بنان أوتو"
 msgstr "The Banan Auto team"
 
-#: templates/base.html:12 templates/base.html:59
+#: templates/base.html:12 templates/base.html:69
 msgid "منصة بنان أوتو"
 msgstr "Banan Auto Platform"
 
@@ -2026,7 +2176,7 @@ msgstr "Customers & messages"
 msgid "طلبات الحجز"
 msgstr "Booking requests"
 
-#: templates/base.html:31 templates/base.html:64
+#: templates/base.html:31 templates/base.html:74
 msgid "التذكيرات"
 msgstr "Reminders"
 
@@ -2041,27 +2191,18 @@ msgid "صندوق الرسائل"
 msgstr "Message box"
 
 #: templates/base.html:35 templates/base.html:36
-msgid "المالية والمخزن"
-msgstr "Finance & stock"
+msgid "المالية والحسابات"
+msgstr "Finance & accounts"
 
-#: templates/base.html:37 templates/base.html:86 templates/billing/list.html:2
+#: templates/base.html:37 templates/base.html:96 templates/billing/list.html:2
 msgid "الفواتير"
 msgstr "Invoices"
 
-#: templates/base.html:38 templates/inventory/list.html:2
-#: templates/inventory/suppliers.html:2
-msgid "المخزن"
-msgstr "Inventory"
-
-#: templates/base.html:39 templates/finance/cashboxes.html:2
+#: templates/base.html:38 templates/finance/cashboxes.html:2
 #: templates/finance/entries.html:3 templates/finance/home.html:1
 #: templates/finance/home.html:3 templates/finance/statement.html:4
 msgid "الحسابات"
 msgstr "Accounts"
-
-#: templates/base.html:39 templates/reports/overview.html:2
-msgid "التقارير"
-msgstr "Reports"
 
 #: templates/base.html:39 templates/core/expenses.html:1
 #: templates/core/expenses.html:2 templates/finance/home.html:36
@@ -2069,118 +2210,158 @@ msgstr "Reports"
 msgid "المصروفات"
 msgstr "Expenses"
 
-#: templates/base.html:43 templates/base.html:44
+#: templates/base.html:40 templates/reports/overview.html:2
+msgid "التقارير"
+msgstr "Reports"
+
+#: templates/base.html:42 templates/base.html:43
+msgid "المخزن والمشتريات"
+msgstr "Stock & purchasing"
+
+#: templates/base.html:44 templates/inventory/list.html:1
+#: templates/inventory/list.html:2 templates/inventory/suppliers.html:2
+msgid "المخزن"
+msgstr "Inventory"
+
+#: templates/base.html:45 templates/inventory/po_list.html:1
+#: templates/inventory/po_list.html:2
+msgid "أوامر الشراء"
+msgstr "Purchase orders"
+
+#: templates/base.html:46 templates/inventory/po_list.html:3
+#: templates/inventory/suppliers.html:1 templates/inventory/suppliers.html:2
+msgid "الموردون"
+msgstr "Suppliers"
+
+#: templates/base.html:47 templates/inventory/list.html:2
+#: templates/inventory/move.html:2 templates/inventory/movements.html:1
+#: templates/inventory/movements.html:2
+msgid "حركات المخزن"
+msgstr "Stock movements"
+
+#: templates/base.html:48 templates/inventory/count.html:1
+#: templates/inventory/count.html:2 templates/inventory/report.html:2
+msgid "الجرد"
+msgstr "Stock count"
+
+#: templates/base.html:49 templates/inventory/count.html:2
+#: templates/inventory/report.html:1 templates/inventory/report.html:2
+msgid "تقرير المخزون"
+msgstr "Stock report"
+
+#: templates/base.html:53 templates/base.html:54
 msgid "الإدارة"
 msgstr "Administration"
 
-#: templates/base.html:45 templates/team/list.html:2
+#: templates/base.html:55 templates/team/list.html:2
 msgid "الفريق"
 msgstr "Team"
 
-#: templates/base.html:46 templates/settings.html:1
+#: templates/base.html:56 templates/settings.html:1
 msgid "إعدادات الورشة"
 msgstr "Workshop settings"
 
-#: templates/base.html:47 templates/core/activity.html:1
+#: templates/base.html:57 templates/core/activity.html:1
 #: templates/core/activity.html:2
 msgid "سجل النشاط"
 msgstr "Activity log"
 
-#: templates/base.html:54 templates/suspended.html:5
+#: templates/base.html:64 templates/suspended.html:5
 msgid "تسجيل الخروج"
 msgstr "Sign out"
 
-#: templates/base.html:58
+#: templates/base.html:68
 msgid "القائمة"
 msgstr "Menu"
 
-#: templates/base.html:60
+#: templates/base.html:70
 msgid "ابحث عن لوحة أو عميل أو أمر شغل"
 msgstr "Search plate, customer or work order"
 
-#: templates/base.html:72
+#: templates/base.html:82
 msgid "انتهى اشتراك الورشة في"
 msgstr "The workshop subscription ended on"
 
-#: templates/base.html:72
+#: templates/base.html:82
 msgid "تواصل مع بنان للتجديد."
 msgstr "Contact Banan to renew."
 
-#: templates/base.html:78 templates/inventory/list.html:3
+#: templates/base.html:88 templates/inventory/list.html:3
 msgid "بحث"
 msgstr "Search"
 
-#: templates/base.html:79
+#: templates/base.html:89
 msgid "ابحث برقم اللوحة أو اسم العميل أو رقم الأمر"
 msgstr "Search by plate number, customer name or order number"
 
-#: templates/base.html:81
+#: templates/base.html:91
 msgid "اختصارات"
 msgstr "Shortcuts"
 
-#: templates/base.html:82
+#: templates/base.html:92
 msgid "أمر شغل جديد في 30 ثانية"
 msgstr "New work order in 30 seconds"
 
-#: templates/base.html:84 templates/workorders/bays.html:2
+#: templates/base.html:94 templates/workorders/bays.html:2
 msgid "لوحة الورشة الحية"
 msgstr "Live workshop floor"
 
-#: templates/base.html:88
+#: templates/base.html:98
 msgid "للتنقل"
 msgstr "to navigate"
 
-#: templates/base.html:88
+#: templates/base.html:98
 msgid "للفتح"
 msgstr "to open"
 
-#: templates/base.html:88
+#: templates/base.html:98
 msgid "للإغلاق"
 msgstr "to close"
 
-#: templates/base.html:92
+#: templates/base.html:102
 msgid "_START_–_END_ من _TOTAL_"
 msgstr "_START_–_END_ of _TOTAL_"
 
-#: templates/base.html:92
+#: templates/base.html:102
 msgid "لا توجد بيانات"
 msgstr "No data"
 
-#: templates/base.html:92
+#: templates/base.html:102
 msgid "ترتيب حسب"
 msgstr "Sort by"
 
-#: templates/base.html:92
+#: templates/base.html:102
 msgid "عكس الاتجاه"
 msgstr "Reverse order"
 
-#: templates/base.html:92
+#: templates/base.html:102
 msgid "الأولى"
 msgstr "First"
 
-#: templates/base.html:92
+#: templates/base.html:102
 msgid "الأخيرة"
 msgstr "Last"
 
-#: templates/base.html:93
+#: templates/base.html:103
 msgid "حُفظ على هذا الجهاز وسيُرسل عند عودة الاتصال."
 msgstr "Saved on this device; it will be sent when you are back online."
 
-#: templates/base.html:93 templates/inventory/po_detail.html:16
+#: templates/base.html:103 templates/inventory/po_detail.html:17
 msgid "تم الإرسال"
 msgstr "Sent"
 
-#: templates/base.html:93
+#: templates/base.html:103
 msgid "تعذّر الإرسال الآن، ستُعاد المحاولة."
 msgstr "Could not send now; will retry."
 
-#: templates/base.html:105
+#: templates/base.html:115
 msgid "لا نتائج"
 msgstr "No results"
 
 #: templates/billing/detail.html:2 templates/billing/print.html:102
 #: templates/customers/sticker.html:2 templates/finance/entries.html:3
-#: templates/finance/statement.html:4
+#: templates/finance/statement.html:4 templates/inventory/history.html:3
+#: templates/inventory/movements.html:3 templates/inventory/report.html:2
 msgid "طباعة"
 msgstr "Print"
 
@@ -2196,7 +2377,8 @@ msgstr "instead of stamps and signatures."
 msgid "إلغاء هذه الدفعة؟ سيُسجّل قيد عكسي في الحسابات."
 msgstr "Cancel this payment? A reversal will be posted to the accounts."
 
-#: templates/billing/detail.html:14 templates/inventory/po_detail.html:16
+#: templates/billing/detail.html:14 templates/inventory/po_detail.html:13
+#: templates/inventory/po_detail.html:17
 msgid "إلغاء"
 msgstr "Cancel"
 
@@ -2273,6 +2455,7 @@ msgstr "No activity yet."
 
 #: templates/core/expenses.html:3 templates/finance/entries.html:7
 #: templates/finance/home.html:4 templates/finance/statement.html:7
+#: templates/inventory/history.html:4 templates/inventory/movements.html:6
 #: templates/reports/overview.html:2
 msgid "عرض"
 msgstr "View"
@@ -2301,10 +2484,11 @@ msgid "لا توجد مصروفات في هذا الشهر."
 msgstr "No expenses this month."
 
 #: templates/core/notifications.html:2
-msgid "رسائل العملاء المجهّزة تلقائياً عند تغيّر الحالة — أرسلها على واتساب بنقرة"
+msgid ""
+"رسائل العملاء المجهّزة تلقائياً عند تغيّر الحالة — أرسلها على واتساب بنقرة"
 msgstr ""
-"Customer messages prepared automatically when a status changes: send them on "
-"WhatsApp with one click"
+"Customer messages prepared automatically when a status changes: send them on"
+" WhatsApp with one click"
 
 #: templates/core/notifications.html:3
 msgid "الرسالة"
@@ -2332,8 +2516,8 @@ msgstr "No internet connection"
 
 #: templates/core/offline.html:3
 msgid ""
-"يمكنك فتح شاشة الاستقبال السريع وتعبئتها؛ يُحفظ الطلب في جهازك ويُرسل تلقائياً "
-"عند عودة الاتصال."
+"يمكنك فتح شاشة الاستقبال السريع وتعبئتها؛ يُحفظ الطلب في جهازك ويُرسل "
+"تلقائياً عند عودة الاتصال."
 msgstr ""
 "You can open the quick reception screen and fill it in; the request is kept "
 "on your device and sent automatically when the connection returns."
@@ -2383,7 +2567,7 @@ msgstr "Vehicle"
 msgid "الصيانة القادمة"
 msgstr "Next service"
 
-#: templates/customers/detail.html:9 templates/inventory/list.html:8
+#: templates/customers/detail.html:9
 msgid "السجل"
 msgstr "History"
 
@@ -2424,10 +2608,11 @@ msgid "لا يوجد عملاء."
 msgstr "No customers."
 
 #: templates/customers/packages.html:2
-msgid "باقات مدفوعة مسبقاً مثل «5 تغييرات زيت» تُستهلك زيارة بزيارة من أمر الشغل"
+msgid ""
+"باقات مدفوعة مسبقاً مثل «5 تغييرات زيت» تُستهلك زيارة بزيارة من أمر الشغل"
 msgstr ""
-"Prepaid packages such as \"5 oil changes\", redeemed visit by visit from the "
-"work order"
+"Prepaid packages such as \"5 oil changes\", redeemed visit by visit from the"
+" work order"
 
 #: templates/customers/packages.html:3
 msgid "باقة جديدة"
@@ -2562,8 +2747,8 @@ msgstr "Periodic service reminders"
 
 #: templates/customers/reminders.html:2
 msgid ""
-"سيارات يحين موعد صيانتها بالتاريخ (خلال 30 يوماً) أو بالعداد — تُحسب تلقائياً "
-"عند التسليم"
+"سيارات يحين موعد صيانتها بالتاريخ (خلال 30 يوماً) أو بالعداد — تُحسب "
+"تلقائياً عند التسليم"
 msgstr ""
 "Cars due for service by date (within 30 days) or by mileage, calculated "
 "automatically at delivery"
@@ -2767,7 +2952,7 @@ msgstr "Open board"
 msgid "لم تُضف منصات بعد"
 msgstr "No bays added yet"
 
-#: templates/dashboard.html:55
+#: templates/dashboard.html:55 templates/inventory/list.html:4
 msgid "متاح"
 msgstr "Free"
 
@@ -2777,7 +2962,8 @@ msgstr "Set up your workshop floor"
 
 #: templates/dashboard.html:59
 msgid ""
-"أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد الوقت."
+"أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد "
+"الوقت."
 msgstr ""
 "Add your bays (lifts) from the workshop floor, and follow every car in its "
 "place with a timer."
@@ -2851,7 +3037,7 @@ msgstr "New cash box"
 msgid "الاسم (مثال: خزينة الفرع)"
 msgstr "Name (e.g. Branch cash box)"
 
-#: templates/finance/cashboxes.html:6 templates/inventory/history.html:2
+#: templates/finance/cashboxes.html:6 templates/inventory/history.html:10
 msgid "الرصيد الحالي"
 msgstr "Current balance"
 
@@ -2875,7 +3061,8 @@ msgid "كشف"
 msgstr "Statement"
 
 #: templates/finance/cashboxes.html:14
-msgid "تعديل الرصيد الافتتاحي لا يمسح القديم: يُسجَّل قيد عكسي ثم القيمة الجديدة."
+msgid ""
+"تعديل الرصيد الافتتاحي لا يمسح القديم: يُسجَّل قيد عكسي ثم القيمة الجديدة."
 msgstr ""
 "Changing an opening balance never erases the old one: a reversal is posted, "
 "then the new value."
@@ -2903,7 +3090,7 @@ msgid "الطرف"
 msgstr "Party"
 
 #: templates/finance/entries.html:8 templates/finance/home.html:46
-#: templates/inventory/history.html:3
+#: templates/inventory/history.html:11 templates/inventory/movements.html:7
 msgid "بواسطة"
 msgstr "By"
 
@@ -2912,6 +3099,7 @@ msgid "إلغاء السند"
 msgstr "Cancel voucher"
 
 #: templates/finance/entries.html:15 templates/finance/statement.html:13
+#: templates/inventory/movements.html:13
 msgid "لا توجد حركات في هذه الفترة."
 msgstr "No movements in this period."
 
@@ -2999,11 +3187,11 @@ msgstr "All vehicles"
 msgid "الرصيد"
 msgstr "Balance"
 
-#: templates/finance/statement.html:9
+#: templates/finance/statement.html:9 templates/inventory/history.html:6
 msgid "رصيد أول المدة"
 msgstr "Opening balance"
 
-#: templates/finance/statement.html:14
+#: templates/finance/statement.html:14 templates/inventory/history.html:9
 msgid "رصيد آخر المدة"
 msgstr "Closing balance"
 
@@ -3011,83 +3199,230 @@ msgstr "Closing balance"
 msgid ""
 "القيود العكسية تظهر بتاريخ الإلغاء أو التعديل، والأصل يبقى ظاهراً ومعلَّماً."
 msgstr ""
-"Reversals appear on the date of the cancellation or edit; the original stays "
-"visible and marked."
+"Reversals appear on the date of the cancellation or edit; the original stays"
+" visible and marked."
+
+#: templates/inventory/_move_why.html:1 templates/inventory/po_detail.html:1
+#: templates/inventory/po_detail.html:2
+msgid "أمر شراء"
+msgstr "Purchase order"
+
+#: templates/inventory/_move_why.html:1 templates/inventory/count.html:9
+msgid "جرد"
+msgstr "Count"
+
+#: templates/inventory/_move_why.html:1
+msgid "حركة عكسية"
+msgstr "Reversal"
+
+#: templates/inventory/_move_why.html:1
+msgid "معكوسة"
+msgstr "Reversed"
+
+#: templates/inventory/count.html:2
+msgid ""
+"اكتب الكمية الفعلية على الرف للقطع التي عددتها فقط؛ تُسوّى الفروقات بحركات "
+"جرد"
+msgstr ""
+"Enter what is really on the shelf, only for the parts you counted; "
+"differences are settled with count movements"
+
+#: templates/inventory/count.html:4 templates/inventory/list.html:3
+msgid "بحث بالاسم أو الكود"
+msgstr "Search by name or code"
+
+#: templates/inventory/count.html:4
+msgid "ملاحظة الجرد (اختياري)"
+msgstr "Count note (optional)"
+
+#: templates/inventory/count.html:5 templates/inventory/list.html:4
+#: templates/inventory/move.html:5 templates/inventory/movements.html:7
+#: templates/inventory/po_detail.html:5 templates/inventory/report.html:8
+msgid "القطعة"
+msgstr "Part"
+
+#: templates/inventory/count.html:5
+msgid "الكمية في النظام"
+msgstr "Quantity in the system"
+
+#: templates/inventory/count.html:5
+msgid "الكمية الفعلية"
+msgstr "Counted quantity"
+
+#: templates/inventory/count.html:7 templates/inventory/list.html:11
+#: templates/inventory/report.html:12
+msgid "لا توجد قطع."
+msgstr "No parts."
+
+#: templates/inventory/count.html:8
+msgid "اعتماد الجرد"
+msgstr "Confirm count"
+
+#: templates/inventory/count.html:9
+msgid "آخر عمليات الجرد"
+msgstr "Latest counts"
+
+#: templates/inventory/count.html:9
+msgid "فروقات"
+msgstr "differences"
 
 #: templates/inventory/history.html:2
-msgid "سجل حركة المخزون"
-msgstr "Stock movement history"
+msgid "كارت الصنف"
+msgstr "Item card"
 
 #: templates/inventory/history.html:2 templates/inventory/list.html:6
+#: templates/inventory/report.html:9
 msgid "منخفض"
 msgstr "Low"
 
-#: templates/inventory/history.html:2
+#: templates/inventory/history.html:3 templates/inventory/list.html:2
+#: templates/inventory/move.html:1 templates/inventory/move.html:2
+#: templates/inventory/movements.html:3
+msgid "حركة مخزون"
+msgstr "Stock movement"
+
+#: templates/inventory/history.html:3
 msgid "رجوع للمخزن"
 msgstr "Back to inventory"
 
+#: templates/inventory/history.html:7
+msgid "وارد"
+msgstr "In"
+
 #: templates/inventory/history.html:8
-msgid "لا توجد حركات مسجّلة بعد."
-msgstr "No movements recorded yet."
+msgid "صادر"
+msgstr "Out"
+
+#: templates/inventory/history.html:10 templates/inventory/list.html:4
+#: templates/inventory/report.html:8
+msgid "محجوز"
+msgstr "Reserved"
+
+#: templates/inventory/history.html:10 templates/inventory/list.html:4
+#: templates/inventory/report.html:8
+msgid "متوسط الشراء"
+msgstr "Average cost"
+
+#: templates/inventory/history.html:10 templates/inventory/report.html:8
+msgid "القيمة"
+msgstr "Value"
+
+#: templates/inventory/history.html:16
+msgid "لا توجد حركات مسجّلة في هذه الفترة."
+msgstr "No movements recorded in this period."
 
 #: templates/inventory/list.html:2 templates/workorders/detail.html:30
 msgid "قطعة"
 msgstr "Part"
 
-#: templates/inventory/list.html:2 templates/inventory/po_list.html:1
-#: templates/inventory/po_list.html:2
-msgid "أوامر الشراء"
-msgstr "Purchase orders"
-
-#: templates/inventory/list.html:2 templates/inventory/po_list.html:3
-#: templates/inventory/suppliers.html:1 templates/inventory/suppliers.html:2
-msgid "الموردون"
-msgstr "Suppliers"
-
-#: templates/inventory/list.html:3
-msgid "بحث بالاسم أو الكود"
-msgstr "Search by name or code"
-
 #: templates/inventory/list.html:3
 msgid "المنخفض فقط"
 msgstr "Low only"
-
-#: templates/inventory/list.html:4 templates/inventory/po_detail.html:5
-msgid "القطعة"
-msgstr "Part"
-
-#: templates/inventory/list.html:4
-msgid "الشراء"
-msgstr "Buy"
 
 #: templates/inventory/list.html:4
 msgid "البيع"
 msgstr "Sell"
 
-#: templates/inventory/list.html:4
-msgid "استلام / تعديل"
-msgstr "Receive / adjust"
+#: templates/inventory/list.html:10
+msgid "حركة"
+msgstr "Move"
 
-#: templates/inventory/list.html:7
-msgid "أو -1"
-msgstr "or -1"
+#: templates/inventory/list.html:10
+msgid "الكارت"
+msgstr "Card"
 
-#: templates/inventory/list.html:7
-msgid "تطبيق"
-msgstr "Apply"
-
-#: templates/inventory/list.html:8 templates/inventory/suppliers.html:4
+#: templates/inventory/list.html:10 templates/inventory/suppliers.html:4
 #: templates/platform/plates.html:7
 msgid "تعديل"
 msgstr "Edit"
 
-#: templates/inventory/list.html:9
-msgid "لا توجد قطع."
-msgstr "No parts."
+#: templates/inventory/move.html:2
+msgid "كل تغيير في الكمية يُسجَّل هنا بسببه، ولا تُعدَّل الكمية مباشرة"
+msgstr ""
+"Every change in quantity is recorded here with its reason; quantities are "
+"never edited directly"
 
-#: templates/inventory/po_detail.html:1 templates/inventory/po_detail.html:2
-msgid "أمر شراء"
-msgstr "Purchase order"
+#: templates/inventory/move.html:9
+msgid "الدفع"
+msgstr "Payment"
+
+#: templates/inventory/move.html:9
+msgid "على حساب المورّد (آجل)"
+msgstr "On the supplier's account (credit)"
+
+#: templates/inventory/move.html:9
+msgid "دُفع الآن من"
+msgstr "Paid now from"
+
+#: templates/inventory/move.html:10
+msgid "التسوية"
+msgstr "Settlement"
+
+#: templates/inventory/move.html:10
+msgid "خصم من مستحقات المورّد"
+msgstr "Deduct from the supplier's balance"
+
+#: templates/inventory/move.html:10
+msgid "استرداد نقدي إلى"
+msgstr "Cash refund into"
+
+#: templates/inventory/move.html:12
+msgid "تسجيل الحركة"
+msgstr "Record movement"
+
+#: templates/inventory/move.html:16
+msgid ""
+"الشراء يزيد المخزن ويُعاد حساب متوسط التكلفة، ويُسجَّل على المورّد أو يخرج "
+"من الخزينة."
+msgstr ""
+"A purchase adds stock and re-averages the cost; it is booked to the supplier"
+" or paid from a cash box."
+
+#: templates/inventory/move.html:17
+msgid ""
+"المرتجع من عميل يعيد القطعة للمخزن بالتكلفة الحالية؛ صحّح الفاتورة بالخصم إن"
+" لزم."
+msgstr ""
+"A customer return puts the part back at the current cost; correct the "
+"invoice with a discount if needed."
+
+#: templates/inventory/move.html:18
+msgid "المرتجع للمورّد ينقص المخزن ويخفض مستحقاته أو يُسترد نقداً."
+msgstr ""
+"A return to the supplier lowers stock and what we owe him, or is refunded in"
+" cash."
+
+#: templates/inventory/move.html:18
+msgid "التالف أو الفاقد ينقص المخزن فقط."
+msgstr "Damaged or lost stock only lowers the quantity."
+
+#: templates/inventory/movements.html:2
+msgid "نتيجة الجرد"
+msgstr "Count result"
+
+#: templates/inventory/movements.html:2
+msgid "قيمة الوارد"
+msgstr "Value in"
+
+#: templates/inventory/movements.html:2
+msgid "قيمة الصادر"
+msgstr "Value out"
+
+#: templates/inventory/movements.html:5
+msgid "كل القطع"
+msgstr "All parts"
+
+#: templates/inventory/movements.html:6
+msgid "كل الأسباب"
+msgstr "All reasons"
+
+#: templates/inventory/movements.html:12
+msgid "عكس هذه الحركة؟ ستُسجّل حركة معاكسة."
+msgstr "Reverse this movement? An opposite movement will be recorded."
+
+#: templates/inventory/movements.html:12
+msgid "عكس"
+msgstr "Reverse"
 
 #: templates/inventory/po_detail.html:2
 msgid "كل الأوامر"
@@ -3097,6 +3432,18 @@ msgstr "All orders"
 msgid "بدون مورّد"
 msgstr "No supplier"
 
+#: templates/inventory/po_detail.html:5
+msgid "المستلم"
+msgstr "Received"
+
+#: templates/inventory/po_detail.html:5
+msgid "استلام الآن"
+msgstr "Receive now"
+
+#: templates/inventory/po_detail.html:5
+msgid "سعر الشراء"
+msgstr "Purchase price"
+
 #: templates/inventory/po_detail.html:6
 msgid "بالمخزن"
 msgstr "In stock"
@@ -3105,17 +3452,17 @@ msgstr "In stock"
 msgid "لا توجد بنود."
 msgstr "No lines."
 
-#: templates/inventory/po_detail.html:13
-msgid "إضافة قطعة"
-msgstr "Add a part"
-
-#: templates/inventory/po_detail.html:15
+#: templates/inventory/po_detail.html:13 templates/inventory/po_detail.html:16
 msgid "أرسل للمورّد واتساب"
 msgstr "Send to supplier on WhatsApp"
 
-#: templates/inventory/po_detail.html:16
+#: templates/inventory/po_detail.html:13 templates/inventory/po_detail.html:17
 msgid "استلام وتحديث المخزن"
 msgstr "Receive and update stock"
+
+#: templates/inventory/po_detail.html:14
+msgid "إضافة قطعة"
+msgstr "Add a part"
 
 #: templates/inventory/po_list.html:2
 msgid "اطلب القطع المنخفضة من مورّديك"
@@ -3132,6 +3479,34 @@ msgstr "Lines"
 #: templates/inventory/po_list.html:10
 msgid "لا توجد أوامر شراء."
 msgstr "No purchase orders."
+
+#: templates/inventory/report.html:2
+msgid "القيمة بمتوسط سعر الشراء"
+msgstr "Valued at the average buying price"
+
+#: templates/inventory/report.html:4
+msgid "قيمة المخزون"
+msgstr "Stock value"
+
+#: templates/inventory/report.html:5
+msgid "عدد القطع"
+msgstr "Number of parts"
+
+#: templates/inventory/report.html:6
+msgid "قطع منخفضة"
+msgstr "Low parts"
+
+#: templates/inventory/report.html:7
+msgid "راكد منذ 90 يوماً"
+msgstr "Idle for 90 days"
+
+#: templates/inventory/report.html:8
+msgid "آخر حركة"
+msgstr "Last movement"
+
+#: templates/inventory/report.html:9
+msgid "راكد"
+msgstr "Idle"
 
 #: templates/inventory/suppliers.html:2
 msgid "مورّد"
@@ -3258,8 +3633,8 @@ msgstr ""
 #: templates/platform/plates.html:2
 msgid "تتحكم هنا بشكل كل نوع لوحة. أي تعديل يظهر فوراً في كل الورش"
 msgstr ""
-"Control the look of every plate type here. Any change shows instantly in all "
-"workshops"
+"Control the look of every plate type here. Any change shows instantly in all"
+" workshops"
 
 #: templates/platform/plates.html:2
 msgid "شكل جديد"
@@ -3464,10 +3839,6 @@ msgstr "What the customer was advised"
 msgid "الموقع"
 msgstr "Location"
 
-#: templates/roadside/detail.html:11 templates/roadside/sos.html:23
-msgid "متر"
-msgstr "m"
-
 #: templates/roadside/detail.html:12
 msgid "افتح في الخرائط"
 msgstr "Open in maps"
@@ -3663,8 +4034,8 @@ msgstr "Your data"
 
 #: templates/settings.html:12
 msgid ""
-"نزّل نسخة من بيانات ورشتك (عملاء، سيارات، أوامر، فواتير، مخزن، مصروفات) بصيغة "
-"تفتح في Excel."
+"نزّل نسخة من بيانات ورشتك (عملاء، سيارات، أوامر، فواتير، مخزن، مصروفات) "
+"بصيغة تفتح في Excel."
 msgstr ""
 "Download a copy of your workshop data (customers, cars, orders, invoices, "
 "stock, expenses) in a format that opens in Excel."
@@ -3930,8 +4301,8 @@ msgstr "Send for approval"
 #: templates/workorders/detail.html:54
 msgid "لا يدخل البند في الإجمالي حتى يوافق العميل من رابط المتابعة."
 msgstr ""
-"The line is not counted in the total until the customer approves it from the "
-"tracking link."
+"The line is not counted in the total until the customer approves it from the"
+" tracking link."
 
 #: templates/workorders/detail.html:57
 msgid "صور العطل"
@@ -4179,8 +4550,20 @@ msgstr "Thanks for your rating!"
 msgid "إرسال التقييم"
 msgstr "Submit rating"
 
-#~ msgid "الورشة الآن"
-#~ msgstr "Live workshop"
+#~ msgid "المالية والمخزن"
+#~ msgstr "Finance & stock"
+
+#~ msgid "لا توجد حركات مسجّلة بعد."
+#~ msgstr "No movements recorded yet."
+
+#~ msgid "الشراء"
+#~ msgstr "Buy"
+
+#~ msgid "أو -1"
+#~ msgstr "or -1"
+
+#~ msgid "تطبيق"
+#~ msgstr "Apply"
 
 #~ msgid "نسخة PDF / طباعة"
 #~ msgstr "PDF copy / Print"
@@ -4199,9 +4582,3 @@ msgstr "Submit rating"
 
 #~ msgid "الميزة غير مفعّلة (مفتاح Claude غير مضبوط)"
 #~ msgstr "Feature disabled (Claude key not set)"
-
-msgid "المالية والحسابات"
-msgstr "Finance & accounts"
-
-msgid "المخزن والمشتريات"
-msgstr "Stock & purchasing"

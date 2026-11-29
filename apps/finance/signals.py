@@ -5,7 +5,7 @@ from django.dispatch import receiver
 from apps.billing.models import Invoice, Payment
 from apps.core.models import Expense
 from apps.customers.models import PackagePurchase
-from apps.inventory.models import PurchaseLine, PurchaseOrder
+from apps.inventory.models import PurchaseOrder, StockMovement
 from apps.workorders.models import WorkOrder, WorkOrderItem
 
 from . import services
@@ -53,10 +53,8 @@ def order_changed(sender, instance, raw=False, **kw):
         services.sync_obj(inv)
 
 
-@receiver([post_save, post_delete], sender=PurchaseLine, dispatch_uid='finance_po_line')
-def po_line_changed(sender, instance, raw=False, **kw):
-    if raw:
-        return
-    po = PurchaseOrder.objects.filter(pk=instance.po_id, status='received').first()
-    if po:
-        services.sync_obj(po)
+@receiver(post_save, sender=StockMovement, dispatch_uid='finance_stock_movement')
+def movement_created(sender, instance, created=False, raw=False, **kw):
+    """Purchases, receipts and supplier returns move money; every other movement is stock only."""
+    if created and not raw:
+        services.post_movement(instance)

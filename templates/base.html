@@ -41,9 +41,12 @@
     </div></div>
     <div class="ngrp{% if ns == 'inventory' %} open{% endif %}" data-group="stock"><button type="button" class="ngh" aria-expanded="false"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "المخزن والمشتريات" %}</span>{% if nav_low_stock %}<span class="gcnt">{{ nav_low_stock }}</span>{% endif %}<svg class="chev"><use href="#i-chevron"/></svg></button>
     <div class="ngb"><div class="ngt">{% translate "المخزن والمشتريات" %}</div>
-      <a class="nav {% if ns == 'inventory' and 'po_' not in name and 'supplier' not in name %}on{% endif %}" href="{% url 'inventory:list' %}" data-tip="{% translate "المخزن" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "المخزن" %}</span>{% if nav_low_stock %}<span class="cnt">{{ nav_low_stock }}</span>{% endif %}</a>
+      <a class="nav {% if ns == 'inventory' and name == 'list' or ns == 'inventory' and name == 'create' or ns == 'inventory' and name == 'edit' or ns == 'inventory' and name == 'history' %}on{% endif %}" href="{% url 'inventory:list' %}" data-tip="{% translate "المخزن" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "المخزن" %}</span>{% if nav_low_stock %}<span class="cnt">{{ nav_low_stock }}</span>{% endif %}</a>
       <a class="nav {% if ns == 'inventory' and 'po_' in name %}on{% endif %}" href="{% url 'inventory:po_list' %}" data-tip="{% translate "أوامر الشراء" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "أوامر الشراء" %}</span></a>
       <a class="nav {% if ns == 'inventory' and 'supplier' in name %}on{% endif %}" href="{% url 'inventory:suppliers' %}" data-tip="{% translate "الموردون" %}"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">{% translate "الموردون" %}</span></a>
+      <a class="nav {% if ns == 'inventory' and name == 'movements' or ns == 'inventory' and name == 'move' %}on{% endif %}" href="{% url 'inventory:movements' %}" data-tip="{% translate "حركات المخزن" %}"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">{% translate "حركات المخزن" %}</span></a>
+      <a class="nav {% if ns == 'inventory' and name == 'count' %}on{% endif %}" href="{% url 'inventory:count' %}" data-tip="{% translate "الجرد" %}"><svg class="ico"><use href="#i-check"/></svg><span class="lbl">{% translate "الجرد" %}</span></a>
+      <a class="nav {% if ns == 'inventory' and name == 'report' %}on{% endif %}" href="{% url 'inventory:report' %}" data-tip="{% translate "تقرير المخزون" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "تقرير المخزون" %}</span></a>
     </div></div>
     {% endif %}
     {% if user.role == 'owner' %}
