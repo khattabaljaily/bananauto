@@ -491,7 +491,7 @@ html.day .emptyfloor svg.tc{filter:drop-shadow(0 8px 10px rgba(15,27,43,.25))}
 
 /* plate always fits its bay card (bays board + dashboard): scale with the card width */
 .bay,.bayc{container-type:inline-size}
-.bay .bcar .plate,.bayc .plate{font-size:min(14px,5.4cqi)}
+.bay .bcar .plate,.bayc .plate{font-size:min(12px,5cqi)}
 
 /* ═════════════════════ AUTH: login · register · password reset ═════════════════════ */
 .authpage{min-height:100vh}
@@ -648,7 +648,7 @@ body{font-size:14px}
   .tabs{width:100%;margin-inline:0}
   .inline>*{min-width:0}
   .inline>.btn,.inline>button{flex:none!important;min-width:auto;padding-inline:16px}
-  .plate.lg{font-size:min(22px,5.6vw)}
+  .plate.lg{font-size:min(16px,4.4vw)}
   .pagehead .plate{max-width:100%}
   .split,.grid2{grid-template-columns:1fr}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -723,7 +723,7 @@ html.day .drop-zone{background:#fff}html.day .drop-btn{background:var(--paper)}h
 .inline>.drop{flex:1 1 100%}
 @media(max-width:600px){.drop-btn{display:none}.drop-zone{gap:10px;padding:10px 12px}}
 #pv{container-type:inline-size}
-#pv .plate.lg{font-size:min(22px,5.6cqi)}
+#pv .plate.lg{font-size:min(16px,4.4cqi)}
 input[type=color]{height:46px;padding:5px;border-radius:14px;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:9px}
 .inline>.drop~button,.inline>.drop~.btn{flex:none;padding-inline:30px}
@@ -1092,7 +1092,7 @@ main.page .pagehead form:has(input,select) .btn{height:var(--ctl-h);min-height:v
 .stk:before{display:none}
 .stk .muted{color:#5b6472}
 .stk .plate{max-width:100%}
-.stk .plate.lg{font-size:17px}
+.stk .plate.lg{font-size:15px}
 .stk .qrbox{background:#fff;border:1px solid #e3e6ec}
 
 /* a row whose button is small gets small fields too (same height, same centre line) */
@@ -1102,3 +1102,65 @@ main.page .inline>form{flex:none}
 main.page .inline>form:has(input,select){flex:1 1 auto}
 main.page .inline{align-items:center}
 @media(max-width:991px){main.page .pagehead>.inline>form{flex:1 1 auto!important}}
+
+/* ═══ plate fine print never drops below a readable size ═══ (the live-floor plates are tiny by design: no floor there) */
+.plate{--pmin:7.5px}
+.board .plate,.bayc .plate,.bay .plate,.ocard .plate.mini{--pmin:0px}
+.plate .band u{font-size:max(.5em,calc(var(--pmin) - 1px))}
+.plate.L-armed .p-head{font-size:max(.58em,var(--pmin))}
+.plate.L-diplomatic .dl b,.plate.L-diplomatic .dr b,.plate.L-diplomatic .dr em{font-size:max(.62em,var(--pmin))}
+.plate.L-block .vt{font-size:max(.56em,var(--pmin))}
+.plate.L-panel .p-side em{font-size:max(.62em,var(--pmin))}
+.plate.L-panel .p-hd{font-size:max(.7em,var(--pmin))}
+
+/* a plate in a page header is a label, not the hero: about as tall as the title next to it */
+.pagehead .plate.lg{font-size:14px}
+@media(max-width:760px){.pagehead .plate.lg{font-size:min(14px,4vw)}}
+
+/* ═══ customer page: vehicles as tidy rows, orders as a clean list ═══ */
+.custgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.custside{display:grid;gap:18px}
+.vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.vhead h2{margin:0}
+.vrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;
+  background:rgba(255,255,255,.03);transition:border-color .2s,background .2s}
+.vrow:hover{border-color:rgba(251,165,26,.4);background:rgba(255,255,255,.05)}
+.vplate{display:block;text-decoration:none!important}
+.vinfo{display:flex;flex-direction:column;gap:3px;min-width:0}.vinfo b{font-size:1.05rem}.vinfo small{font-size:.82rem}.vinfo small.late{color:var(--bad);font-weight:700}
+.vact{display:flex;gap:8px;flex-wrap:nowrap}
+.vact .btn{white-space:nowrap}
+.orow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;margin-top:8px;border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none!important;transition:border-color .2s,background .2s}
+.orow.link:hover{border-color:rgba(251,165,26,.4);background:rgba(255,255,255,.04)}
+.orow .on{display:flex;flex-direction:column;gap:1px;min-width:0}.orow .on .muted{font-size:.8rem}
+html.day .vrow,html.day .orow{background:var(--card2)}
+@media(max-width:1100px){.custgrid{grid-template-columns:1fr}.vact{flex-wrap:wrap}}
+@media(max-width:760px){
+  .vrow{grid-template-columns:1fr;gap:10px;padding:14px}
+  .vact{display:grid;grid-template-columns:repeat(3,1fr)}
+  .vact .btn{width:100%;padding-inline:8px}
+}
+
+/* ═══ page header with a plate: plate · title · actions on one centre line ═══ */
+.pagehead.ohead{align-items:center}
+.ohead-id{display:flex;align-items:center;gap:18px;min-width:0;flex-wrap:wrap}
+.ohead-id .plate{flex:none}
+.ohead-t{min-width:0;padding-inline-start:16px;border-inline-start:3px solid var(--amber);display:flex;flex-direction:column;gap:3px}
+.ohead-t h1{margin:0;padding:0;font-size:1.7rem;line-height:1.15}
+.ohead-t h1:before{display:none}
+.ohead-t .sub{margin:0;padding:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pagehead.ohead>.inline{align-items:center}
+@media(max-width:760px){.ohead-id{gap:12px}.ohead-t{padding-inline-start:12px}.ohead-t h1{font-size:1.35rem}}
+/* status stepper footer: hint on one side, cancel on the other */
+.stepfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:.84rem}
+.stepfoot form{margin:0}
+.stepfoot .btn{padding-inline:14px}
+
+/* ═══ calmer type scale ═══ page titles were ~1.9x the body text; now ~1.5x */
+.pagehead h1{font-size:1.45rem;letter-spacing:-.01em}
+.pagehead .sub{font-size:.85rem}
+.ohead-t h1{font-size:1.35rem}
+.ohead-t .sub{font-size:.85rem}
+.hello h1{font-size:2.1rem}
+@media(max-width:760px){.pagehead h1{font-size:1.3rem}.ohead-t h1{font-size:1.2rem}.hello h1{font-size:1.6rem}}
+/* customer page vehicle row: just the car name (small) and the next-service date */
+.vinfo .vname{font-size:.88rem;font-weight:700;color:var(--ink)}
+.vinfo small{font-size:.8rem}

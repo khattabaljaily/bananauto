@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}SOS #{{ r.pk }}{% endblock %}{% block content %}
-<div class="pagehead"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">{% include "_plate.html" with p=r.vehicle.plate s=r.vehicle.plate_style size="lg" %}
-<div><h1>{% translate "طلب طوارئ" %} #{{ r.pk }}</h1><div class="sub">{{ r.created_at|date:"Y-m-d H:i" }} · <span class="badge {% if r.status == 'new' %}received{% elif r.status == 'dispatched' %}in_progress{% elif r.status == 'cancelled' %}cancelled{% else %}ready{% endif %}">{{ r.get_status_display }}</span></div></div></div>
+<div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=r.vehicle.plate s=r.vehicle.plate_style size="lg" %}
+<div class="ohead-t"><h1>{% translate "طلب طوارئ" %} #{{ r.pk }}</h1><div class="sub">{{ r.created_at|date:"Y-m-d H:i" }} · <span class="badge {% if r.status == 'new' %}received{% elif r.status == 'dispatched' %}in_progress{% elif r.status == 'cancelled' %}cancelled{% else %}ready{% endif %}">{{ r.get_status_display }}</span></div></div></div>
 <a class="btn sec" href="{% url 'roadside:list' %}">{% translate "كل الطلبات" %}</a></div>
 <div class="split"><div>
 <div class="card sevcard {{ severity }}"><h2>{% translate "ما أبلغ به العميل" %}</h2>

@@ -1,9 +1,15 @@
 {% extends "base.html" %}{% load i18n %}{% block content %}
 <div class="pagehead"><div><h1>{{ customer.name }}</h1><div class="sub" dir="ltr" style="text-align:end"><bdi dir="ltr">{{ customer.phone }}</bdi></div></div></div>
-<div class="grid2"><div class="card"><div class="row"><h2>{% translate "السيارات" %}</h2><a class="btn sm" href="{% url 'customers:vehicle_create' customer.pk %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "سيارة" %}</a></div>
-{% for v in vehicles %}<div class="row" style="padding:12px 0;border-top:1px solid var(--line)"><div><a href="{% url 'customers:vehicle_detail' v.pk %}">{% include "_plate.html" with p=v.plate s=v.plate_style size="" %}</a><div class="muted" style="margin-top:6px">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</div></div>
-<div class="inline" style="flex:0"><a class="btn sm sec" href="{% url 'customers:vehicle_detail' v.pk %}" style="flex:0">{% translate "السجل" %}</a><a class="btn sm sec" href="{% url 'customers:sticker' v.pk %}" style="flex:0">{% translate "ملصق QR" %}</a><a class="btn sm" href="{% url 'orders:create' %}?vehicle={{ v.pk }}" style="flex:0">{% translate "أمر شغل" %}</a></div></div>
+<div class="custgrid">
+<div class="card vcard"><div class="vhead"><h2>{% translate "السيارات" %} <span class="muted">· {{ vehicles|length }}</span></h2><a class="btn sm" href="{% url 'customers:vehicle_create' customer.pk %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "سيارة" %}</a></div>
+{% for v in vehicles %}<article class="vrow">
+  <a class="vplate" href="{% url 'customers:vehicle_detail' v.pk %}" aria-label="{{ v.plate }}">{% include "_plate.html" with p=v.plate s=v.plate_style size="" %}</a>
+  <div class="vinfo"><span class="vname">{{ v.make }} {{ v.model }}</span>
+  {% if v.next_service_date %}<small class="{% if v.next_service_date < today %}late{% else %}muted{% endif %}">{% translate "الصيانة القادمة" %}: {{ v.next_service_date|date:"Y-m-d" }}</small>{% endif %}</div>
+  <div class="vact"><a class="btn sm sec" href="{% url 'customers:vehicle_detail' v.pk %}">{% translate "السجل" %}</a><a class="btn sm sec" href="{% url 'customers:sticker' v.pk %}">{% translate "ملصق QR" %}</a><a class="btn sm" href="{% url 'orders:create' %}?vehicle={{ v.pk }}">{% translate "أمر شغل" %}</a></div>
+</article>
 {% empty %}<div class="empty"><svg class="ico"><use href="#i-car"/></svg>{% translate "أضف سيارة للعميل أولاً." %}</div>{% endfor %}</div>
-{% if customer.packages.all %}<div class="card"><h2>{% translate "باقات العميل" %}</h2>{% for p in customer.packages.all %}<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span>{{ p.package.name }}</span><span class="muted">{{ p.remaining }}/{{ p.package.sessions }} · {{ p.expires_on|date:"Y-m-d" }}</span></div>{% endfor %}</div>{% endif %}
-<div class="card"><h2>{% translate "آخر الأوامر" %}</h2>{% for o in orders %}<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><a href="{% url 'orders:detail' o.pk %}"><b>#{{ o.number }}</b> · {{ o.vehicle.plate }}</a><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
-{% empty %}<div class="empty">{% translate "لا توجد أوامر." %}</div>{% endfor %}</div></div>{% endblock %}
+<div class="custside">
+{% if customer.packages.all %}<div class="card"><h2>{% translate "باقات العميل" %}</h2>{% for p in customer.packages.all %}<div class="orow"><span><b>{{ p.package.name }}</b></span><span class="muted">{{ p.remaining }}/{{ p.package.sessions }} · {{ p.expires_on|date:"Y-m-d" }}</span></div>{% endfor %}</div>{% endif %}
+<div class="card"><h2>{% translate "آخر الأوامر" %}</h2>{% for o in orders %}<a class="orow link" href="{% url 'orders:detail' o.pk %}"><span class="on"><b>#{{ o.number }}</b><span class="muted">{{ o.vehicle.plate }} · {{ o.created_at|date:"Y-m-d" }}</span></span><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></a>
+{% empty %}<div class="empty">{% translate "لا توجد أوامر." %}</div>{% endfor %}</div></div></div>{% endblock %}

@@ -241,10 +241,10 @@ a.kpi:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
 
 
 /* ── licence plates: styles come from PlateStyle (editable in the platform console) ── */
-.plate{--pbg:#fff;--pfg:#111;--pbd:#1b1d22;--pband:#8a1538;position:relative;display:inline-flex;flex:none;align-items:stretch;direction:ltr;font-size:14px;height:3.2em;min-width:7em;
+.plate{--pbg:#fff;--pfg:#111;--pbd:#1b1d22;--pband:#8a1538;position:relative;display:inline-flex;flex:none;align-items:stretch;direction:ltr;font-size:12px;height:3.2em;min-width:7em;
   border-radius:.5em;background-color:var(--pbg);color:var(--pfg);border:2px solid #aeb4bd;box-shadow:inset 0 0 0 1.5px var(--pbd),0 2px 0 rgba(19,37,57,.2);overflow:hidden;vertical-align:middle;
   font-family:Cairo,sans-serif}
-.plate.lg{font-size:22px}
+.plate.lg{font-size:16px}
 .plate .no{display:grid;place-items:center;flex:1;padding:0 1em 0 .55em;font-size:1.75em;font-weight:800;letter-spacing:.1em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .plate em{font-style:normal;font-family:Cairo,sans-serif;font-weight:800}
 .plate .rivet{position:absolute;inset-inline-end:.35em;top:50%;width:.55em;height:.55em;margin-top:-.27em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9aa0a8 70%);opacity:.8}

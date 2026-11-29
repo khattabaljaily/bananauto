@@ -51,7 +51,7 @@ def customer_detail(request, pk):
     c = get_object_or_404(Customer, pk=pk, workshop=request.workshop)
     return render(request, 'customers/detail.html', {
         'customer': c,
-        'vehicles': c.vehicles.all(),
+        'vehicles': c.vehicles.select_related('plate_style'), 'today': timezone.localdate(),
         'orders': c.orders.select_related('vehicle')[:20],
     })
 

@@ -1155,5 +1155,41 @@ class StickerAndControlsTests(Base):
         from django.conf import settings
         css = (settings.BASE_DIR / 'static' / 'css' / 'night.css').read_text(encoding='utf8')
         for needle in ('--ctl-h:48px', '--ctl-sm:38px', 'main.page :where(input:not(', 'main.page .inline>form{flex:none}',
-                       'main.page :is(form,div):has(>.btn.sm)>', '.stk .plate.lg{font-size:17px}'):
+                       'main.page :is(form,div):has(>.btn.sm)>', '.stk .plate.lg{font-size:15px}'):
+            self.assertIn(needle, css, needle)
+
+
+class HeaderAndCustomerLayoutTests(Base):
+    def test_plate_headers_share_one_component(self):
+        o = order(self.ws, self.c, self.v)
+        req = RoadsideRequest.objects.create(workshop=self.ws, vehicle=self.v, symptoms=['noise'])
+        for url in (reverse('orders:detail', args=[o.pk]), reverse('customers:vehicle_detail', args=[self.v.pk]),
+                    reverse('roadside:detail', args=[req.pk])):
+            html = self.client.get(url).content.decode()
+            self.assertIn('class="pagehead ohead"', html, url)
+            self.assertRegex(html, r'(?s)class="ohead-id">.*?<span class="plate.*?class="ohead-t"><h1>', url)
+
+    def test_stepper_footer_has_hint_and_cancel_on_one_row(self):
+        o = order(self.ws, self.c, self.v)
+        html = self.client.get(reverse('orders:detail', args=[o.pk])).content.decode()
+        self.assertRegex(html, r'(?s)class="stepfoot muted">.*?<form[^>]*>.*?name="status" value="cancelled"')
+
+    def test_customer_page_lists_vehicles_as_rows_with_three_actions_and_next_service(self):
+        Vehicle.objects.filter(pk=self.v.pk).update(next_service_date=timezone.localdate() - timedelta(days=3))
+        html = self.client.get(reverse('customers:detail', args=[self.c.pk])).content.decode()
+        row = re.search(r'(?s)<article class="vrow">(.*?)</article>', html).group(1)
+        self.assertEqual(len(re.findall(r'class="btn sm', row)), 3)
+        self.assertIn('class="late"', row)  # overdue service is flagged
+        self.assertIn('class="vname"', row)
+        self.assertNotIn('Camry', row.split('class="vname">')[0])
+        Vehicle.objects.filter(pk=self.v.pk).update(year=2020, color='Red')
+        row2 = re.search(r'(?s)<article class="vrow">(.*?)</article>', self.client.get(reverse('customers:detail', args=[self.c.pk])).content.decode()).group(1)
+        self.assertNotIn('2020', row2)   # year and colour live on the car's own page
+        self.assertNotIn('Red', row2)
+        self.assertIn('class="custgrid"', html)
+
+    def test_type_scale_rules_ship(self):
+        from django.conf import settings
+        css = (settings.BASE_DIR / 'static' / 'css' / 'night.css').read_text(encoding='utf8')
+        for needle in ('.pagehead h1{font-size:1.45rem', '.ohead-t h1{font-size:1.35rem', '.pagehead.ohead{align-items:center}'):
             self.assertIn(needle, css, needle)
