@@ -35,11 +35,11 @@
   </nav>
   <div class="side-foot"><span class="avatar">{{ user.display_name|slice:":1" }}</span><span class="nm">{{ user.display_name }}<small>{{ user.get_role_display }}</small></span>
     <button class="side-toggle" type="button" data-side-toggle title="{% translate "تثبيت القائمة مفتوحة" %}" aria-label="{% translate "تثبيت القائمة مفتوحة" %}"><svg class="ico"><use href="#i-chevron"/></svg></button>
-    <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button class="iconbtn" title="{% translate "تسجيل الخروج" %}" aria-label="{% translate "تسجيل الخروج" %}"><svg class="ico"><use href="#i-logout"/></svg></button></form></div>
+    <form class="logout-form" method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button class="iconbtn logout" title="{% translate "تسجيل الخروج" %}" aria-label="{% translate "تسجيل الخروج" %}"><svg class="ico"><use href="#i-logout"/></svg><span class="lo-lbl">{% translate "تسجيل الخروج" %}</span></button></form></div>
 </aside>
 <div class="main">
   <div class="topwrap"><header class="nb">
-    <button class="ib burger" type="button" onclick="document.body.classList.toggle('menu')" aria-label="{% translate "القائمة" %}"><svg class="ico"><use href="#i-menu"/></svg></button>
+    <button class="ib burger" type="button" data-menu-open aria-expanded="false" aria-controls="side" aria-label="{% translate "القائمة" %}"><svg class="ico"><use href="#i-menu"/></svg></button>
     <div class="crumb"><span class="live"></span><b>{% if request.workshop %}{{ request.workshop.name }}{% else %}{% translate "منصة بنان أوتو" %}{% endif %}</b><small>{% now "l j F" %}</small></div>
     {% if request.workshop %}<button class="search" type="button" data-search-open><svg class="ico"><use href="#i-search"/></svg><span class="lbl2">{% translate "ابحث عن لوحة أو عميل أو أمر شغل" %}</span><kbd>/</kbd></button>{% else %}<span></span>{% endif %}
     <div class="act">
@@ -50,7 +50,7 @@
       <span class="av" title="{{ user.display_name }}">{{ user.display_name|slice:":1" }}</span>
     </div>
   </header></div>
-  <main class="page" onclick="document.body.classList.remove('menu')">
+  <main class="page">
     {% if request.workshop.subscription_expired and user.role == 'owner' %}<div class="msg error">{% translate "انتهى اشتراك الورشة في" %} {{ request.workshop.subscription_ends|date:"Y-m-d" }}. {% translate "تواصل مع بنان للتجديد." %}</div>{% endif %}
     {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
     {% block content %}{% endblock %}

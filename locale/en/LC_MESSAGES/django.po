@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 23:01+0300\n"
+"POT-Creation-Date: 2026-11-28 23:16+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -228,8 +228,8 @@ msgstr "Service interval (months)"
 msgid "حد التشخيصات الذكية شهرياً"
 msgstr "Monthly AI diagnosis limit"
 
-#: apps/core/models.py:28 templates/platform/home.html:13
-#: templates/platform/workshop.html:2
+#: apps/core/models.py:28 templates/platform/home.html:4
+#: templates/platform/home.html:13 templates/platform/workshop.html:2
 msgid "نشطة"
 msgstr "Active"
 
@@ -1659,10 +1659,6 @@ msgstr "All workshops subscribed to Banan Auto"
 #: templates/platform/home.html:4
 msgid "ورش مسجلة"
 msgstr "registered workshops"
-
-#: templates/platform/home.html:4
-msgid "نشطة)"
-msgstr "active)"
 
 #: templates/platform/home.html:5
 msgid "تنتهي اشتراكاتها خلال 7 أيام"

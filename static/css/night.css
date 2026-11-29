@@ -727,3 +727,98 @@ html.day .drop-zone{background:#fff}html.day .drop-btn{background:var(--paper)}h
 input[type=color]{height:46px;padding:5px;border-radius:14px;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:9px}
 .inline>.drop~button,.inline>.drop~.btn{flex:none;padding-inline:30px}
+/* stat cards (platform / reports): tinted icon instead of the light theme's white box */
+.kpi .ic{background:color-mix(in srgb,var(--c,var(--amber)) 15%,transparent);color:var(--c,var(--amber));border:1px solid color-mix(in srgb,var(--c,var(--amber)) 30%,transparent)}
+.kpi span{display:block;line-height:1.5}
+html.day .kpi .ic{background:color-mix(in srgb,var(--c,var(--amber)) 12%,#fff)}
+@media(max-width:991px){.kpis{gap:10px}.kpi{padding:14px}.kpi .ic{width:36px;height:36px;margin-bottom:8px}.kpi b{font-size:1.45rem}.kpi span{font-size:.8rem}}
+@media(max-width:991px){.kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}}
+
+/* sign-out: icon in the compact rail, labelled red button when the menu is open (pinned or mobile drawer) */
+.iconbtn.logout .lo-lbl{display:none}
+.iconbtn.logout:hover{color:var(--bad);border-color:rgba(255,90,77,.5);background:rgba(255,90,77,.08)}
+.side-foot .nm small{display:block}
+.side-pinned .side .side-foot,.side-pinned .side .side-foot .nm{flex-wrap:wrap}
+@media(min-width:992px){.side-pinned .side .logout-form{flex:1 1 100%;order:3}.side-pinned .side .iconbtn.logout{width:100%;gap:8px;display:flex;align-items:center;justify-content:center}.side-pinned .side .iconbtn.logout .lo-lbl{display:inline;font-weight:700;font-size:.85rem}}
+@media(max-width:991px){
+  .side .side-foot{flex-wrap:wrap;padding-bottom:4px}
+  .side .side-foot .nm{display:block!important;flex:1}
+  .side .logout-form{flex:1 1 100%;order:3}
+  .side .iconbtn.logout{width:100%;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--bad);border-color:rgba(255,90,77,.35);background:rgba(255,90,77,.08);border-radius:13px}
+  .side .iconbtn.logout .lo-lbl{display:inline;font-weight:800;font-size:.9rem}
+}
+/* mobile drawer: fit the *visible* viewport (100vh includes the area under Chrome's toolbars) */
+@media(max-width:991px){
+  .side{top:0;bottom:0;height:auto;max-height:100dvh;margin:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  @supports(height:100dvh){.side{height:100dvh}}
+  .side .rail{flex:1;min-height:0}
+  .side .side-foot{flex:none}
+}
+
+/* form controls inherit the page font (browsers default buttons to the system font) */
+button,input,select,textarea,optgroup{font-family:inherit}
+button{font-size:inherit;line-height:inherit}
+/* sign-out uses the same look as the other danger buttons (.btn.danger) */
+.iconbtn.logout .lo-lbl{font-family:inherit}
+@media(max-width:991px){
+  .side .iconbtn.logout{font:inherit;font-weight:700;font-size:.9rem;height:44px;border-radius:14px;color:var(--bad);background:rgba(255,90,77,.08);border:1px solid rgba(255,90,77,.3)}
+  .side .iconbtn.logout:hover{background:rgba(255,90,77,.18);border-color:var(--bad)}
+  .side .iconbtn.logout .lo-lbl{font-weight:700;font-size:.9rem}
+}
+@media(min-width:992px){.side-pinned .side .iconbtn.logout{font:inherit;font-weight:700;height:42px;border-radius:14px;color:var(--bad);background:rgba(255,90,77,.08);border-color:rgba(255,90,77,.3)}}
+@media(max-width:991px){body.menu{overflow:hidden}}
+/* dashboard header on phones: no wrapping in the column layout, children never wider than the screen */
+@media(max-width:991px){.hello{flex-wrap:nowrap}.hello>div{min-width:0;width:100%}.brief{overflow-wrap:anywhere}.quick{width:auto;max-width:none}}
+/* sticky top bar: solid backdrop fading out below it, so scrolled content never shows around the bar */
+.topwrap{background:linear-gradient(var(--bg) 0,var(--bg) 62%,transparent)}
+@media(max-width:991px){
+  .topwrap{padding-bottom:6px}
+  .hello{margin-top:4px}
+  .board .ocard .plate{font-size:11px}
+  .board .ocard{padding:10px}
+  .board .ocard .nm{margin-top:6px;font-size:.9rem}
+}
+@media(max-width:991px){.quick{display:none}}
+
+/* ═════════ car pipeline: compact cards everywhere, stage tabs + single list on phones ═════════ */
+.board .ocard{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px}
+.board .ocard .plate{font-size:8.5px;flex:none}
+.board .ocard .oc-tx{min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.board .ocard .nm{margin:0;font-weight:700;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board .ocard .car{font-size:.76rem;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board .col{min-height:0}
+.lane-more{display:block;text-align:center;font-size:.8rem;font-weight:700;padding:6px 0 2px;color:var(--amber)}
+.lanetabs{display:none}
+@media(max-width:991px){
+  .lanetabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 10px;padding:2px 12px}
+  .lanetabs::-webkit-scrollbar{display:none}
+  .lt{flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:12px;cursor:pointer;font:inherit;font-weight:700;font-size:.82rem;
+    color:var(--slate);background:rgba(255,255,255,.04);border:1px solid var(--line);transition:.2s}
+  .lt i{width:8px;height:8px;border-radius:50%;background:var(--lane)}
+  .lt em{font-style:normal;font-weight:900;font-size:.76rem;min-width:22px;height:22px;display:grid;place-items:center;border-radius:99px;background:rgba(255,255,255,.08);color:var(--ink)}
+  .lt.on{color:var(--ink);border-color:color-mix(in srgb,var(--lane) 60%,transparent);background:color-mix(in srgb,var(--lane) 14%,transparent)}
+  .lt.on em{background:var(--lane);color:#0b1420}
+  .board[data-lanes]{display:block;overflow:visible;margin:0;padding:0}
+  .board[data-lanes] .col{display:none;background:none;border:0;padding:0;animation:none}
+  .board[data-lanes] .col.on{display:block}
+  .board[data-lanes] .col:before,.board[data-lanes] .col h3{display:none}
+  .board .ocard{padding:10px 12px}
+  .board .ocard .plate{font-size:9.5px}
+  html.day .lt{background:#fff}
+}
+/* day mode: selected rail link is dark navy (like the original design) */
+html.day .nav.on{background:linear-gradient(135deg,#132539,#21436b);color:#fff;box-shadow:0 10px 22px -12px rgba(19,37,57,.6)}
+html.day .nav.on .ico{color:var(--amber);filter:none}
+@media(max-width:991px){html.day .side{background:#fff}}
+
+/* selected link: dark navy pill + amber end-border that grows in (original look), in both modes */
+.nav:before{content:"";position:absolute;inset-inline-end:0;top:20%;bottom:20%;width:4px;border-radius:4px 0 0 4px;background:var(--amber);
+  box-shadow:0 0 14px var(--amber);transform:scaleY(0);transform-origin:center;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+html[dir=ltr] .nav:before{border-radius:0 4px 4px 0}
+.nav:hover:before{transform:scaleY(.4)}
+.nav.on:before{transform:scaleY(1);inset-inline-end:0}
+.nav.on{background:linear-gradient(135deg,#132539,#21436b);color:#fff;box-shadow:0 10px 22px -12px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.06)}
+.nav.on .ico{color:var(--amber);filter:drop-shadow(0 0 6px rgba(251,165,26,.6))}
+/* compact rail: keep the bar on the rail's outer edge, like before */
+@media(min-width:992px){html:not(.side-pinned) .nav.on:before,html:not(.side-pinned) .nav:before{inset-inline-end:-20px}}
+html.day .nav.on{background:linear-gradient(135deg,#132539,#21436b);color:#fff}

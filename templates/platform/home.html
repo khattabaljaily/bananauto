@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{% translate "لوحة المنصة" %}{% endblock %}
 {% block content %}<div class="pagehead"><div><h1>{% translate "لوحة المنصة" %}</h1><div class="sub">{% translate "كل الورش المشتركة في بنان أوتو" %}</div></div></div>
 <div class="kpis">
-<div class="kpi"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ total }}</b><span>{% translate "ورش مسجلة" %} ({{ active }} {% translate "نشطة)" %}</span></div>
+<div class="kpi"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ total }}</b><span>{% translate "ورش مسجلة" %} · <bdi>{{ active }}</bdi> {% translate "نشطة" %}</span></div>
 <div class="kpi"><div class="ic"><svg class="ico"><use href="#i-bell"/></svg></div><b>{{ ending }}</b><span>{% translate "تنتهي اشتراكاتها خلال 7 أيام" %}</span></div>
 <div class="kpi"><div class="ic"><svg class="ico"><use href="#i-tool"/></svg></div><b>{{ orders_month }}</b><span>{% translate "أوامر شغل هذا الشهر" %}</span></div>
 <div class="kpi"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b>{{ ai_calls }}</b><span>{% translate "استخدامات الذكاء الاصطناعي" %} · ≈ <bdi dir="ltr">${{ ai_cost|money }}</bdi></span></div></div>
