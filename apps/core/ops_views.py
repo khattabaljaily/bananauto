@@ -141,14 +141,61 @@ def export_data(request):
         z.writestr('payments.csv', _csv(((p.invoice.number, p.amount, p.method, p.paid_at.date())
                                          for p in Payment.objects.filter(invoice__workshop=ws).select_related('invoice')),
                                         ['invoice', 'amount', 'method', 'paid']))
-        z.writestr('parts.csv', _csv(((p.sku, p.name, p.quantity, p.min_quantity, p.cost, p.price) for p in Part.objects.filter(workshop=ws)),
-                                     ['sku', 'name', 'quantity', 'min_quantity', 'cost', 'price']))
+        z.writestr('parts.csv', _csv(((p.sku, p.name, p.get_unit_display(), p.quantity, p.min_quantity, p.cost, p.price) for p in Part.objects.filter(workshop=ws)),
+                                     ['sku', 'name', 'unit', 'quantity', 'min_quantity', 'average_cost', 'price']))
         z.writestr('expenses.csv', _csv(((e.date, e.get_category_display(), e.amount, e.note) for e in Expense.objects.filter(workshop=ws)),
                                         ['date', 'category', 'amount', 'note']))
+        _export_books(z, ws)
     audit(request, 'export_data', ws.name)
     resp = HttpResponse(out.getvalue(), content_type='application/zip')
     resp['Content-Disposition'] = f'attachment; filename="banan-auto-{timezone.localdate():%Y%m%d}.zip"'
     return resp
+
+
+def _export_books(z, ws):
+    """Accounts, stock movements, purchasing and staff: the data the newer modules keep, one CSV each."""
+    from apps.billing.models import InvoiceRevision
+    from apps.finance.models import Cashbox, Entry, Voucher
+    from apps.inventory.models import PurchaseLine, PurchaseOrder, StockMovement, Supplier
+    from apps.payroll.models import Advance, Employee, Incentive, Payslip
+    z.writestr('cashboxes.csv', _csv(((str(b), b.get_kind_display(), b.opening_balance, b.balance, b.is_active) for b in Cashbox.objects.filter(workshop=ws)),
+                                     ['name', 'kind', 'opening_balance', 'balance', 'active']))
+    z.writestr('ledger.csv', _csv(((e.pk, e.date, e.kind, e.source, e.reverses_id or '', e.cashbox or '', e.cash,
+                                    e.customer.name if e.customer else '', e.vehicle.plate if e.vehicle else '', e.customer_amount,
+                                    e.supplier.name if e.supplier else '', e.supplier_amount, e.employee.name if e.employee else '', e.employee_amount,
+                                    e.ref, e.extra, e.note, e.created_by.username if e.created_by else '', e.created_at.isoformat())
+                                   for e in Entry.objects.filter(workshop=ws).select_related('cashbox', 'customer', 'vehicle', 'supplier', 'employee', 'created_by').order_by('id')),
+                                  ['id', 'date', 'kind', 'source', 'reverses_entry', 'cashbox', 'cash', 'customer', 'vehicle', 'customer_amount', 'supplier',
+                                   'supplier_amount', 'employee', 'employee_amount', 'ref', 'extra', 'note', 'by', 'created']))
+    z.writestr('vouchers.csv', _csv(((v.number, v.date, v.get_kind_display(), v.amount, v.cashbox, v.to_cashbox or '', v.supplier or '', v.note, bool(v.cancelled_at))
+                                     for v in Voucher.objects.filter(workshop=ws).select_related('cashbox', 'to_cashbox', 'supplier')),
+                                    ['number', 'date', 'kind', 'amount', 'cashbox', 'to_cashbox', 'supplier', 'note', 'cancelled']))
+    z.writestr('stock_movements.csv', _csv(((m.pk, m.created_at.isoformat(), m.part.name, m.get_reason_display(), m.delta, m.balance_after, m.unit_cost if m.unit_cost is not None else '',
+                                             m.supplier or '', m.po.number if m.po else '', m.order.number if m.order else '', m.count.number if m.count else '',
+                                             m.reverses_id or '', m.note, m.user.username if m.user else '')
+                                            for m in StockMovement.objects.filter(part__workshop=ws).select_related('part', 'supplier', 'po', 'order', 'count', 'user').order_by('id')),
+                                           ['id', 'created', 'part', 'reason', 'delta', 'balance_after', 'unit_cost', 'supplier', 'purchase_order', 'work_order', 'count',
+                                            'reverses_movement', 'note', 'by']))
+    z.writestr('suppliers.csv', _csv(((s.name, s.phone, s.notes) for s in Supplier.objects.filter(workshop=ws)), ['name', 'phone', 'notes']))
+    z.writestr('purchase_orders.csv', _csv(((po.number, po.supplier or '', po.get_status_display(), l.part.name, l.quantity, l.received, l.unit_cost, po.created_at.date(), po.received_at.date() if po.received_at else '')
+                                            for po in PurchaseOrder.objects.filter(workshop=ws).select_related('supplier')
+                                            for l in PurchaseLine.objects.filter(po=po).select_related('part')),
+                                           ['number', 'supplier', 'status', 'part', 'quantity', 'received', 'unit_cost', 'created', 'received_on']))
+    z.writestr('employees.csv', _csv(((e.name, e.job_title, e.phone, e.get_pay_type_display(), e.rate, e.hire_date or '', e.is_active, e.balance) for e in Employee.objects.filter(workshop=ws)),
+                                     ['name', 'job_title', 'phone', 'pay_type', 'rate', 'hire_date', 'active', 'balance']))
+    z.writestr('advances.csv', _csv(((a.date, a.employee.name, a.amount, a.cashbox, a.get_status_display(), a.payslip.number if a.payslip else '', a.note)
+                                     for a in Advance.objects.filter(workshop=ws).select_related('employee', 'cashbox', 'payslip')),
+                                    ['date', 'employee', 'amount', 'cashbox', 'status', 'payslip', 'note']))
+    z.writestr('bonuses_deductions.csv', _csv(((i.date, i.employee.name, i.get_kind_display(), i.amount, i.description, i.get_payout_display(), i.get_status_display(), i.payslip.number if i.payslip else '')
+                                               for i in Incentive.objects.filter(workshop=ws).select_related('employee', 'payslip')),
+                                              ['date', 'employee', 'kind', 'amount', 'description', 'payout', 'status', 'payslip']))
+    z.writestr('payslips.csv', _csv(((p.number, p.employee.name, p.period_start, p.period_end, p.units or '', p.base_amount, p.bonus, p.deductions, p.advances_deducted, p.net,
+                                      p.get_status_display(), p.paid_at or '', p.cashbox)
+                                     for p in Payslip.objects.filter(workshop=ws).select_related('employee', 'cashbox')),
+                                    ['number', 'employee', 'from', 'to', 'units', 'basic', 'bonuses', 'deductions', 'advances', 'net', 'status', 'paid_on', 'cashbox']))
+    z.writestr('invoice_edits.csv', _csv(((r.invoice.number, r.created_at.isoformat(), r.user.username if r.user else '', r.reason, r.total_before, r.total_after, '; '.join(f"{c['op']}:{c.get('desc', '')}" for c in r.changes))
+                                          for r in InvoiceRevision.objects.filter(invoice__workshop=ws).select_related('invoice', 'user')),
+                                         ['invoice', 'when', 'by', 'reason', 'total_before', 'total_after', 'changes']))
 
 
 # ── PWA ─────────────────────────────────────────────────────────────

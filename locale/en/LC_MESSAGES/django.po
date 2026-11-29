@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 17:11+0300\n"
+"POT-Creation-Date: 2026-11-29 17:24+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -167,6 +167,7 @@ msgstr "Item"
 #: apps/billing/views.py:29 apps/workorders/forms.py:58
 #: apps/workorders/models.py:103 templates/billing/detail.html:5
 #: templates/billing/detail.html:14 templates/billing/edit.html:5
+#: templates/billing/edit.html:7 templates/billing/edit.html:8
 #: templates/inventory/list.html:4 templates/inventory/move.html:6
 #: templates/inventory/po_detail.html:5 templates/inventory/report.html:8
 #: templates/workorders/track.html:9
@@ -182,7 +183,8 @@ msgstr "Price"
 
 #: apps/billing/views.py:29 apps/billing/views.py:30
 #: templates/billing/detail.html:5 templates/billing/detail.html:9
-#: templates/billing/edit.html:5 templates/billing/list.html:3
+#: templates/billing/edit.html:5 templates/billing/edit.html:7
+#: templates/billing/edit.html:10 templates/billing/list.html:3
 #: templates/core/expenses.html:2 templates/finance/home.html:17
 #: templates/finance/home.html:19 templates/inventory/po_detail.html:5
 #: templates/inventory/po_detail.html:11 templates/inventory/po_list.html:5
@@ -653,22 +655,22 @@ msgstr "Skipped"
 msgid "اكتب مبلغاً صحيحاً وتاريخاً وبنداً."
 msgstr "Enter a valid amount, date and category."
 
-#: apps/core/ops_views.py:158
+#: apps/core/ops_views.py:205
 msgid "بنان أوتو — إدارة الورشة"
 msgstr "Banan Auto — workshop management"
 
-#: apps/core/ops_views.py:158 templates/auth/base.html:3
+#: apps/core/ops_views.py:205 templates/auth/base.html:3
 #: templates/auth/base.html:8 templates/base.html:3 templates/base.html:10
 #: templates/base_public.html:3 templates/suspended.html:2
 msgid "بنان أوتو"
 msgstr "Banan Auto"
 
-#: apps/core/ops_views.py:163 templates/base.html:86 templates/base.html:103
+#: apps/core/ops_views.py:210 templates/base.html:86 templates/base.html:103
 #: templates/dashboard.html:9
 msgid "استقبال سيارة"
 msgstr "Receive a car"
 
-#: apps/core/ops_views.py:163 apps/core/views.py:178 templates/base.html:21
+#: apps/core/ops_views.py:210 apps/core/views.py:178 templates/base.html:21
 #: templates/base.html:104 templates/dashboard.html:11
 #: templates/workorders/list.html:2
 msgid "أوامر الشغل"
@@ -916,6 +918,14 @@ msgstr "Choose the customer and the package."
 #: apps/customers/views.py:200
 msgid "تم بيع الباقة للعميل."
 msgstr "Package sold to the customer."
+
+#: apps/customers/views.py:211
+msgid "لا يمكن إلغاء باقة استُخدمت بعض زياراتها."
+msgstr "A package with used visits cannot be cancelled."
+
+#: apps/customers/views.py:215
+msgid "أُلغي بيع الباقة وسُجّل قيد عكسي في الحسابات."
+msgstr "Package sale cancelled; a reversal was posted to the accounts."
 
 #: apps/finance/models.py:20
 msgid "خزينة نقدية"
@@ -1323,6 +1333,7 @@ msgstr "Reason"
 
 #: apps/inventory/models.py:88 apps/workorders/forms.py:59
 #: apps/workorders/models.py:104 templates/billing/edit.html:5
+#: templates/billing/edit.html:7 templates/billing/edit.html:9
 #: templates/inventory/history.html:11 templates/inventory/move.html:7
 #: templates/inventory/movements.html:7
 msgid "سعر الوحدة"
@@ -3150,6 +3161,14 @@ msgid "منتهية"
 msgstr "Expired"
 
 #: templates/customers/packages.html:21
+msgid "إلغاء بيع هذه الباقة؟ سيُسجّل قيد عكسي في الحسابات."
+msgstr "Cancel this package sale? A reversal will be posted to the accounts."
+
+#: templates/customers/packages.html:21
+msgid "إلغاء البيع"
+msgstr "Cancel sale"
+
+#: templates/customers/packages.html:22
 msgid "لم تُبع باقات بعد."
 msgstr "No packages sold yet."
 

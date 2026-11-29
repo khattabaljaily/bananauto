@@ -203,6 +203,21 @@ def package_sell(request):
 
 @workshop_required(roles=STAFF)
 @require_POST
+def package_cancel(request, pk):
+    """Undo a package sale made by mistake: only while none of its visits was used. The money goes back in the
+    accounts as a reversal (the original entry stays on the statements)."""
+    buy = get_object_or_404(PackagePurchase.objects.select_related('customer', 'package'), pk=pk, workshop=request.workshop)
+    if buy.uses.exists() or buy.remaining != buy.package.sessions:
+        messages.error(request, _('لا يمكن إلغاء باقة استُخدمت بعض زياراتها.'))
+        return redirect('customers:packages')
+    audit(request, 'package_cancel', buy.customer.name, f'{buy.package.name} @ {buy.price_paid}')
+    buy.delete()
+    messages.success(request, _('أُلغي بيع الباقة وسُجّل قيد عكسي في الحسابات.'))
+    return redirect('customers:packages')
+
+
+@workshop_required(roles=STAFF)
+@require_POST
 def package_toggle(request, pk):
     pkg = get_object_or_404(ServicePackage, pk=pk, workshop=request.workshop)
     pkg.is_active = not pkg.is_active

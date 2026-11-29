@@ -8,6 +8,7 @@ urlpatterns = [
     path('packages/', views.packages, name='packages'),
     path('packages/sell/', views.package_sell, name='package_sell'),
     path('packages/<int:pk>/toggle/', views.package_toggle, name='package_toggle'),
+    path('packages/<int:pk>/cancel/', views.package_cancel, name='package_cancel'),
     path('bookings/', views.bookings, name='bookings'),
     path('bookings/<int:pk>/done/', views.booking_done, name='booking_done'),
     path('reminders/<int:pk>/send/', views.reminder_send, name='reminder_send'),

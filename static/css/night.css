@@ -1231,3 +1231,21 @@ tr.fin-r td .fin-amt{color:var(--bad)}
 .itemf-chip{font-size:.74rem;font-weight:700;color:var(--slate);min-height:1.1em}
 .itemf-chip.on{color:var(--ok)}.itemf-chip.on.low{color:var(--warn)}.itemf-chip.free{color:var(--slate)}
 @media(max-width:760px){.itemf-desc{grid-column:1/-1}}
+
+/* money screens on a phone: side-by-side blocks stack, date filters keep a readable width, and the invoice editor's
+   lines become cards (a table with inputs scrolled sideways hides the price and the delete box) */
+.split-s{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+@media(max-width:1100px){.split-s{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .card.inline>input[type=date],.card.inline>input[type=month]{flex:1 1 150px;min-width:150px}
+  .card.inline>select{flex:1 1 100%}
+  .fin-tbl table.elines{min-width:0}
+  .elines thead{display:none}
+  .elines,.elines tbody,.elines tr{display:block;width:100%}
+  .elines tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .elines td{display:flex;flex-direction:column;gap:3px;border:0!important;padding:0!important;min-width:0;background:none!important}
+  .elines td:first-child{grid-column:1/-1;font-size:1.02rem}
+  .elines td:before{content:attr(data-label);color:var(--slate);font-size:.74rem;font-weight:700}
+  .elines td:first-child:before{display:none}
+  .elines td input:not([type=checkbox]){max-width:none!important;width:100%}
+}

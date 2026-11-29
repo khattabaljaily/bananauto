@@ -79,12 +79,10 @@ class Command(BaseCommand):
         adv.set_unusable_password(); adv.save()
 
         bays = [Bay.objects.get_or_create(workshop=ws, name=f'منصة {i}', defaults={'position': i})[0] for i in range(1, 7)]
-        parts = []
+        parts, target = [], {}
         for i, (pname, psku, pcost, pprice) in enumerate(PARTS):
-            part = Part.objects.create(workshop=ws, name=pname, sku=psku, cost=pcost, price=pprice, min_quantity=4)
-            # starting stock is the part's first movement, like a part added through the app
-            move_stock(part, random.choice([1, 2, 3]) if i in (2, 8, 12) else random.randint(8, 40), 'opening', unit_cost=pcost)
-            parts.append(part)
+            parts.append(Part.objects.create(workshop=ws, name=pname, sku=psku, cost=pcost, price=pprice, min_quantity=4))
+            target[parts[-1].pk] = random.choice([1, 2, 3]) if i in (2, 8, 12) else random.randint(8, 40)   # what should be left on the shelf
 
         styles = {s.code: s for s in PlateStyle.objects.filter(is_active=True)}
         style_pool = ['private'] * 8 + ['taxi', 'limousine', 'export', 'commercial', 'police']
@@ -128,6 +126,19 @@ class Command(BaseCommand):
                 if status == 'delivered':
                     Payment.objects.create(invoice=inv, amount=inv.total, method=random.choice(['cash', 'card', 'card', 'transfer']),
                                            paid_at=min(inv.issued_at + timedelta(hours=random.randint(0, 20)), now))
+        # Stock: delivered orders took their parts off the shelf, so the opening quantity is what is left plus what they took
+        # (the orders above were created already delivered, which bypasses the delivery step that normally deducts stock).
+        delivered = list(WorkOrder.objects.filter(workshop=ws, status='delivered').order_by('created_at'))
+        used = {}
+        for o in delivered:
+            for it in o.items.filter(part__isnull=False):
+                used[it.part_id] = used.get(it.part_id, 0) + it.quantity
+        for part in parts:
+            move_stock(part, target[part.pk] + used.get(part.pk, 0), 'opening', unit_cost=part.cost)
+        for o in delivered:
+            for it in o.items.filter(part__isnull=False).select_related('part'):
+                move_stock(it.part, -it.quantity, 'order', order=o)
+            WorkOrder.objects.filter(pk=o.pk).update(stock_deducted=True)
         # a few payments today so the live tiles are not empty
         for inv in Invoice.objects.filter(workshop=ws, order__status='ready')[:2]:
             Payment.objects.create(invoice=inv, amount=(inv.total / 2).quantize(Decimal('1')), method='card', paid_at=now - timedelta(minutes=random.randint(10, 200)))

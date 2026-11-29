@@ -216,3 +216,106 @@ class AccessTests(LedgerTestCase):
         self.assertEqual(bank.balance, 100)
         e = self.entries(kind='payment').get()
         self.assertEqual(e.created_by.username, 'adv')
+
+
+class PackageUndoTests(LedgerTestCase):
+    def sell(self, price='300'):
+        from apps.customers.models import PackagePurchase, ServicePackage
+        pkg = ServicePackage.objects.create(workshop=self.ws, name='5 oil changes', sessions=5, price=300, valid_days=365)
+        self.client.post(reverse('customers:package_sell'), {'package': pkg.pk, 'customer': self.c.pk, 'price': price})
+        return pkg, PackagePurchase.objects.get()
+
+    def test_unused_sale_can_be_cancelled_and_the_money_reverses(self):
+        _pkg, buy = self.sell()
+        self.assertEqual(self.cash().balance, 300)
+        r = self.client.post(reverse('customers:package_cancel', args=[buy.pk]))
+        self.assertEqual(r.status_code, 302)
+        from apps.customers.models import PackagePurchase
+        self.assertFalse(PackagePurchase.objects.exists())
+        self.assertEqual(self.cash().balance, 0)
+        self.assertEqual(self.entries(kind='package').count(), 2)   # sale and its reversal stay on the statement
+
+    def test_a_used_package_cannot_be_cancelled(self):
+        from apps.customers.models import PackagePurchase
+        _pkg, buy = self.sell()
+        PackagePurchase.objects.filter(pk=buy.pk).update(remaining=4)
+        self.client.post(reverse('customers:package_cancel', args=[buy.pk]))
+        self.assertTrue(PackagePurchase.objects.filter(pk=buy.pk).exists())
+        self.assertEqual(self.cash().balance, 300)
+
+    def test_other_workshops_sale_is_404(self):
+        from apps.customers.models import PackagePurchase, ServicePackage
+        ws2, _o, c2, _v = shop('B')
+        pkg2 = ServicePackage.objects.create(workshop=ws2, name='x', sessions=2, price=50, valid_days=30)
+        buy2 = PackagePurchase.objects.create(workshop=ws2, customer=c2, package=pkg2, remaining=2, price_paid=50,
+                                              expires_on=timezone.localdate())
+        self.assertEqual(self.client.post(reverse('customers:package_cancel', args=[buy2.pk])).status_code, 404)
+
+
+class AuditBooksTests(LedgerTestCase):
+    def audit(self):
+        from apps.finance.management.commands.audit_books import audit
+        return audit(self.ws)
+
+    def test_a_consistent_workshop_has_no_problems(self):
+        from apps.inventory.models import Part, move_stock
+        from apps.payroll import services as pay
+        from apps.payroll.models import Employee
+        Payment.objects.create(invoice=self.inv, amount=200, method='cash')
+        Expense.objects.create(workshop=self.ws, category='rent', amount=50, date=timezone.localdate())
+        part = Part.objects.create(workshop=self.ws, name='P', quantity=0)
+        move_stock(part, 5, 'purchase', unit_cost=3, cashbox=self.cash())
+        emp = Employee.objects.create(workshop=self.ws, name='E', rate=10)
+        pay.create_advance(self.ws, self.owner, emp, 20, timezone.localdate(), self.cash())
+        self.assertEqual(self.audit(), ([], []))
+
+    def test_it_is_read_only(self):
+        Payment.objects.create(invoice=self.inv, amount=200, method='cash')
+        before = Entry.objects.count()
+        Entry.objects.filter(kind='payment').delete()   # a payment whose entry went missing
+        problems, _w = self.audit()
+        self.assertTrue(any('ledger' in p for p in problems))
+        self.assertEqual(Entry.objects.filter(kind='payment').count(), 0)   # the audit did not repair it
+        self.assertLess(Entry.objects.count(), before)
+
+    def test_customer_balance_drift_is_reported(self):
+        Payment.objects.create(invoice=self.inv, amount=200, method='cash')
+        Entry.objects.filter(kind='payment').update(customer_amount=-150)   # tampered in place
+        problems, _w = self.audit()
+        self.assertTrue(any(p.startswith('customers:') for p in problems), problems)
+
+    def test_stock_quantity_not_explained_by_movements_is_reported(self):
+        from apps.inventory.models import Part
+        p = Part.objects.create(workshop=self.ws, name='Oil', quantity=0)
+        Part.objects.filter(pk=p.pk).update(quantity=9)   # typed over, no movement
+        problems, _w = self.audit()
+        self.assertTrue(any(x.startswith('stock:') and 'Oil' in x for x in problems), problems)
+
+    def test_staff_balance_drift_is_reported(self):
+        from apps.payroll import services as pay
+        from apps.payroll.models import Employee
+        emp = Employee.objects.create(workshop=self.ws, name='E', rate=10)
+        pay.create_advance(self.ws, self.owner, emp, 20, timezone.localdate(), self.cash())
+        Entry.objects.filter(kind='advance').update(employee_amount=-5)
+        problems, _w = self.audit()
+        self.assertTrue(any(x.startswith('staff:') for x in problems), problems)
+
+    def test_delivered_order_whose_parts_never_left_stock_is_a_warning_not_a_failure(self):
+        from apps.inventory.models import Part
+        from apps.inventory.models import move_stock
+        part = Part.objects.create(workshop=self.ws, name='Filter', quantity=0)
+        move_stock(part, 3, 'opening')
+        WorkOrderItem.objects.create(order=self.o, kind='part', description='Filter', quantity=1, unit_price=5, part=part)
+        type(self.o).objects.filter(pk=self.o.pk).update(status='delivered', stock_deducted=False)
+        problems, warnings = self.audit()
+        self.assertEqual((problems, len(warnings)), ([], 1))
+
+    def test_command_exits_non_zero_on_problems(self):
+        import io
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from apps.inventory.models import Part
+        call_command('audit_books', workshop=self.ws.pk, stdout=io.StringIO())   # clean: no error
+        Part.objects.filter(pk=Part.objects.create(workshop=self.ws, name='X', quantity=0).pk).update(quantity=4)
+        with self.assertRaises(CommandError):
+            call_command('audit_books', workshop=self.ws.pk, stdout=io.StringIO())

@@ -709,12 +709,49 @@ class ExportTests(Base):
         r = self.client.get(reverse('export_data'))
         self.assertEqual(r['Content-Type'], 'application/zip')
         z = zipfile.ZipFile(io.BytesIO(r.content))
-        self.assertEqual(set(z.namelist()), {'customers.csv', 'vehicles.csv', 'work_orders.csv', 'order_items.csv', 'invoices.csv', 'payments.csv', 'parts.csv', 'expenses.csv'})
+        self.assertEqual(set(z.namelist()), {
+            'customers.csv', 'vehicles.csv', 'work_orders.csv', 'order_items.csv', 'invoices.csv', 'payments.csv', 'parts.csv', 'expenses.csv',
+            'cashboxes.csv', 'ledger.csv', 'vouchers.csv', 'stock_movements.csv', 'suppliers.csv', 'purchase_orders.csv', 'employees.csv',
+            'advances.csv', 'bonuses_deductions.csv', 'payslips.csv', 'invoice_edits.csv'})
         raw = z.read('customers.csv')
         self.assertTrue(raw.startswith(b'\xef\xbb\xbf'))
         text = raw.decode('utf-8-sig')
         self.assertIn('عميل عربي', text)
         self.assertNotIn('Competitor', text)
+
+    def test_books_stock_and_staff_are_exported_and_stay_private(self):
+        from apps.finance.models import Cashbox
+        from apps.finance.services import default_cashbox
+        from apps.inventory.models import Part, PurchaseLine, PurchaseOrder, Supplier, move_stock
+        from apps.payroll import services as pay
+        from apps.payroll.models import Employee
+        today = timezone.localdate()
+        box = default_cashbox(self.ws.pk, 'cash')
+        sup = Supplier.objects.create(workshop=self.ws, name='Parts Co')
+        part = Part.objects.create(workshop=self.ws, name='Brake pad', quantity=0, cost=0)
+        move_stock(part, 4, 'purchase', unit_cost=25, supplier=sup, cashbox=box)
+        po = PurchaseOrder.objects.create(workshop=self.ws, supplier=sup)
+        PurchaseLine.objects.create(po=po, part=part, quantity=2, unit_cost=25)
+        emp = Employee.objects.create(workshop=self.ws, name='Sam Worker', rate=100)
+        adv = pay.create_advance(self.ws, self.owner, emp, 50, today, box, 'x')
+        slip = pay.create_payslip(self.ws, self.owner, emp, today, today, 100, box, advance_ids=[adv.pk])
+        pay.pay_payslip(slip)
+        ws2, o2, _c, _v = shop('B')
+        other_box = default_cashbox(ws2.pk, 'cash')
+        Employee.objects.create(workshop=ws2, name='Competitor Worker', rate=1)
+        move_stock(Part.objects.create(workshop=ws2, name='Secret part', quantity=0), 1, 'purchase', unit_cost=9, cashbox=other_box)
+        z = zipfile.ZipFile(io.BytesIO(self.client.get(reverse('export_data')).content))
+        text = {n: z.read(n).decode('utf-8-sig') for n in z.namelist()}
+        self.assertIn('Brake pad', text['stock_movements.csv'])
+        self.assertIn('Parts Co', text['purchase_orders.csv'])
+        self.assertIn('Sam Worker', text['employees.csv'])
+        self.assertIn('Sam Worker', text['payslips.csv'])
+        self.assertIn('staff_payment', text['ledger.csv'])
+        self.assertIn('advance', text['ledger.csv'])
+        self.assertIn('average_cost', text['parts.csv'])
+        for name, body in text.items():
+            self.assertNotIn('Competitor', body, name)
+            self.assertNotIn('Secret part', body, name)
 
     def test_owner_only(self):
         self.staff('advisor')

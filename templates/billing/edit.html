@@ -2,16 +2,16 @@
 <div class="pagehead"><div><h1>{% translate "تعديل الفاتورة" %} #{{ invoice.number }}</h1><div class="sub">{{ invoice.order.customer.name }} · <bdi dir="ltr">{{ invoice.order.vehicle.plate }}</bdi></div></div><a class="btn sec noprint" href="{% url 'invoices:detail' invoice.pk %}">{% translate "رجوع للفاتورة" %}</a></div>
 <form method="post" id="eform">{% csrf_token %}
 <div class="card"><h2>{% translate "البنود" %}</h2>
-<div class="fin-tbl"><table><thead><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "سعر الوحدة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "حذف" %}</th></tr></thead><tbody>
+<div class="fin-tbl"><table class="elines"><thead><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "سعر الوحدة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "حذف" %}</th></tr></thead><tbody>
 {% for i in items %}<tr data-row><td><b>{{ i.description }}</b>{% if i.part %} <span class="badge received">{% translate "من المخزن" %}</span>{% endif %}{% if i.from_package %} <span class="badge ready">{% translate "من باقة العميل" %}</span>{% endif %}</td>
-{% if i.from_package %}<td>{{ i.quantity|floatformat:"-2" }}</td><td>{{ i.unit_price|money }}</td><td class="n" data-fixed="{{ i.total|unlocalize }}">{{ i.total|money }}</td><td class="muted">—</td>
-{% else %}<td><input name="q_{{ i.pk }}" type="number" step="0.01" min="0.01" value="{{ i.quantity|unlocalize }}" data-q style="max-width:110px"></td>
-<td><input name="p_{{ i.pk }}" type="number" step="0.01" min="0" value="{{ i.unit_price|unlocalize }}" data-p style="max-width:130px"></td>
-<td class="n" data-line>{{ i.total|money }}</td><td><label style="margin:0;font-weight:500"><input type="checkbox" name="rm_{{ i.pk }}" data-rm> {% translate "حذف" %}</label></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% if i.from_package %}<td data-label="{% translate "الكمية" %}">{{ i.quantity|floatformat:"-2" }}</td><td data-label="{% translate "سعر الوحدة" %}">{{ i.unit_price|money }}</td><td class="n" data-label="{% translate "الإجمالي" %}" data-fixed="{{ i.total|unlocalize }}">{{ i.total|money }}</td><td class="muted"></td>
+{% else %}<td data-label="{% translate "الكمية" %}"><input name="q_{{ i.pk }}" type="number" step="0.01" min="0.01" value="{{ i.quantity|unlocalize }}" data-q style="max-width:110px"></td>
+<td data-label="{% translate "سعر الوحدة" %}"><input name="p_{{ i.pk }}" type="number" step="0.01" min="0" value="{{ i.unit_price|unlocalize }}" data-p style="max-width:130px"></td>
+<td class="n" data-label="{% translate "الإجمالي" %}" data-line>{{ i.total|money }}</td><td><label style="margin:0;font-weight:500"><input type="checkbox" name="rm_{{ i.pk }}" data-rm> {% translate "حذف" %}</label></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
 {% if delivered %}<p class="muted" style="font-size:.82rem;margin:8px 0 0">{% translate "السيارة سُلّمت: خفض كمية قطعة من المخزن يعيد الفرق للمخزن (مرتجع عميل)، وزيادتها تخصمه منه." %}</p>{% endif %}</div>
 <div class="card"><h2>{% translate "إضافة بند" %}</h2><div class="inline itemform">{% include "workorders/_itemfields.html" with form=new_form uid="edit" %}</div>
 <p class="muted" style="font-size:.82rem;margin:8px 0 0">{% translate "اترك الخانات فارغة إن لم تُرد إضافة شيء." %}</p></div>
-<div class="card"><div class="split" style="grid-template-columns:minmax(0,1fr) 320px">
+<div class="card"><div class="split split-s">
 <div><p><label>{% translate "الخصم" %}</label><input name="discount" id="edisc" type="number" step="0.01" min="0" value="{% if request.POST %}{{ request.POST.discount }}{% else %}{{ invoice.discount|unlocalize }}{% endif %}" style="max-width:200px"></p>
 <p><label>{% translate "سبب التعديل (إلزامي)" %}</label><input name="reason" maxlength="200" value="{{ request.POST.reason }}" required placeholder="{% translate "مثال: العميل أرجع القطعة / خطأ في السعر" %}"></p></div>
 <div id="etot" data-paid="{{ paid|unlocalize }}"><div class="fin-list"><span>{% translate "الإجمالي الفرعي" %}</span><b id="esub">—</b></div><div class="fin-list"><span>{% translate "الخصم" %}</span><b id="edis">—</b></div>
