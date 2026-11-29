@@ -20,3 +20,26 @@ class Part(WorkshopOwned):
     @property
     def is_low(self):
         return self.quantity <= self.min_quantity
+
+
+class StockMovement(models.Model):
+    """Audit trail of every change to a part's quantity (receiving, manual correction, use on a work order)."""
+    REASONS = [('receive', _('استلام')), ('adjust', _('تعديل يدوي')), ('order', _('استهلاك بأمر شغل'))]
+    part = models.ForeignKey(Part, on_delete=models.CASCADE, related_name='movements')
+    delta = models.DecimalField(_('التغيّر'), max_digits=10, decimal_places=2)
+    balance_after = models.DecimalField(_('الرصيد بعد الحركة'), max_digits=10, decimal_places=2)
+    reason = models.CharField(_('السبب'), max_length=8, choices=REASONS)
+    order = models.ForeignKey('workorders.WorkOrder', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    user = models.ForeignKey('accounts.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+
+def move_stock(part, delta, reason, order=None, user=None):
+    """Change a part's quantity and record why. The single entry point for stock changes."""
+    part.quantity += delta
+    part.save(update_fields=['quantity'])
+    return StockMovement.objects.create(part=part, delta=delta, balance_after=part.quantity,
+                                        reason=reason, order=order, user=user)

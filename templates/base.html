@@ -22,7 +22,7 @@
     {% if user.role != 'technician' %}
     <a class="nav {% if ns == 'customers' and name != 'reminders' and name != 'bookings' %}on{% endif %}" href="{% url 'customers:list' %}" data-tip="{% translate "العملاء" %}"><svg class="ico"><use href="#i-users"/></svg><span class="lbl">{% translate "العملاء" %}</span></a>
     <a class="nav {% if ns == 'invoices' %}on{% endif %}" href="{% url 'invoices:list' %}" data-tip="{% translate "الفواتير" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "الفواتير" %}</span></a>
-    <a class="nav {% if ns == 'inventory' %}on{% endif %}" href="{% url 'inventory:list' %}" data-tip="{% translate "المخزن" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "المخزن" %}</span></a>
+    <a class="nav {% if ns == 'inventory' %}on{% endif %}" href="{% url 'inventory:list' %}" data-tip="{% translate "المخزن" %}"><svg class="ico"><use href="#i-box"/></svg><span class="lbl">{% translate "المخزن" %}</span>{% if nav_low_stock %}<span class="cnt">{{ nav_low_stock }}</span>{% endif %}</a>
     <a class="nav {% if name == 'reminders' %}on{% endif %}" href="{% url 'customers:reminders' %}" data-tip="{% translate "التذكيرات" %}"><svg class="ico"><use href="#i-bell"/></svg><span class="lbl">{% translate "التذكيرات" %}</span></a>
     <a class="nav {% if name == 'bookings' %}on{% endif %}" href="{% url 'customers:bookings' %}" data-tip="{% translate "طلبات الحجز" %}"><svg class="ico"><use href="#i-file"/></svg><span class="lbl">{% translate "طلبات الحجز" %}</span>{% if nav_new_bookings %}<span class="cnt">{{ nav_new_bookings }}</span>{% endif %}</a>
     {% endif %}

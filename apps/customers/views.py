@@ -1,4 +1,6 @@
-from django.db.models import Q
+from decimal import Decimal
+
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 import io
@@ -14,7 +16,9 @@ from django.utils import timezone
 
 from apps.core.decorators import STAFF, workshop_required
 from .forms import CustomerForm, VehicleForm
-from .health import vehicle_health
+from apps.core.templatetags.wa import wa_url
+from apps.core.wamsg import booking_text, reminder_text
+from .health import SERVICE_KM_MARGIN, vehicle_health, vehicles_due_for_service
 from .models import BookingRequest, Customer, Vehicle
 from django.utils.translation import gettext as _
 
@@ -63,13 +67,46 @@ def vehicle_create(request, customer_pk):
 
 
 @workshop_required(roles=STAFF)
+def vehicle_detail(request, pk):
+    """Internal service history of one car: every visit with its parts, spend, mileage and the next service due."""
+    v = get_object_or_404(Vehicle.objects.select_related('customer', 'plate_style'), pk=pk, workshop=request.workshop)
+    orders = list(v.orders.exclude(status='cancelled').select_related('technician')
+                  .prefetch_related('items__part', 'invoice__payments'))
+    spent = sum((o.invoice.total for o in orders if hasattr(o, 'invoice')), Decimal('0'))
+    odos = [o.odometer for o in orders if o.odometer]
+    parts = {}
+    for o in orders:
+        for i in o.items.all():
+            if i.kind == 'part':
+                parts[i.description] = parts.get(i.description, 0) + i.quantity
+    score, label, reasons = vehicle_health(v)
+    return render(request, 'customers/vehicle.html', {
+        'v': v, 'orders': orders, 'spent': spent, 'visits': len(orders), 'last_km': max(odos) if odos else None,
+        'top_parts': sorted(parts.items(), key=lambda kv: -kv[1])[:6], 'score': score, 'label': label,
+        'reasons': reasons, 'today': timezone.localdate()})
+
+
+@workshop_required(roles=STAFF)
 def reminders(request):
-    """Vehicles whose next service is due (by date or km) within 30 days, or already overdue."""
-    horizon = timezone.localdate() + timedelta(days=30)
-    vehicles = (Vehicle.objects.filter(workshop=request.workshop, next_service_date__isnull=False,
-                                       next_service_date__lte=horizon)
-                .select_related('customer').order_by('next_service_date'))
-    return render(request, 'customers/reminders.html', {'vehicles': vehicles, 'today': timezone.localdate()})
+    """Cars whose next service is due by date (within 30 days / overdue) or by mileage (within the km margin)."""
+    today = timezone.localdate()
+    vehicles = (vehicles_due_for_service(request.workshop).select_related('customer', 'plate_style')
+                .order_by(F('next_service_date').asc(nulls_last=True)))
+    rows = [{'v': v, 'overdue': bool(v.next_service_date and v.next_service_date < today),
+             'by_km': bool(v.next_service_km and v.last_km and v.last_km >= v.next_service_km - SERVICE_KM_MARGIN)}
+            for v in vehicles]
+    return render(request, 'customers/reminders.html', {'rows': rows, 'today': today})
+
+
+@workshop_required(roles=STAFF)
+@require_POST
+def reminder_send(request, pk):
+    """Record that a reminder was sent, then hand over to WhatsApp with the message prefilled."""
+    v = get_object_or_404(Vehicle.objects.select_related('customer'), pk=pk, workshop=request.workshop)
+    v.reminded_at = timezone.now()
+    v.save(update_fields=['reminded_at'])
+    shop = request.workshop
+    return redirect(wa_url(v.customer.phone, reminder_text(v.customer.name, v.plate, shop.name), shop.phone_country_code))
 
 
 def passport(request, token):
@@ -104,7 +141,10 @@ def sticker(request, pk):
 
 @workshop_required(roles=STAFF)
 def bookings(request):
-    items = BookingRequest.objects.filter(workshop=request.workshop).select_related('vehicle__customer')[:100]
+    items = list(BookingRequest.objects.filter(workshop=request.workshop).select_related('vehicle__customer', 'vehicle__plate_style')[:100])
+    cc = request.workshop.phone_country_code
+    for b in items:  # prefilled confirmation link, in the staff member's active language
+        b.wa = wa_url(b.vehicle.customer.phone, booking_text(b.vehicle.plate, b.preferred_date.isoformat()), cc)
     return render(request, 'customers/bookings.html', {'items': items})
 
 

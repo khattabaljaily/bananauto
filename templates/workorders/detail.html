@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}{% load wa %}{% block title %}{% translate "أمر" %} #{{ order.number }}{% endblock %}{% block content %}
 <div class="pagehead"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
 <div><h1>{% translate "أمر شغل" %} #{{ order.number }}</h1><div class="sub">{{ order.vehicle.make }} {{ order.vehicle.model }} {{ order.vehicle.year|default:"" }} · <span class="badge {{ order.status }}">{{ order.get_status_display }}</span></div></div></div>
-<div class="inline noprint">{% if invoice %}<a class="btn" href="{% url 'invoices:detail' invoice.pk %}"><svg class="ico"><use href="#i-file"/></svg>{% translate "الفاتورة" %} #{{ invoice.number }}</a>
+<div class="inline noprint">{% if user.role != 'technician' %}<a class="btn sec" href="{% url 'customers:vehicle_detail' order.vehicle.pk %}">{% translate "سجل السيارة" %}</a>{% endif %}{% if invoice %}<a class="btn" href="{% url 'invoices:detail' invoice.pk %}"><svg class="ico"><use href="#i-file"/></svg>{% translate "الفاتورة" %} #{{ invoice.number }}</a>
 {% elif user.role != 'technician' %}<form method="post" action="{% url 'invoices:create' order.pk %}">{% csrf_token %}<button class="btn"><svg class="ico"><use href="#i-file"/></svg>{% translate "إصدار فاتورة" %}</button></form>{% endif %}</div></div>
 
 <div class="card noprint"><div class="steps">{% for s in steps %}<div class="step {{ s.state }}"><form method="post" action="{% url 'orders:set_status' order.pk %}">{% csrf_token %}<input type="hidden" name="status" value="{{ s.code }}">

@@ -5,10 +5,11 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.billing.models import Payment
-from apps.customers.models import BookingRequest, Vehicle
+from apps.billing.models import Invoice, Payment
+from apps.customers.health import vehicles_due_for_service
+from apps.customers.models import BookingRequest
 from apps.inventory.models import Part
-from apps.workorders.models import PIPELINE, Bay, WorkOrder
+from apps.workorders.models import PIPELINE, Bay, WorkOrder, WorkOrderItem
 from .dates import day_range
 from .decorators import workshop_required
 from django.utils.translation import gettext as _
@@ -90,6 +91,17 @@ def dashboard(request):
         chart = {'line': line, 'area': f'{line} L700 180 L0 180Z', 'end': pts[-1], 'total': total, 'growth': growth,
                  'spark': _smooth_path([(x / 7, 5 + (y - 15) / 150 * 22) for x, y in pts]), 'empty': total == 0}
     staff = request.user.role in ('owner', 'advisor')
+
+    # cars that overran the technician's own time estimate
+    late = sum(1 for o in orders.filter(status='in_progress', started_at__isnull=False, estimated_minutes__isnull=False)
+               if o.started_at + timedelta(minutes=o.estimated_minutes) < now)
+    receivable = None
+    if staff:  # unpaid balance across all invoices = items - discounts - payments (three aggregates, no per-invoice loop)
+        billed = WorkOrderItem.objects.filter(order__invoice__workshop=ws).aggregate(
+            s=Sum(F('quantity') * F('unit_price')))['s'] or 0
+        discounts = Invoice.objects.filter(workshop=ws).aggregate(s=Sum('discount'))['s'] or 0
+        paid = Payment.objects.filter(invoice__workshop=ws).aggregate(s=Sum('amount'))['s'] or 0
+        receivable = max(billed - discounts - paid, 0)
     return render(request, 'dashboard.html', {
         'board': board, 'ring': ring, 'legend': legend, 'flow_w': flow_w,
         'bays': bays, 'bays_busy': bays_busy,
@@ -99,8 +111,8 @@ def dashboard(request):
         'active_count': active,
         'low_stock': Part.objects.filter(workshop=ws, quantity__lte=F('min_quantity')).count() if staff else None,
         'new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count() if staff else None,
-        'due_service': Vehicle.objects.filter(workshop=ws, next_service_date__lte=today + timedelta(days=30)).count() if staff else None,
-        'paid_today': paid_today,
+        'due_service': vehicles_due_for_service(ws).count() if staff else None,
+        'paid_today': paid_today, 'late': late, 'receivable': receivable,
     })
 
 

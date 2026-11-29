@@ -1,0 +1,44 @@
+{% load i18n static %}<!doctype html>
+<html lang="{% if mode == 'en' %}en{% else %}ar{% endif %}" dir="{% if rtl %}rtl{% else %}ltr{% endif %}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ L.invoice }} #{{ invoice.number }} — {{ ws.name }}</title>
+<style>
+@font-face{font-family:Cairo;src:url("{% static 'fonts/Cairo-Variable.ttf' %}");font-weight:200 1000}
+@page{size:A4;margin:14mm}
+*{box-sizing:border-box}
+body{margin:0;background:#eef0f3;color:#14181f;font:14px/1.55 Cairo,system-ui,sans-serif}
+.bar{display:flex;gap:8px;justify-content:center;align-items:center;padding:12px;flex-wrap:wrap}
+.bar a,.bar button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid #c5cbd5;background:#fff;color:#14181f;text-decoration:none;cursor:pointer}
+.bar .on{background:#14181f;color:#fff;border-color:#14181f}
+.sheet{width:210mm;max-width:100%;min-height:277mm;margin:0 auto 24px;background:#fff;padding:14mm;box-shadow:0 4px 24px rgba(0,0,0,.12)}
+header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:3px solid #14181f;padding-bottom:12px}
+header img{max-height:56px;display:block;margin-bottom:6px}
+h1{margin:0;font-size:1.5rem;line-height:1.2}.muted{color:#5b6472;font-size:.85rem}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.meta div{border:1px solid #d9dde4;border-radius:8px;padding:8px 12px}.meta small{display:block;color:#5b6472;font-size:.75rem}
+.plate{display:inline-block;border:2px solid #14181f;border-radius:6px;padding:0 10px;font-weight:800;letter-spacing:.08em;font-size:1.05rem;direction:ltr}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{padding:7px 8px;border-bottom:1px solid #e3e6ec;text-align:start}th{background:#f3f5f8;font-size:.8rem}
+td.n,th.n{text-align:end;white-space:nowrap}
+.tot td{border:0;padding:3px 8px}.tot .g td{font-size:1.15rem;font-weight:800;border-top:2px solid #14181f;padding-top:8px}
+.foot{display:flex;gap:16px;align-items:center;margin-top:22px;border-top:1px dashed #c5cbd5;padding-top:14px}
+.qr{width:96px;height:96px;flex:none}.qr svg{width:100%;height:100%}
+@media print{body{background:#fff}.bar{display:none}.sheet{box-shadow:none;margin:0;padding:0;width:auto;min-height:0}}
+</style></head><body>
+<div class="bar"><a href="?lang=ar" class="{% if mode == 'ar' %}on{% endif %}">العربية</a><a href="?lang=both" class="{% if mode == 'both' %}on{% endif %}">العربية + English</a><a href="?lang=en" class="{% if mode == 'en' %}on{% endif %}">English</a>
+<button type="button" onclick="window.print()">{% translate "طباعة" %} / PDF</button><a href="{% url 'invoices:detail' invoice.pk %}">←</a></div>
+<div class="sheet">
+<header><div>{% if ws.logo %}<img src="{{ ws.logo.url }}" alt="">{% endif %}<h1>{{ ws.name }}</h1>
+<div class="muted">{% if ws.phone %}<bdi dir="ltr">{{ ws.phone }}</bdi>{% endif %}{% if ws.address %} · {{ ws.address }}{% endif %}</div>
+{% if ws.tax_number %}<div class="muted">{{ L.tax }} <bdi dir="ltr">{{ ws.tax_number }}</bdi></div>{% endif %}</div>
+<div style="text-align:end"><h1>{{ L.invoice }}</h1><div style="font-size:1.3rem;font-weight:800">#{{ invoice.number }}</div><div class="muted">{{ L.date }}: {{ invoice.issued_at|date:"Y-m-d" }}</div></div></header>
+<div class="meta"><div><small>{{ L.customer }}</small><b>{{ invoice.order.customer.name }}</b><div class="muted"><bdi dir="ltr">{{ invoice.order.customer.phone }}</bdi></div></div>
+<div><small>{{ L.vehicle }} · {{ L.plate }}</small><b>{{ invoice.order.vehicle.make }} {{ invoice.order.vehicle.model }} {{ invoice.order.vehicle.year|default:"" }}</b><div><span class="plate">{{ invoice.order.vehicle.plate }}</span> <span class="muted">{{ L.order }} #{{ invoice.order.number }}</span></div></div></div>
+<table><tr><th>{{ L.item }}</th><th class="n">{{ L.qty }}</th><th class="n">{{ L.price }}</th><th class="n">{{ L.amount }}</th></tr>
+{% for i in items %}<tr><td>{{ i.description }}</td><td class="n">{{ i.quantity|floatformat:"-2" }}</td><td class="n">{{ i.unit_price|money }}</td><td class="n">{{ i.total|money }}</td></tr>{% endfor %}</table>
+<table class="tot" style="width:62%;margin-inline-start:auto"><tr><td>{{ L.subtotal }}</td><td class="n">{{ invoice.subtotal|money }}</td></tr>
+{% if invoice.discount %}<tr><td>{{ L.discount }}</td><td class="n">-{{ invoice.discount|money }}</td></tr>{% endif %}
+<tr class="g"><td>{{ L.total }}</td><td class="n">{{ invoice.total|money }} {{ ws.currency }}</td></tr>
+<tr><td>{{ L.paid }}</td><td class="n">{{ invoice.paid|money }}</td></tr><tr><td><b>{{ L.balance }}</b></td><td class="n"><b>{{ invoice.balance|money }}</b></td></tr></table>
+<div class="foot"><div class="qr">{{ qr_svg|safe }}</div><div class="muted">{{ L.scan }}{% if ws.invoice_footer %}<br><b style="color:#14181f">{{ ws.invoice_footer }}</b>{% endif %}</div></div>
+</div></body></html>

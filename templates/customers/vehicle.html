@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{{ v.plate }}{% endblock %}{% block content %}
+<div class="pagehead"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}
+<div><h1>{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</h1><div class="sub"><a href="{% url 'customers:detail' v.customer.pk %}">{{ v.customer.name }}</a>{% if v.color %} · {{ v.color }}{% endif %}{% if v.vin %} · <bdi dir="ltr">{{ v.vin }}</bdi>{% endif %}</div></div></div>
+<div class="inline noprint"><a class="btn sec" href="{% url 'customers:sticker' v.pk %}">{% translate "ملصق QR" %}</a><a class="btn" href="{% url 'orders:create' %}?vehicle={{ v.pk }}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "أمر شغل" %}</a></div></div>
+
+<section class="kpis">
+<div class="kpi"><b>{{ visits }}</b><span>{% translate "زيارات" %}</span></div>
+<div class="kpi"><b>{{ spent|money }}</b><span>{% translate "إجمالي ما أُنفق" %} · {{ request.workshop.currency }}</span></div>
+<div class="kpi"><b>{% if last_km %}<bdi dir="ltr">{{ last_km }}</bdi>{% else %}—{% endif %}</b><span>{% translate "آخر قراءة عداد (كم)" %}</span></div>
+<div class="kpi"><b>{{ score }}</b><span>{% translate "صحة السيارة" %} · {{ label }}</span></div></section>
+
+<div class="grid2"><div class="card"><h2>{% translate "سجل الصيانة" %}</h2>
+{% for o in orders %}<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row"><a href="{% url 'orders:detail' o.pk %}"><b>#{{ o.number }}</b> · {{ o.created_at|date:"Y-m-d" }}{% if o.odometer %} · <bdi dir="ltr">{{ o.odometer }} km</bdi>{% endif %}</a><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
+<div class="muted" style="margin:4px 0">{{ o.complaint|truncatechars:120 }}</div>
+{% for i in o.items.all %}<div class="itemrow"><span class="kind {{ i.kind }}">{{ i.get_kind_display }}</span><span>{{ i.description }}</span><span class="muted">{{ i.quantity|floatformat:"-2" }} × {{ i.unit_price|money }}</span><b>{{ i.total|money }}</b></div>{% endfor %}</div>
+{% empty %}<div class="empty"><svg class="ico"><use href="#i-tool"/></svg>{% translate "لا توجد زيارات بعد." %}</div>{% endfor %}</div>
+<div><div class="card"><h2>{% translate "الصيانة القادمة" %}</h2>
+<p>{% if v.next_service_date %}<b>{{ v.next_service_date|date:"Y-m-d" }}</b>{% if v.next_service_date < today %} <span class="badge cancelled">{% translate "متأخرة" %}</span>{% endif %}{% else %}<span class="muted">{% translate "لم تُحدد بعد — تُحسب عند أول تسليم." %}</span>{% endif %}</p>
+{% if v.next_service_km %}<p class="muted">{% translate "عند العداد" %} <bdi dir="ltr">{{ v.next_service_km }}</bdi> km</p>{% endif %}
+{% for r in reasons %}<p class="muted" style="margin:2px 0">• {{ r }}</p>{% endfor %}</div>
+<div class="card"><h2>{% translate "أكثر القطع استبدالاً" %}</h2>
+{% for name, qty in top_parts %}<div class="row" style="padding:6px 0"><span>{{ name }}</span><b>×{{ qty|floatformat:"-2" }}</b></div>{% empty %}<p class="muted">{% translate "لا توجد قطع مسجّلة." %}</p>{% endfor %}</div></div></div>{% endblock %}

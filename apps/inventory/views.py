@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.decorators import STAFF, workshop_required
 from .forms import PartForm
-from .models import Part
+from .models import Part, StockMovement, move_stock
 from django.utils.translation import gettext as _
 
 
@@ -25,11 +25,16 @@ def part_list(request):
 @workshop_required(roles=STAFF)
 def part_save(request, pk=None):
     part = get_object_or_404(Part, pk=pk, workshop=request.workshop) if pk else None
+    before = part.quantity if part else Decimal('0')  # read before the form mutates the instance
     form = PartForm(request.POST or None, instance=part)
     if request.method == 'POST' and form.is_valid():
         p = form.save(commit=False)
         p.workshop = request.workshop
         p.save()
+        if p.quantity != before:  # a quantity typed into the edit form is still a stock change: keep the trail
+            delta = p.quantity - before
+            StockMovement.objects.create(part=p, delta=delta, balance_after=p.quantity, user=request.user,
+                                         reason='receive' if delta > 0 else 'adjust')
         return redirect('inventory:list')
     return render(request, 'form.html', {'form': form, 'title': _('تعديل قطعة') if part else _('قطعة جديدة')})
 
@@ -44,6 +49,15 @@ def part_adjust(request, pk):
     except InvalidOperation:
         messages.error(request, _('كمية غير صحيحة.'))
         return redirect('inventory:list')
-    part.quantity += delta
-    part.save(update_fields=['quantity'])
+    if delta:
+        move_stock(part, delta, 'receive' if delta > 0 else 'adjust', user=request.user)
+        if part.is_low:
+            messages.warning(request, _('تنبيه: كمية «%(name)s» منخفضة (%(q)s).') % {'name': part.name, 'q': part.quantity.normalize()})
     return redirect('inventory:list')
+
+
+@workshop_required(roles=STAFF)
+def part_history(request, pk):
+    part = get_object_or_404(Part, pk=pk, workshop=request.workshop)
+    moves = part.movements.select_related('order', 'user')[:200]
+    return render(request, 'inventory/history.html', {'part': part, 'moves': moves})

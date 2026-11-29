@@ -13,7 +13,26 @@ from apps.core.decorators import STAFF, workshop_required
 from apps.workorders.models import WorkOrder
 from .forms import PaymentForm
 from .models import Invoice
-from django.utils.translation import gettext as _
+from django.utils import translation
+from django.utils.translation import gettext as _, gettext_noop as N_
+
+# printed-invoice captions; msgids are Arabic, ``N_`` only marks them for makemessages
+INVOICE_LABELS = {
+    'invoice': N_('فاتورة'), 'date': N_('التاريخ'), 'customer': N_('العميل'), 'vehicle': N_('السيارة'), 'plate': N_('اللوحة'),
+    'item': N_('البند'), 'qty': N_('الكمية'), 'price': N_('السعر'), 'amount': N_('الإجمالي'), 'subtotal': N_('الإجمالي الفرعي'),
+    'discount': N_('الخصم'), 'total': N_('الإجمالي'), 'paid': N_('المدفوع'), 'balance': N_('المتبقي'), 'tax': N_('الرقم الضريبي:'),
+    'scan': N_('امسح الرمز للتحقق من صحة الفاتورة'), 'payments': N_('الدفعات'), 'order': N_('أمر شغل'),
+}
+
+
+def _labels(mode):
+    """Caption per key in 'ar', 'en', or both ("عربي / English")."""
+    out = {}
+    for k, msgid in INVOICE_LABELS.items():
+        with translation.override('en'):
+            en = translation.gettext(msgid)
+        out[k] = msgid if mode == 'ar' else en if mode == 'en' else (msgid if en == msgid else f'{msgid} / {en}')
+    return out
 
 
 @workshop_required(roles=STAFF)
@@ -46,6 +65,21 @@ def invoice_detail(request, pk):
         'invoice': inv, 'qr_svg': buf.getvalue().decode(), 'verify_url': verify_url, 'items': inv.order.items.all(),
         'payments': inv.payments.all(), 'form': PaymentForm(initial={'amount': inv.balance.quantize(Decimal('0.01'))}),
         'print': request.GET.get('print') == '1'})
+
+
+@workshop_required(roles=STAFF)
+def invoice_print(request, pk):
+    """A4 print / save-as-PDF copy in Arabic, English or both, independent of the staff member's UI language."""
+    inv = get_object_or_404(Invoice.objects.select_related('order__customer', 'order__vehicle', 'workshop'),
+                            pk=pk, workshop=request.workshop)
+    mode = request.GET.get('lang', 'both')
+    mode = mode if mode in ('ar', 'en', 'both') else 'both'
+    verify_url = request.build_absolute_uri(f'/i/{inv.token}/')
+    buf = io.BytesIO()
+    qrcode.make(verify_url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
+    return render(request, 'billing/print.html', {
+        'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.all(), 'payments': inv.payments.all(),
+        'qr_svg': buf.getvalue().decode(), 'L': _labels(mode), 'mode': mode, 'rtl': mode != 'en'})
 
 
 @workshop_required(roles=STAFF)

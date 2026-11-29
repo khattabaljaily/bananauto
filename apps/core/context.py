@@ -12,5 +12,8 @@ def nav_counts(request):
     user = getattr(request, 'user', None)
     if not ws or user.role not in ('owner', 'advisor'):
         return {}
+    from django.db.models import F
     from apps.customers.models import BookingRequest
-    return {'nav_new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count()}
+    from apps.inventory.models import Part
+    return {'nav_new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count(),
+            'nav_low_stock': Part.objects.filter(workshop=ws, quantity__lte=F('min_quantity')).count()}

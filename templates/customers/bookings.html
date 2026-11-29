@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% load i18n %}{% load wa %}{% block content %}
+{% extends "base.html" %}{% load i18n %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "طلبات الحجز" %}</h1><div class="sub">{% translate "مواعيد طلبها العملاء من جواز السيارة" %}</div></div></div>
 <div class="card"><table><tr><th>{% translate "الموعد المفضل" %}</th><th>{% translate "السيارة" %}</th><th>{% translate "العميل" %}</th><th>{% translate "ملاحظة" %}</th><th></th></tr>
 {% for b in items %}<tr><td><b>{{ b.preferred_date|date:"Y-m-d" }}</b> {% if b.handled %}<span class="badge ready">{% translate "تم" %}</span>{% else %}<span class="badge received">{% translate "جديد" %}</span>{% endif %}</td>
 <td>{% include "_plate.html" with p=b.vehicle.plate s=b.vehicle.plate_style size="" %}</td><td>{{ b.vehicle.customer.name }}</td><td class="muted">{{ b.note }}</td>
-<td style="text-align:end;white-space:nowrap">{% with d=b.preferred_date|date:"Y-m-d" %}{% wa b.vehicle.customer.phone "مرحباً، استلمنا طلب حجزك لسيارتك "|add:b.vehicle.plate|add:" بتاريخ "|add:d|add:". نؤكد لك الموعد قريباً." as msg %}<a class="btn wa sm" href="{{ msg }}" target="_blank" rel="noopener">{% translate "تأكيد واتساب" %}</a>{% endwith %}
+<td style="text-align:end;white-space:nowrap"><a class="btn wa sm" href="{{ b.wa }}" target="_blank" rel="noopener">{% translate "تأكيد واتساب" %}</a>
 {% if not b.handled %}<form method="post" action="{% url 'customers:booking_done' b.pk %}" style="display:inline">{% csrf_token %}<button class="btn sm sec">{% translate "تم" %}</button></form>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="5" class="empty">{% translate "لا توجد طلبات." %}</td></tr>{% endfor %}</table></div>{% endblock %}

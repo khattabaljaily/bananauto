@@ -11,7 +11,9 @@ from django.views.decorators.http import require_POST
 
 from apps.core.decorators import STAFF, workshop_required
 from apps.core.models import PlateStyle
+from apps.core.wamsg import status_text
 from apps.customers.models import Customer, Vehicle
+from apps.inventory.models import move_stock
 from . import ai
 from .forms import ItemForm, PhotoForm, WorkOrderForm
 from .models import AiRequest, Bay, Diagnosis, OrderPhoto, WorkOrder, WorkOrderItem, pipeline_steps
@@ -19,15 +21,6 @@ from .zones import ZONE_LABELS, clean_zones
 
 from .zones import ZONES as ZONES_LIST
 from django.utils.translation import gettext as _
-
-STATUS_MESSAGES = {
-    'received': 'تم استلام سيارتك {plate} في {shop} وبدأنا بالفحص.',
-    'quoted': 'جهّزنا لك عرض السعر لسيارتك {plate}. تقدر تراجعه وتوافق عليه من الرابط:\n{url}',
-    'approved': 'شكراً لموافقتك، سنبدأ إصلاح سيارتك {plate} قريباً.',
-    'in_progress': 'سيارتك {plate} الآن قيد الإصلاح.',
-    'ready': 'سيارتك {plate} جاهزة للتسليم. بانتظارك في {shop}.',
-    'delivered': 'شكراً لثقتك بـ {shop}. نتمنى لك سلامة الطريق.',
-}
 
 
 def _order(request, pk):
@@ -94,7 +87,7 @@ def order_detail(request, pk):
         'photos': photos,
         'ai_enabled': ai.is_enabled(),
         'track_url': track_url,
-        'wa_status_text': STATUS_MESSAGES[o.status].format(**ctx),
+        'wa_status_text': status_text(o.status, **ctx),
     })
 
 
@@ -110,6 +103,9 @@ def item_add(request, pk):
         item = form.save(commit=False)
         item.order = o
         item.save()
+        if item.part and item.quantity > item.part.quantity:
+            messages.warning(request, _('تنبيه: المتوفر من «%(name)s» في المخزن %(q)s فقط.') % {
+                'name': item.part.name, 'q': item.part.quantity.normalize()})
     else:
         messages.error(request, _('بيانات البند غير صحيحة: ') + ' '.join(sum(form.errors.values(), [])))
     return redirect('orders:detail', pk=o.pk)
@@ -129,8 +125,7 @@ def _on_delivered(order):
     with transaction.atomic():
         if not order.stock_deducted:
             for item in order.items.filter(part__isnull=False).select_related('part'):
-                item.part.quantity -= item.quantity
-                item.part.save(update_fields=['quantity'])
+                move_stock(item.part, -item.quantity, 'order', order=order)
             order.stock_deducted = True
             order.save(update_fields=['stock_deducted'])
         ws, v = order.workshop, order.vehicle

@@ -29,6 +29,7 @@ class Vehicle(WorkshopOwned):
     token = models.CharField(max_length=32, db_index=True, default=new_token, editable=False)
     next_service_km = models.PositiveIntegerField(_('الصيانة القادمة (كم)'), null=True, blank=True)
     next_service_date = models.DateField(_('موعد الصيانة القادمة'), null=True, blank=True)
+    reminded_at = models.DateTimeField(_('آخر تذكير أُرسل'), null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ['plate']
