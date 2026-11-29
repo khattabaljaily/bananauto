@@ -1,5 +1,5 @@
 {% extends "auth/base.html" %}{% load i18n %}{% block title %}{% translate "تسجيل ورشة — بنان أوتو" %}{% endblock %}
-{% block heading %}{% translate "ابدأ مع ورشتك" %}{% endblock %}{% block sub %}{% translate "دقيقة واحدة وتبدأ باستقبال السيارات، بلا بطاقة دفع." %}{% endblock %}
+{% block pitch %}{% endblock %}{% block heading %}{% translate "ابدأ مع ورشتك" %}{% endblock %}{% block sub %}{% translate "دقيقة واحدة وتبدأ باستقبال السيارات، بلا بطاقة دفع." %}{% endblock %}
 {% block body %}<form method="post" class="auth-fields two">{% csrf_token %}{% include "auth/_fields.html" %}
 <button class="auth-go">{% translate "إنشاء الحساب" %}<svg class="ico"><use href="#i-arrow"/></svg></button></form>{% endblock %}
 {% block foot %}{% translate "لديك حساب؟" %} <a href="{% url 'login' %}">{% translate "تسجيل الدخول" %}</a>{% endblock %}

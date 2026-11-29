@@ -4,75 +4,75 @@
   <div class="g-floor"></div>
   <canvas class="g-dust"></canvas>
 
-  <div class="show-in">
-    <span class="show-tag"><i class="live"></i>{% translate "الورشة الآن" %}</span>
-    <h2>{% translate "ورشتك كلها" %}<br><em class="neon">{% translate "في شاشة واحدة." %}</em></h2>
-    <p>{% translate "من لحظة استلام السيارة حتى تسليمها: المنصات، الفنيين، موافقة العميل، والفاتورة." %}</p>
-  </div>
-
   <div class="g-stage">
     <div class="g-pool"></div>
     <div class="g-cone l"></div><div class="g-cone r"></div>
     <div class="g-car" title="">
-      <svg class="lc" viewBox="0 0 640 400">
+      <svg class="lc" viewBox="0 0 640 460">
         <defs>
-          <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fb"/><stop offset=".45" stop-color="#dfe4eb"/><stop offset="1" stop-color="#a7b0bc"/></linearGradient>
-          <linearGradient id="gBump" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dee6"/><stop offset="1" stop-color="#8e98a5"/></linearGradient>
-          <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".16" stop-color="#000" stop-opacity="0"/><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
-          <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22354d"/><stop offset="1" stop-color="#070d16"/></linearGradient>
-          <linearGradient id="gChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#97a2af"/><stop offset=".6" stop-color="#e9edf2"/><stop offset="1" stop-color="#5d6773"/></linearGradient>
-          <radialGradient id="gLens"><stop offset="0" stop-color="#fffef6"/><stop offset=".55" stop-color="#e8f2ff"/><stop offset="1" stop-color="#9fb4cc"/></radialGradient>
-          <clipPath id="cHL"><path d="M100 160 L222 156 Q228 156 228 162 L226 192 Q226 198 220 198 L112 202 Q102 202 100 194Z"/></clipPath>
-          <clipPath id="cHR"><path d="M540 160 L418 156 Q412 156 412 162 L414 192 Q414 198 420 198 L528 202 Q538 202 540 194Z"/></clipPath>
-          <filter id="fSoft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+          <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f9fc"/><stop offset=".5" stop-color="#e1e6ed"/><stop offset="1" stop-color="#a9b2be"/></linearGradient>
+          <linearGradient id="gBump" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e8ef"/><stop offset=".6" stop-color="#c3cad4"/><stop offset="1" stop-color="#858f9c"/></linearGradient>
+          <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".12" stop-color="#000" stop-opacity="0"/><stop offset=".88" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+          <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26394f"/><stop offset="1" stop-color="#060b13"/></linearGradient>
+          <linearGradient id="gChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#9aa5b2"/><stop offset=".55" stop-color="#eef1f5"/><stop offset="1" stop-color="#55606c"/></linearGradient>
+          <radialGradient id="gLens"><stop offset="0" stop-color="#fffef6"/><stop offset=".6" stop-color="#e8f2ff"/><stop offset="1" stop-color="#a6bbd3"/></radialGradient>
+          <clipPath id="cHL"><path d="M96 194 L206 192 L212 198 L206 236 Q204 242 196 242 L108 244 Q98 244 96 236Z"/></clipPath>
+          <clipPath id="cHR"><path d="M544 194 L434 192 L428 198 L434 236 Q436 242 444 242 L532 244 Q542 244 544 236Z"/></clipPath>
+          <filter id="fSoft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>
           <filter id="fLed" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
-        <ellipse cx="320" cy="352" rx="268" ry="18" fill="#000" opacity=".8" filter="url(#fSoft)"/>
+        <ellipse cx="320" cy="452" rx="292" ry="18" fill="#000" opacity=".85" filter="url(#fSoft)"/>
         <!-- tyres -->
-        <g fill="#0c0e12"><rect x="102" y="290" width="66" height="64" rx="12"/><rect x="472" y="290" width="66" height="64" rx="12"/></g>
-        <g stroke="#23272e" stroke-width="3"><path d="M108 316h54M108 328h54M108 340h54M478 316h54M478 328h54M478 340h54"/></g>
-        <!-- roof + cabin -->
-        <rect x="190" y="22" width="260" height="8" rx="4" fill="#2a3038"/>
-        <path d="M176 32 H464 Q473 32 476 41 L507 134 H133 L164 41 Q167 32 176 32Z" fill="url(#gBody)"/>
-        <path d="M187 43 H453 L486 128 H154Z" fill="url(#gGlass)"/>
-        <path class="g-refl" d="M206 46 H262 L214 126 H168Z" fill="#fff" opacity=".07"/>
-        <path d="M240 126 L330 116 M330 120 L420 112" stroke="#05080d" stroke-width="3" stroke-linecap="round"/>
+        <g fill="#0b0d11"><rect x="98" y="378" width="74" height="74" rx="14"/><rect x="468" y="378" width="74" height="74" rx="14"/></g>
+        <g stroke="#22262d" stroke-width="4"><path d="M106 404h58M106 418h58M106 432h58M476 404h58M476 418h58M476 432h58"/></g>
+        <!-- roof, rails, cabin -->
+        <rect x="160" y="18" width="320" height="9" rx="4" fill="#2a3039"/>
+        <path d="M150 28 H490 Q501 28 505 39 L538 174 H102 L135 39 Q139 28 150 28Z" fill="url(#gBody)"/>
+        <path d="M161 40 H479 L516 166 H124Z" fill="url(#gGlass)"/>
+        <path d="M184 44 H252 L196 162 H140Z" fill="#fff" opacity=".07"/>
+        <path d="M200 162 L318 150 M322 156 L440 146" stroke="#04070c" stroke-width="3.5" stroke-linecap="round"/>
         <!-- mirrors -->
-        <path d="M152 104 L108 98 Q95 98 95 111 L97 124 Q99 133 110 133 L152 128Z" fill="url(#gBody)"/>
-        <path d="M488 104 L532 98 Q545 98 545 111 L543 124 Q541 133 530 133 L488 128Z" fill="url(#gBody)"/>
-        <path class="g-ind" d="M100 129 L132 130 M540 129 L508 130" stroke-width="3.5" stroke-linecap="round"/>
-        <!-- body -->
-        <path d="M136 128 H504 Q520 128 528 140 L548 170 Q552 176 552 186 V292 Q552 300 544 300 H96 Q88 300 88 292 V186 Q88 176 92 170 L112 140 Q120 128 136 128Z" fill="url(#gBody)"/>
-        <path d="M140 130 H500 L512 146 H128Z" fill="#fff" opacity=".45"/>
-        <path d="M204 132 L216 150 M436 132 L424 150" stroke="#000" stroke-opacity=".14" stroke-width="2"/>
-        <path d="M136 128 H504 Q520 128 528 140 L548 170 Q552 176 552 186 V292 Q552 300 544 300 H96 Q88 300 88 292 V186 Q88 176 92 170 L112 140 Q120 128 136 128Z" fill="url(#gSide)"/>
+        <path d="M120 140 L78 135 Q63 135 63 150 L65 171 Q67 183 80 183 L120 178Z" fill="url(#gBody)"/>
+        <path d="M520 140 L562 135 Q577 135 577 150 L575 171 Q573 183 560 183 L520 178Z" fill="url(#gBody)"/>
+        <path d="M66 176 L104 180 M574 176 L536 180" stroke="#1a1f27" stroke-width="5"/>
+        <path class="g-ind" d="M70 181 L112 182 M570 181 L528 182" stroke-width="3" stroke-linecap="round"/>
+        <!-- body face + flat hood -->
+        <path d="M108 172 H532 Q546 172 547 186 L550 300 L552 380 Q552 392 540 392 H100 Q88 392 88 380 L90 300 L93 186 Q94 172 108 172Z" fill="url(#gBody)"/>
+        <path d="M112 168 H528 L546 188 H94Z" fill="#fff" opacity=".55"/>
+        <path d="M262 168 L254 188 M378 168 L386 188" stroke="#000" stroke-opacity=".16" stroke-width="2"/>
+        <path d="M254 188 H386" stroke="#000" stroke-opacity=".08" stroke-width="2"/>
         <!-- headlights -->
         <g class="g-hl">
-          <path d="M100 160 L222 156 Q228 156 228 162 L226 192 Q226 198 220 198 L112 202 Q102 202 100 194Z" fill="#0f151e" stroke="#59636f" stroke-width="1.5"/>
-          <path d="M540 160 L418 156 Q412 156 412 162 L414 192 Q414 198 420 198 L528 202 Q538 202 540 194Z" fill="#0f151e" stroke="#59636f" stroke-width="1.5"/>
-          <g class="g-lamp"><circle cx="142" cy="182" r="11"/><circle cx="186" cy="180" r="11"/><circle cx="498" cy="182" r="11"/><circle cx="454" cy="180" r="11"/></g>
-          <path class="g-drl" filter="url(#fLed)" d="M110 168 L218 164 M110 170 L112 194 M530 168 L422 164 M530 170 L528 194" stroke-width="3.6" stroke-linecap="round" fill="none"/>
-          <path class="g-ind" d="M103 172 L105 194 M537 172 L535 194" stroke-width="3" stroke-linecap="round"/>
+          <path d="M96 194 L206 192 L212 198 L206 236 Q204 242 196 242 L108 244 Q98 244 96 236Z" fill="#0e141c" stroke="#56606c" stroke-width="1.5"/>
+          <path d="M544 194 L434 192 L428 198 L434 236 Q436 242 444 242 L532 244 Q542 244 544 236Z" fill="#0e141c" stroke="#56606c" stroke-width="1.5"/>
+          <g class="g-lamp"><rect x="110" y="203" width="20" height="19" rx="5"/><rect x="138" y="202" width="20" height="19" rx="5"/><rect x="166" y="201" width="20" height="19" rx="5"/>
+            <rect x="510" y="203" width="20" height="19" rx="5"/><rect x="482" y="202" width="20" height="19" rx="5"/><rect x="454" y="201" width="20" height="19" rx="5"/></g>
+          <path class="g-drl" filter="url(#fLed)" d="M106 234 L196 232 L203 200 M534 234 L444 232 L437 200" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path class="g-ind" d="M101 202 L101 230 M539 202 L539 230" stroke-width="3" stroke-linecap="round"/>
         </g>
-        <!-- eyelids (close while a password is typed) -->
-        <g clip-path="url(#cHL)"><rect class="g-lid" x="96" y="150" width="136" height="56" fill="url(#gBody)"/></g>
-        <g clip-path="url(#cHR)"><rect class="g-lid" x="408" y="150" width="136" height="56" fill="url(#gBody)"/></g>
-        <!-- grille -->
-        <path d="M236 150 H404 L418 264 H222Z" fill="#090d13" stroke="url(#gChrome)" stroke-width="3"/>
-        <g fill="url(#gChrome)"><rect x="237" y="166" width="166" height="9" rx="2"/><rect x="234" y="190" width="172" height="9" rx="2"/><rect x="231" y="214" width="178" height="9" rx="2"/><rect x="228" y="238" width="184" height="9" rx="2"/></g>
-        <path class="g-grille-glow" d="M240 156 H400 L412 258 H228Z"/>
-        <circle cx="320" cy="206" r="19" fill="#0b1018" stroke="url(#gChrome)" stroke-width="2.5"/>
-        <image href="{% static 'img/mark-white.png' %}" x="307" y="193" width="26" height="26"/>
+        <g clip-path="url(#cHL)"><rect class="g-lid" x="92" y="186" width="124" height="62" fill="url(#gBody)"/></g>
+        <g clip-path="url(#cHR)"><rect class="g-lid" x="424" y="186" width="124" height="62" fill="url(#gBody)"/></g>
         <!-- bumper -->
-        <path d="M92 262 H548 L552 300 Q552 316 538 318 H102 Q88 316 88 300Z" fill="url(#gBump)"/>
-        <path d="M196 284 H444 L436 316 H204Z" fill="#0a0e14"/>
-        <path class="g-fog" d="M112 280 L166 276 L168 288 L114 292Z M528 280 L474 276 L472 288 L526 292Z"/>
-        <path d="M240 318 H400 L388 334 H252Z" fill="url(#gChrome)"/>
+        <path d="M90 288 H550 L552 380 Q552 392 540 392 H100 Q88 392 88 380Z" fill="url(#gBump)"/>
+        <path d="M92 290 H548" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+        <path d="M100 302 H118 Q124 302 124 308 V364 Q124 370 118 370 H103Z M540 302 H522 Q516 302 516 308 V364 Q516 370 522 370 H537Z" fill="#0d1218"/>
+        <path class="g-fog" d="M106 312 H118 V350 H106Z M534 312 H522 V350 H534Z"/>
+        <path d="M196 338 H444 L434 374 H206Z" fill="#090d13"/>
+        <path d="M236 378 H404 L392 396 H248Z" fill="url(#gChrome)"/>
+        <!-- grille: big, upright, three thick chrome bars -->
+        <path d="M212 192 H428 L440 318 Q440 326 432 326 H208 Q200 326 200 318Z" fill="#080c12" stroke="url(#gChrome)" stroke-width="6"/>
+        <g fill="url(#gChrome)"><rect x="216" y="212" width="208" height="15" rx="3"/><rect x="212" y="246" width="216" height="15" rx="3"/><rect x="209" y="280" width="222" height="15" rx="3"/></g>
+        <path d="M214 230 H426 M211 264 H429 M207 298 H433" stroke="#000" stroke-opacity=".5" stroke-width="2"/>
+        <path class="g-grille-glow" d="M216 198 H424 L434 318 H206Z"/>
+        <ellipse cx="320" cy="253" rx="27" ry="21" fill="#0a0f16" stroke="url(#gChrome)" stroke-width="3"/>
+        <image href="{% static 'img/mark-white.png' %}" x="306" y="239" width="28" height="28"/>
         <!-- plate -->
-        <g class="g-plate"><rect x="258" y="268" width="124" height="34" rx="4" fill="#fff" stroke="#1b1d22" stroke-width="2"/>
-          <path d="M260 270 h22 v30 h-22Z" fill="#8a1538"/>
-          <text x="271" y="283" fill="#fff" font-size="7.5" font-weight="800" text-anchor="middle">قطر</text><text x="271" y="294" fill="#fff" font-size="5.6" font-weight="800" text-anchor="middle">QATAR</text>
-          <text id="g-plate" x="331" y="292.5" fill="#111" font-size="19" font-weight="900" text-anchor="middle" font-family="Plus Jakarta Sans, Cairo, sans-serif">BANAN</text></g>
+        <g class="g-plate"><rect x="258" y="334" width="124" height="34" rx="4" fill="#fff" stroke="#1b1d22" stroke-width="2"/>
+          <path d="M260 336 h22 v30 h-22Z" fill="#8a1538"/>
+          <text x="271" y="349" fill="#fff" font-size="7.5" font-weight="800" text-anchor="middle">قطر</text><text x="271" y="360" fill="#fff" font-size="5.6" font-weight="800" text-anchor="middle">QATAR</text>
+          <text id="g-plate" x="331" y="358.5" fill="#111" font-size="19" font-weight="900" text-anchor="middle" font-family="Plus Jakarta Sans, Cairo, sans-serif">BANAN</text></g>
+        <!-- side shading -->
+        <path d="M108 172 H532 Q546 172 547 186 L550 300 L552 380 Q552 392 540 392 H100 Q88 392 88 380 L90 300 L93 186 Q94 172 108 172Z" fill="url(#gSide)" pointer-events="none"/>
       </svg>
       <i class="g-glow l"></i><i class="g-glow r"></i><i class="g-flare"></i>
     </div>
