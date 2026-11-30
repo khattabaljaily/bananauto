@@ -844,6 +844,16 @@ html[dir=ltr] input[type=date],html[dir=ltr] input[type=month],html[dir=ltr] inp
 html.day input[type=date],html.day input[type=month],html.day input[type=week],html.day input[type=datetime-local]{
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
 html.day input[type=time]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+/* the day theme's `input{background:#fff}` (and its :focus twin) reset the icon's repeat / size / position: put them back */
+html.day input[type=date],html.day input[type=month],html.day input[type=week],html.day input[type=time],html.day input[type=datetime-local],
+html.day input[type=date]:focus,html.day input[type=month]:focus,html.day input[type=week]:focus,html.day input[type=time]:focus,html.day input[type=datetime-local]:focus{
+  background-repeat:no-repeat;background-position:left 16px center;background-size:16px 16px}
+html.day[dir=ltr] input[type=date],html.day[dir=ltr] input[type=month],html.day[dir=ltr] input[type=week],html.day[dir=ltr] input[type=time],html.day[dir=ltr] input[type=datetime-local],
+html.day[dir=ltr] input[type=date]:focus,html.day[dir=ltr] input[type=month]:focus,html.day[dir=ltr] input[type=week]:focus,html.day[dir=ltr] input[type=time]:focus,html.day[dir=ltr] input[type=datetime-local]:focus{
+  background-position:right 16px center}
+html.day input[type=date]:focus,html.day input[type=month]:focus,html.day input[type=week]:focus,html.day input[type=datetime-local]:focus{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
+html.day input[type=time]:focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
 /* number fields: the browser's tiny up/down spinner sticks to the border too; values are typed, so drop it */
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
