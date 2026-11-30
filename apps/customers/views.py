@@ -69,6 +69,34 @@ def vehicle_create(request, customer_pk):
 
 
 @workshop_required(roles=STAFF)
+def vehicle_edit(request, pk):
+    v = get_object_or_404(Vehicle.objects.select_related('customer'), pk=pk, workshop=request.workshop)
+    form = VehicleForm(request.POST or None, instance=v)
+    if request.method == 'POST' and form.is_valid():
+        changed = ', '.join(form.changed_data)
+        form.save()
+        if changed:
+            audit(request, 'vehicle_edit', v.plate, changed)
+        messages.success(request, _('تم حفظ بيانات السيارة.'))
+        return redirect('customers:vehicle_detail', pk=v.pk)
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل السيارة — %(name)s') % {'name': v.customer.name}})
+
+
+@workshop_required(roles=STAFF)
+def customer_edit(request, pk):
+    c = get_object_or_404(Customer, pk=pk, workshop=request.workshop)
+    form = CustomerForm(request.POST or None, instance=c)
+    if request.method == 'POST' and form.is_valid():
+        changed = ', '.join(form.changed_data)
+        form.save()
+        if changed:
+            audit(request, 'customer_edit', c.name, changed)
+        messages.success(request, _('تم حفظ بيانات العميل.'))
+        return redirect('customers:detail', pk=c.pk)
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل العميل — %(name)s') % {'name': c.name}})
+
+
+@workshop_required(roles=STAFF)
 def vehicle_detail(request, pk):
     """Internal service history of one car: every visit with its parts, spend, mileage and the next service due."""
     v = get_object_or_404(Vehicle.objects.select_related('customer', 'plate_style'), pk=pk, workshop=request.workshop)

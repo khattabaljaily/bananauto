@@ -7387,3 +7387,21 @@ msgstr "Phone / WhatsApp number"
 
 msgid "هذا الرابط مستخدم، اختر غيره."
 msgstr "This link is taken, choose another."
+
+msgid "تعديل السيارة"
+msgstr "Edit car"
+
+msgid "تعديل بيانات العميل"
+msgstr "Edit customer details"
+
+msgid "تعديل السيارة — %(name)s"
+msgstr "Edit car — %(name)s"
+
+msgid "تعديل العميل — %(name)s"
+msgstr "Edit customer — %(name)s"
+
+msgid "تم حفظ بيانات السيارة."
+msgstr "Car details saved."
+
+msgid "تم حفظ بيانات العميل."
+msgstr "Customer details saved."

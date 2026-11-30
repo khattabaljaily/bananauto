@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% load i18n %}{% block content %}
-<div class="pagehead"><div><h1>{{ customer.name }}</h1><div class="sub" dir="ltr" style="text-align:end"><bdi dir="ltr">{{ customer.phone }}</bdi></div></div>{% if user.role == 'owner' %}<a class="btn sec noprint" href="{% url 'finance:customer' customer.pk %}"><svg class="ico"><use href="#i-file"/></svg>{% translate "كشف حساب" %}</a>{% endif %}</div>
+<div class="pagehead"><div><h1>{{ customer.name }}</h1><div class="sub" dir="ltr" style="text-align:end"><bdi dir="ltr">{{ customer.phone }}</bdi></div></div><a class="btn sec noprint" href="{% url 'customers:customer_edit' customer.pk %}">{% translate "تعديل بيانات العميل" %}</a>{% if user.role == 'owner' %}<a class="btn sec noprint" href="{% url 'finance:customer' customer.pk %}"><svg class="ico"><use href="#i-file"/></svg>{% translate "كشف حساب" %}</a>{% endif %}</div>
 <div class="custgrid">
 <div class="card vcard"><div class="vhead"><h2>{% translate "السيارات" %} <span class="muted">· {{ vehicles|length }}</span></h2><a class="btn sm" href="{% url 'customers:vehicle_create' customer.pk %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "سيارة" %}</a></div>
 {% for v in vehicles %}<article class="vrow">
   <a class="vplate" href="{% url 'customers:vehicle_detail' v.pk %}" aria-label="{{ v.plate }}">{% include "_plate.html" with p=v.plate s=v.plate_style size="" %}</a>
   <div class="vinfo"><span class="vname">{{ v.make }} {{ v.model }}</span>
   {% if v.next_service_date %}<small class="{% if v.next_service_date < today %}late{% else %}muted{% endif %}">{% translate "الصيانة القادمة" %}: {{ v.next_service_date|date:"Y-m-d" }}</small>{% endif %}</div>
-  <div class="vact"><a class="btn sm sec" href="{% url 'customers:vehicle_detail' v.pk %}">{% translate "السجل" %}</a><a class="btn sm sec" href="{% url 'customers:sticker' v.pk %}">{% translate "ملصق QR" %}</a><a class="btn sm" href="{% url 'orders:create' %}?vehicle={{ v.pk }}">{% translate "أمر شغل" %}</a></div>
+  <div class="vact"><a class="btn sm sec" href="{% url 'customers:vehicle_detail' v.pk %}">{% translate "السجل" %}</a><a class="btn sm sec" href="{% url 'customers:vehicle_edit' v.pk %}">{% translate "تعديل" %}</a><a class="btn sm sec" href="{% url 'customers:sticker' v.pk %}">{% translate "ملصق QR" %}</a><a class="btn sm" href="{% url 'orders:create' %}?vehicle={{ v.pk }}">{% translate "أمر شغل" %}</a></div>
 </article>
 {% empty %}<div class="empty"><svg class="ico"><use href="#i-car"/></svg>{% translate "أضف سيارة للعميل أولاً." %}</div>{% endfor %}</div>
 <div class="custside">

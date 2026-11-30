@@ -241,3 +241,27 @@ class EnglishInterfaceTests(TestCase):
             self.assertEqual(r.status_code, 200, u)
             bad += [(u, m) for m in self.leaks(r.content.decode())]
         self.assertEqual(bad, [])
+
+
+class EditVehicleCustomerTests(TestCase):
+    def setUp(self):
+        self.ws, self.owner, self.c, self.v = make_shop('A')
+        self.client.login(username='u_A', password='pass123')
+
+    def test_edit_vehicle_and_customer(self):
+        r = self.client.post(reverse('customers:vehicle_edit', args=[self.v.pk]), {'plate': self.v.plate, 'make': 'Toyota', 'model': 'Camry', 'year': '2020', 'color': 'x', 'vin': ''})
+        self.assertRedirects(r, reverse('customers:vehicle_detail', args=[self.v.pk]))
+        self.v.refresh_from_db()
+        self.assertEqual((self.v.make, self.v.model), ('Toyota', 'Camry'))
+        r = self.client.post(reverse('customers:customer_edit', args=[self.c.pk]), {'name': 'خالد', 'phone': self.c.phone, 'notes': ''})
+        self.assertRedirects(r, reverse('customers:detail', args=[self.c.pk]))
+        self.c.refresh_from_db()
+        self.assertEqual(self.c.name, 'خالد')
+        for u in (reverse('customers:detail', args=[self.c.pk]), reverse('customers:vehicle_detail', args=[self.v.pk])):
+            self.assertContains(self.client.get(u), 'edit')
+
+    def test_other_workshop_cannot_edit(self):
+        make_shop('B')
+        self.client.login(username='u_B', password='pass123')
+        self.assertEqual(self.client.get(reverse('customers:vehicle_edit', args=[self.v.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('customers:customer_edit', args=[self.c.pk]), {'name': 'x', 'phone': '1'}).status_code, 404)
