@@ -203,3 +203,41 @@ class PublicPageTests(TestCase):
         for _ in range(6):
             self.client.post('/w/alpha-auto/', d)
         self.assertEqual(BookingRequest.objects.count(), 5)
+
+
+class EnglishInterfaceTests(TestCase):
+    """The new screens must not leak Arabic into the English interface."""
+    def leaks(self, html):
+        import re
+        html = re.sub(r'<(script|style)\b.*?</\1>', '', html, flags=re.S)
+        html = re.sub(r'<svg\b.*?</svg>', '', html, flags=re.S)
+        html = re.sub(r'<form class="langsw".*?</form>', '', html, flags=re.S)
+        html = html.replace('قطر', '').replace('قطـر', '')
+        return re.findall(r'[^<>\n]{0,25}[؀-ۿ]+[^<>\n]{0,25}', html)
+
+    def test_new_pages_in_english(self):
+        ws, owner, c, v = make_shop('A')
+        c.name = 'Sam'
+        c.save()
+        ws.valet_enabled, ws.valet_fee, ws.slug, ws.public_enabled = True, Decimal('10'), 'en-shop', True
+        ws.save()
+        o = WorkOrder.objects.create(workshop=ws, customer=c, vehicle=v, complaint='x')
+        Inspection.objects.create(order=o, stage='in', results={'battery': 'warn', 'engine_oil': 'ok', 'brake_pads': 'bad'}, fuel='50')
+        sg = Signature(order=o, stage='in', signer_name='Sam')
+        sg.image.save('s.png', __import__('django.core.files.base', fromlist=['ContentFile']).ContentFile(base64.b64decode(png_data_url().split(',')[1])))
+        claim = InsuranceClaim.objects.create(workshop=ws, order=o, insurer='Ins')
+        req = ValetRequest.objects.create(workshop=ws, vehicle=v, address='x', preferred_at=timezone.now() + timedelta(days=1), fee=10)
+        PublicService.objects.create(workshop=ws, name='Oil', price_text='from 80')
+        self.client.login(username='u_A', password='pass123')
+        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
+        urls = [reverse('orders:inspect', args=[o.pk, 'in']), reverse('orders:sign', args=[o.pk, 'out']), reverse('orders:detail', args=[o.pk]),
+                reverse('orders:claims'), reverse('orders:claim', args=[claim.pk]), reverse('orders:claim_print', args=[claim.pk]),
+                reverse('orders:claim_new', args=[o.pk]), reverse('roadside:valet_list'), reverse('roadside:valet_detail', args=[req.pk]),
+                reverse('public_settings'), reverse('workshop_settings'), reverse('dashboard'),
+                f'/t/{o.token}/', f'/v/{v.token}/', f'/v/{v.token}/valet/', f'/v/{v.token}/valet/{req.token}/', '/w/en-shop/', f'/c/{claim.token}/']
+        bad = []
+        for u in urls:
+            r = self.client.get(u)
+            self.assertEqual(r.status_code, 200, u)
+            bad += [(u, m) for m in self.leaks(r.content.decode())]
+        self.assertEqual(bad, [])

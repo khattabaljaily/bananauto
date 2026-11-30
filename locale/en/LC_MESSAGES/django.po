@@ -7381,3 +7381,9 @@ msgstr "Needs follow-up"
 
 msgid "يوجد توقيع محفوظ، حفظ توقيع جديد يستبدله."
 msgstr "A signature is already saved; saving a new one replaces it."
+
+msgid "رقم الهاتف / واتساب"
+msgstr "Phone / WhatsApp number"
+
+msgid "هذا الرابط مستخدم، اختر غيره."
+msgstr "This link is taken, choose another."
