@@ -314,3 +314,44 @@ class TechnicianTests(TestCase):
         self.client.login(username='u_B', password='pass123')
         self.assertEqual(self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'x'}).status_code, 404)
         self.assertNotContains(self.client.get(reverse('orders:mine')), '#%d' % self.o.number + '<')
+
+
+class HealthScoreTests(TestCase):
+    def setUp(self):
+        from django.utils import translation
+        from apps.customers.health import vehicle_health
+        translation.activate('ar')                     # reasons are compared as Arabic text, whatever a previous test left active
+        self.addCleanup(translation.deactivate)
+        self.health = vehicle_health
+        self.ws, self.owner, self.c, self.v = make_shop('A')
+        self.o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', status='delivered')
+
+    def test_inspection_points_lower_the_score_and_are_listed(self):
+        base = self.health(self.v)[0]               # delivered record, no inspection yet
+        Inspection.objects.create(order=self.o, stage='out', results={'brake_pads': 'bad', 'battery': 'warn', 'engine_oil': 'ok'})
+        score, label, reasons = self.health(self.v)
+        self.assertEqual(score, base - 8 - 3)
+        self.assertTrue(any('تيل الفرامل' in r for r in reasons))
+        self.assertTrue(any('1 نقاط تحتاج متابعة' in r or '1' in r for r in reasons))
+
+    def test_intake_findings_stop_counting_after_delivery(self):
+        Inspection.objects.create(order=self.o, stage='in', results={'brake_pads': 'bad', 'tires_front': 'bad'})
+        self.assertFalse(any('تيل الفرامل' in r for r in self.health(self.v)[2]))        # delivered job, no delivery check
+        open_o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='y', status='in_progress')
+        Inspection.objects.create(order=open_o, stage='in', results={'brake_pads': 'bad'})
+        self.assertTrue(any('تيل الفرامل' in r for r in self.health(self.v)[2]))          # a job still open: it counts
+
+    def test_caps_and_floor(self):
+        Inspection.objects.create(order=self.o, stage='out', results={c: 'bad' for c in ('brake_pads', 'battery', 'belts', 'leaks', 'ac', 'seats', 'dash')})
+        score, _l, reasons = self.health(self.v)
+        self.assertEqual(score, 100 - 32)
+        self.assertTrue(any('نقاط أخرى' in r for r in reasons))
+
+    def test_odometer_past_service_km(self):
+        self.v.next_service_km = 10000
+        self.v.save()
+        WorkOrder.objects.filter(pk=self.o.pk).update(odometer=10500)
+        self.assertTrue(any('عدّاد' in r for r in self.health(self.v)[2]))
+        self.assertEqual(self.health(self.v)[0], 75)
+        self.v.next_service_date = timezone.localdate() - timedelta(days=1)       # both overdue: deducted once
+        self.assertEqual(self.health(self.v)[0], 75)

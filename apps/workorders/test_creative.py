@@ -109,13 +109,14 @@ class PassportTests(TestCase):
 
     def test_health_score_is_explained(self):
         score, label, reasons = vehicle_health(self.v)
-        self.assertEqual(score, 90)
+        self.assertEqual(score, 75)
         self.assertIn('لا يوجد سجل صيانة بعد', reasons)
+        self.assertIn('لم تُفحص السيارة بعد، فالدرجة تقديرية', reasons)
         self.v.next_service_date = timezone.localdate() - timedelta(days=1)
-        self.assertEqual(vehicle_health(self.v)[0], 65)
+        self.assertEqual(vehicle_health(self.v)[0], 50)
         o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x')
         Diagnosis.objects.create(order=o, result={'severity': 'stop_driving'})
-        self.assertEqual(vehicle_health(self.v)[0], 25)
+        self.assertEqual(vehicle_health(self.v)[0], 10)
 
     def test_staff_pages_and_roles(self):
         tech = User.objects.create_user('tech', password='pass123', workshop=self.ws, role='technician')

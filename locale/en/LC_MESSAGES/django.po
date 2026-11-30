@@ -7471,3 +7471,18 @@ msgstr "Repair completed"
 
 msgid "الملاحظة"
 msgstr "Note"
+
+msgid "عدّاد الكيلومترات وصل لموعد الصيانة الدورية"
+msgstr "The odometer has reached the periodic service mileage"
+
+msgid "«%(p)s» يحتاج إصلاحاً حسب آخر فحص"
+msgstr "«%(p)s» needs repair according to the last inspection"
+
+msgid "و%(n)s نقاط أخرى تحتاج إصلاحاً"
+msgstr "and %(n)s more points that need repair"
+
+msgid "%(n)s نقاط تحتاج متابعة حسب آخر فحص"
+msgstr "%(n)s points need follow-up according to the last inspection"
+
+msgid "لم تُفحص السيارة بعد، فالدرجة تقديرية"
+msgstr "The car has not been inspected yet, so the score is an estimate"
