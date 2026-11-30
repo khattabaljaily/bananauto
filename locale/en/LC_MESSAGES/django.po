@@ -43,7 +43,7 @@ msgid "بالإنجليزية، بدون مسافات."
 msgstr "English letters, no spaces."
 
 #: apps/accounts/forms.py:26
-msgid "٦ أحرف على الأقل."
+msgid "6 أحرف على الأقل."
 msgstr "At least 6 characters."
 
 #: apps/accounts/forms.py:52
@@ -4892,11 +4892,11 @@ msgid "التحصيل"
 msgstr "Collections"
 
 #: templates/dashboard.html:42
-msgid "آخر ٧ أيام"
+msgid "آخر 7 أيام"
 msgstr "Last 7 days"
 
 #: templates/dashboard.html:42
-msgid "٪ عن الأسبوع الماضي"
+msgid "% عن الأسبوع الماضي"
 msgstr "% vs last week"
 
 #: templates/dashboard.html:51
@@ -4940,7 +4940,7 @@ msgid "مسار السيارات"
 msgstr "Car pipeline"
 
 #: templates/dashboard.html:61
-msgid "أحدث ٦ في كل مرحلة"
+msgid "أحدث 6 في كل مرحلة"
 msgstr "Latest 6 per stage"
 
 #: templates/dashboard.html:66
@@ -7585,3 +7585,42 @@ msgstr "min"
 
 msgid "هذا الملف مرتبط بحساب المالك."
 msgstr "This file is linked to the owner's account."
+
+msgid "ملف الفني وحساب دخوله إلى النظام."
+msgstr "The technician's file and sign-in account."
+
+msgid "ملف الموظف وحساب دخوله إلى النظام."
+msgstr "The employee's file and sign-in account."
+
+msgid "الفني لا يرى إلا شاشة «أوامري» وأوامره، ولا يرى العملاء ولا الفواتير ولا الحسابات."
+msgstr "A technician only sees the “My orders” screen and their own orders; no customers, invoices or accounts."
+
+msgid "موظف المكتب يعمل على العملاء والفواتير والمخزن."
+msgstr "An office employee works on customers, invoices and stock."
+
+msgid "يدخل بحساب موظف مكتب"
+msgstr "Signs in as office staff"
+
+msgid "الحساب نشط"
+msgstr "Account active"
+
+msgid "إيقاف الحساب"
+msgstr "Suspend account"
+
+msgid "تفعيل الحساب"
+msgstr "Activate account"
+
+msgid "تعديل فني"
+msgstr "Edit technician"
+
+msgid "أكمل ملف الفني"
+msgstr "Complete technician file"
+
+msgid "أكمل ملف الموظف"
+msgstr "Complete employee file"
+
+msgid "حساب دخول بلا ملف"
+msgstr "Sign-in account without a file"
+
+msgid "لم تصلك الرسالة؟ راجع مجلد الرسائل غير المرغوبة. وإن لم يكن لحسابك بريد مسجّل، اطلب من مالك الورشة تعيين كلمة مرور جديدة لك."
+msgstr "Didn't get the e-mail? Check your spam folder. If your account has no e-mail saved, ask the workshop owner to set a new password for you."

@@ -239,16 +239,30 @@ class PlateStyleTests(TestCase):
         self.assertEqual(Vehicle.objects.get(plate='925').plate_style, taxi)
 
 
+class WesternDigitsTests(TestCase):
+    def test_converts_raw_and_json_escaped_digits_only(self):
+        from apps.core.digits import western_digits
+        self.assertEqual(western_digits('صيانة ١٠٬٠٠٠ كم، ۵٫۵٪'), 'صيانة 10,000 كم، 5.5%')
+        self.assertEqual(western_digits(r'"\u0661\u06f2 \u0627"'), r'"12 \u0627"')
+
+    def test_pages_show_typed_arabic_digits_as_western(self):
+        ws, owner, c, v = make_shop('A')
+        self.client.login(username='u_A', password='pass123')
+        o = WorkOrder.objects.create(workshop=ws, customer=c, vehicle=v, complaint='صوت عند ٨٠ كم')
+        page = self.client.get(reverse('orders:detail', args=[o.pk]))
+        self.assertContains(page, 'صوت عند 80 كم')
+        self.assertNotContains(page, '٨٠')
+
+
 class PlateFilterTests(TestCase):
     def test_filters(self):
-        from apps.core.templatetags.plates import arabic_digits, serial_parts, words
-        self.assertEqual(arabic_digits('12045'), '١٢٠٤٥')
+        from apps.core.templatetags.plates import serial_parts, words
         self.assertEqual(serial_parts('12-034'), ['12', '034'])
         self.assertEqual(serial_parts('12 034'), ['12', '034'])
         self.assertEqual(serial_parts('12034'), ['12034'])
         self.assertEqual(words('هيئة سياسية'), ['هيئة', 'سياسية'])
 
-    def test_army_shows_arabic_digits_and_diplomatic_splits_serial(self):
+    def test_army_shows_western_digits_only_and_diplomatic_splits_serial(self):
         from apps.core.models import PlateStyle
         ws, owner, c, v = make_shop('A')
         self.client.login(username='u_A', password='pass123')
@@ -256,7 +270,8 @@ class PlateFilterTests(TestCase):
         v.plate, v.plate_style = '12045', PlateStyle.objects.get(code='army')
         v.save()
         page = self.client.get(reverse('orders:detail', args=[o.pk]))
-        self.assertContains(page, '١٢٠٤٥')
+        self.assertContains(page, '12045')
+        self.assertNotContains(page, '١٢٠٤٥')
         self.assertContains(page, 'القوات المسلحة القطرية')
         v.plate, v.plate_style = '12-034', PlateStyle.objects.get(code='diplomatic')
         v.save()

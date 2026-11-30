@@ -290,7 +290,7 @@ class EnglishUiTests(TestCase):
                 reverse('customers:vehicle_detail', args=[self.v.pk]), reverse('customers:reminders'),
                 reverse('customers:bookings'), reverse('invoices:list'), reverse('invoices:detail', args=[self.inv.pk]),
                 reverse('inventory:list'), reverse('inventory:history', args=[self.part.pk]),
-                reverse('reports:overview'), reverse('workshop_settings'), reverse('team'),
+                reverse('reports:overview'), reverse('workshop_settings'), reverse('payroll:technicians'),
                 reverse('finance:home'), reverse('finance:entries'), reverse('finance:cashboxes'), reverse('expenses'),
                 reverse('finance:customer', args=[self.c.pk]), reverse('finance:customer', args=[self.c.pk]) + f'?vehicle={self.v.pk}']
         Payment.objects.create(invoice=self.inv, amount=5, method='cash').delete()   # a reversal row must read in English too
@@ -405,7 +405,7 @@ class PaginationTests(TestCase):
 class DataTableMarkupTests(TestCase):
     """Every list table is a DataTable (desktop sorting + 15/page, cards on phones); the vendor files ship with the project."""
     LIST_PAGES = ['invoices:list', 'customers:list', 'customers:reminders', 'customers:bookings', 'inventory:list',
-                  'reports:overview', 'team']
+                  'reports:overview', 'payroll:home']
     # tables that are documents, not lists (invoice lines with totals, the public quote, the printed invoice)
     NOT_LISTS = {'billing/detail.html', 'billing/print.html', 'workorders/track.html', 'inventory/po_detail.html',
                  'console/_barchart.html', # the "show the numbers" table under each platform chart

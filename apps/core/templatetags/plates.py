@@ -1,15 +1,6 @@
 from django import template
 
 register = template.Library()
-_AR = str.maketrans('0123456789', '٠١٢٣٤٥٦٧٨٩')
-
-
-@register.filter
-def arabic_digits(value):
-    """12345 -> ١٢٣٤٥ (army plates print Arabic-Indic digits above the Latin ones)."""
-    return str(value).translate(_AR)
-
-
 @register.filter
 def serial_parts(value):
     """Diplomatic plates: 'serial-embassy' (e.g. 12-034) -> ['12', '034']; a single number -> ['12034']."""

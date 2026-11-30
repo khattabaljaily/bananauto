@@ -23,7 +23,7 @@ class RegisterForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['username'].help_text = _('بالإنجليزية، بدون مسافات.')
-        self.fields['password1'].help_text = _('٦ أحرف على الأقل.')
+        self.fields['password1'].help_text = _('6 أحرف على الأقل.')
         self.fields['password2'].help_text = ''
 
     def save(self, commit=True):
@@ -39,12 +39,6 @@ class RegisterForm(UserCreationForm):
         user.email = self.cleaned_data.get('email', '')
         user.save()
         return user
-
-
-class TeamMemberForm(UserCreationForm):
-    class Meta:
-        model = User
-        fields = ('username', 'first_name', 'phone', 'role', 'password1', 'password2')
 
 
 class ResetRequestForm(PasswordResetForm):

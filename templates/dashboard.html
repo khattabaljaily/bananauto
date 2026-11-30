@@ -39,7 +39,7 @@
     </div>
   </div>
   {% if chart %}<div class="card rev in" style="--d:.4">
-    <div class="ch"><h2>{% translate "التحصيل" %} · {% translate "آخر ٧ أيام" %}</h2>{% if chart.growth is not None %}<span class="{% if chart.growth >= 0 %}up{% else %}dn{% endif %}">{% if chart.growth >= 0 %}▲{% else %}▼{% endif %} {{ chart.growth }}{% translate "٪ عن الأسبوع الماضي" %}</span>{% endif %}</div>
+    <div class="ch"><h2>{% translate "التحصيل" %} · {% translate "آخر 7 أيام" %}</h2>{% if chart.growth is not None %}<span class="{% if chart.growth >= 0 %}up{% else %}dn{% endif %}">{% if chart.growth >= 0 %}▲{% else %}▼{% endif %} {{ chart.growth }}{% translate "% عن الأسبوع الماضي" %}</span>{% endif %}</div>
     <b class="tot">{{ chart.total|money }}<u>{{ request.workshop.currency }}</u></b>
     <svg class="ch2" viewBox="0 0 700 180" preserveAspectRatio="none"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fba51a" stop-opacity=".4"/><stop offset="1" stop-color="#fba51a" stop-opacity="0"/></linearGradient></defs>
       <path class="area" d="{{ chart.area }}" fill="url(#ag)"/>
@@ -58,7 +58,7 @@
   </a>{% endfor %}</section>
 {% else %}<a class="card emptyfloor" href="{% url 'orders:bays' %}">{% include "_topcar.html" with k=0 fill="#3a4b63" %}<div><b>{% translate "جهّز أرضية ورشتك" %}</b><span>{% translate "أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد الوقت." %}</span></div><em>{% translate "إضافة منصات" %} ←</em></a>{% endif %}
 
-<div class="sech"><h2>{% translate "مسار السيارات" %}</h2><span>{% translate "أحدث ٦ في كل مرحلة" %}</span></div>
+<div class="sech"><h2>{% translate "مسار السيارات" %}</h2><span>{% translate "أحدث 6 في كل مرحلة" %}</span></div>
 <div class="lanetabs" role="tablist">{% for code, label, n, orders in board %}<button type="button" role="tab" class="lt" data-lane="{{ forloop.counter0 }}" style="--lane:{% if code == 'received' %}#ffb81f{% elif code == 'quoted' %}#ff8a1a{% elif code == 'approved' %}#3b9bff{% elif code == 'in_progress' %}#8d6bff{% else %}#2ee08a{% endif %}"><i></i>{{ label }}<em>{{ n }}</em></button>{% endfor %}</div>
 <div class="board stagger" data-lanes>{% for code, label, n, orders in board %}
   <div class="col" data-lane="{{ forloop.counter0 }}" data-n="{{ n }}" style="--lane:{% if code == 'received' %}#ffb81f{% elif code == 'quoted' %}#ff8a1a{% elif code == 'approved' %}#3b9bff{% elif code == 'in_progress' %}#8d6bff{% else %}#2ee08a{% endif %}"><h3><span class="badge {{ code }}">{{ label }}</span><em>{{ n }}</em></h3>

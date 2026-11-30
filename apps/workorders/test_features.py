@@ -135,33 +135,34 @@ class RoleTests(TestCase):
 
     def test_technician_limits(self):
         r = self.codes('tech', ['dashboard', 'orders:list', 'orders:obd', 'customers:list', 'invoices:list',
-                                'inventory:list', 'reports:overview', 'team'])
+                                'inventory:list', 'reports:overview', 'payroll:home'])
         self.assertEqual([r[k] for k in ('dashboard', 'orders:list', 'orders:obd')], [200, 200, 200])
         self.assertTrue(all(r[k] == 403 for k in ('customers:list', 'invoices:list', 'inventory:list',
-                                                  'reports:overview', 'team')))
+                                                  'reports:overview', 'payroll:home')))
 
     def test_advisor_limits(self):
         r = self.codes('adv', ['customers:list', 'invoices:list', 'inventory:list', 'customers:reminders',
-                               'reports:overview', 'team'])
+                               'reports:overview', 'payroll:home'])
         self.assertTrue(all(r[k] == 200 for k in ('customers:list', 'invoices:list', 'inventory:list', 'customers:reminders')))
-        self.assertTrue(all(r[k] == 403 for k in ('reports:overview', 'team')))
+        self.assertTrue(all(r[k] == 403 for k in ('reports:overview', 'payroll:home')))
 
-    def test_owner_everything_and_team_management(self):
-        r = self.codes('u_A', ['dashboard', 'customers:list', 'inventory:list', 'reports:overview', 'team',
-                               'customers:reminders', 'orders:obd', 'orders:create'])
+    def test_owner_everything_and_account_suspension(self):
+        r = self.codes('u_A', ['dashboard', 'customers:list', 'inventory:list', 'reports:overview', 'payroll:home',
+                               'payroll:technicians', 'orders:obd', 'customers:reminders', 'orders:create'])
         self.assertTrue(all(v == 200 for v in r.values()), r)
-        self.client.post(reverse('team_add'), {'username': 'new1', 'role': 'technician',
-                                               'password1': 'secret123', 'password2': 'secret123'})
-        new = User.objects.get(username='new1')
-        self.assertEqual(new.workshop, self.ws)
-        self.client.post(reverse('team_toggle', args=[self.owner.pk]))  # can't lock self out
+        self.client.post(reverse('payroll:account_toggle', args=[self.tech.pk]))
+        self.tech.refresh_from_db()
+        self.assertFalse(self.tech.is_active)
+        r = self.client.post(reverse('payroll:account_toggle', args=[self.owner.pk]))  # owners are never suspended
+        self.assertEqual(r.status_code, 404)
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.is_active)
 
-    def test_cannot_manage_other_workshops_team(self):
+    def test_cannot_manage_other_workshops_accounts(self):
         ws2, u2, _, _ = make_shop('B')
+        other = User.objects.create_user('other', password='pass123', workshop=ws2, role='technician')
         self.client.login(username='u_A', password='pass123')
-        self.assertEqual(self.client.post(reverse('team_toggle', args=[u2.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('payroll:account_toggle', args=[other.pk])).status_code, 404)
 
 
 GOOD = dict(FAKE, causes=[dict(c, zone='engine') for c in FAKE['causes']])   # FAKE predates the body zones; DeepSeek replies are validated

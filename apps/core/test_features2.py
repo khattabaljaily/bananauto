@@ -678,7 +678,6 @@ class ActivityLogTests(Base):
         self.client.post(reverse('invoices:pay', args=[inv.pk]), {'amount': '40', 'method': 'cash'})
         p = Part.objects.create(workshop=self.ws, name='P', quantity=5)
         self.client.post(reverse('inventory:move'), {'kind': 'damage', 'part': p.pk, 'quantity': '2'})
-        self.client.post(reverse('team_add'), {'username': 'newtech', 'password': 'Passw0rd!x1', 'role': 'technician', 'first_name': 'N'})
         actions = set(ActivityLog.objects.filter(workshop=self.ws).values_list('action', flat=True))
         self.assertTrue({'item_add', 'order_status', 'invoice_create', 'payment_add', 'stock_move'} <= actions, actions)
         self.assertEqual(ActivityLog.objects.filter(action='payment_add').get().user_id, self.owner.pk)
@@ -938,7 +937,7 @@ class NavGroupTests(Base):
         self.assertEqual([g for _, g in self.groups()[0]], ['ops'])
 
     def test_group_with_current_page_is_open_by_default(self):
-        for url, expected in (('/orders/', 'ops'), ('/customers/', 'cust'), ('/invoices/', 'money'), ('/team/', 'admin'), ('/inventory/', 'stock'),
+        for url, expected in (('/orders/', 'ops'), ('/customers/', 'cust'), ('/invoices/', 'money'), (reverse('activity'), 'admin'), ('/inventory/', 'stock'),
                               ('/inventory/movements/', 'stock'), ('/inventory/count/', 'stock'),
                               ('/staff/', 'hr'), ('/staff/technicians/', 'hr'), ('/staff/advances/', 'money'), ('/staff/incentives/', 'money'),
                               ('/staff/payslips/', 'money'), ('/staff/report/', 'money'),
@@ -955,7 +954,7 @@ class NavGroupTests(Base):
     def test_every_menu_destination_still_reachable(self):
         html = self.client.get('/').content.decode()
         for name in ('orders:list', 'orders:bays', 'orders:obd', 'roadside:list', 'customers:list', 'customers:bookings', 'customers:reminders',
-                     'customers:packages', 'notifications', 'invoices:list', 'inventory:list', 'reports:overview', 'expenses', 'team',
+                     'customers:packages', 'notifications', 'invoices:list', 'inventory:list', 'reports:overview', 'expenses', 'payroll:home',
                      'finance:home', 'inventory:po_list', 'inventory:suppliers', 'inventory:movements', 'inventory:count', 'inventory:report',
                      'payroll:home', 'payroll:technicians', 'payroll:advances', 'payroll:incentives', 'payroll:payslips', 'payroll:report',
                      'workshop_settings', 'activity'):
@@ -974,7 +973,7 @@ class NavGroupTests(Base):
     def test_technician_menu_has_no_staff_links(self):
         self.staff('technician', 'tech3')
         html = self.client.get('/').content.decode()
-        for name in ('customers:list', 'invoices:list', 'inventory:list', 'expenses', 'team', 'roadside:list', 'notifications'):
+        for name in ('customers:list', 'invoices:list', 'inventory:list', 'expenses', 'payroll:home', 'payroll:technicians', 'roadside:list', 'notifications'):
             self.assertNotIn(f'href="{reverse(name)}"', html, name)
 
     def test_menu_script_loaded_and_head_flag_set(self):

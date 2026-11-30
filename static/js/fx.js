@@ -4,7 +4,7 @@
   if(reduce||document.documentElement.classList.contains("shot"))return;
   document.querySelectorAll('[data-count]').forEach(function(el){
     var to=parseInt(el.dataset.count,10);if(isNaN(to)||to<1)return;var t0=null,d=1100;
-    var fmt=el.textContent.trim();var sep=/[,٬]/.test(fmt);
+    var fmt=el.textContent.trim();var sep=/,/.test(fmt);
     (function tick(t){if(!t0)t0=t;var p=Math.min((t-t0)/d,1),v=Math.round(to*(1-Math.pow(1-p,3)));
       el.textContent=sep?v.toLocaleString('en-US'):v;if(p<1)requestAnimationFrame(tick);else el.textContent=fmt})(performance.now());
   });

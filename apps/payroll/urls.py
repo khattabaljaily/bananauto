@@ -19,4 +19,7 @@ urlpatterns = [
     path('payslips/<int:pk>/delete/', views.payslip_delete, name='payslip_delete'),
     path('report/', views.report, name='report'),
     path('technicians/', views.technicians, name='technicians'),
+    path('technicians/new/', views.technician_save, name='technician_new'),
+    path('technicians/<int:pk>/edit/', views.technician_save, name='technician_edit'),
+    path('accounts/<int:pk>/toggle/', views.account_toggle, name='account_toggle'),
 ]

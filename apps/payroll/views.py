@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.db.models import Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,7 +19,7 @@ from apps.accounts.models import User
 from apps.workorders.models import WorkOrder
 
 from . import services
-from .forms import EmployeeForm
+from .forms import EmployeeForm, TechnicianForm
 from .models import Advance, Employee, Incentive, Payslip
 from .services import PayrollError
 
@@ -41,9 +42,10 @@ def _month(request):
     return d, date(d.year + (d.month == 12), d.month % 12 + 1, 1)
 
 
-def _cost(ws, start, end):
+def _cost(ws, start, end, exclude=()):
     """Staff cost booked in [start, end): basic pay + bonuses - deductions (all taken from the ledger)."""
     return (Entry.objects.filter(workshop=ws, kind__in=('salary', 'bonus', 'deduction'), date__gte=start, date__lt=end)
+            .exclude(employee__in=exclude)
             .aggregate(s=Sum('employee_amount'))['s'] or ZERO)
 
 
@@ -66,24 +68,34 @@ def _fail(request, exc):
 def home(request):
     ws = request.workshop
     start, end = _month(request)
-    emps = list(Employee.objects.filter(workshop=ws))
+    tech_files = Employee.objects.filter(workshop=ws, user__role='technician')
+    emps = list(Employee.objects.filter(workshop=ws).exclude(pk__in=tech_files))
     bal = dict(Entry.objects.filter(workshop=ws, employee__isnull=False).values_list('employee').annotate(s=Sum('employee_amount')))
-    adv = dict(Advance.objects.filter(workshop=ws, status='pending').values_list('employee').annotate(s=Sum('amount')))
+    adv = dict(Advance.objects.filter(workshop=ws, status='pending').exclude(employee__in=tech_files)
+               .values_list('employee').annotate(s=Sum('amount')))
     rows = [(e, bal.get(e.pk, ZERO), adv.get(e.pk, ZERO)) for e in emps]
     return render(request, 'payroll/employees.html', {
-        'rows': rows, 'month': start, 'cost': _cost(ws, start, end), 'advances_total': sum(adv.values(), ZERO),
+        'rows': rows, 'month': start, 'cost': _cost(ws, start, end, exclude=tech_files),
+        'no_file': User.objects.filter(workshop=ws, role='advisor', employee_file__isnull=True), 'advances_total': sum(adv.values(), ZERO),
         'owed': sum((b for _e, b, _a in rows if b > 0), ZERO),
         'active': sum(1 for e in emps if e.is_active)})
 
 
-@workshop_required(roles=OWNER)
-def employee_save(request, pk=None):
-    emp = _emp(request, pk) if pk else None
-    initial = {'access': 'technician'} if request.GET.get('access') == 'technician' and not emp else {}
-    form = EmployeeForm(request.POST or None, instance=emp, workshop=request.workshop, initial=initial)
+def _save_person(request, form_class, pk, back, templates_ctx):
+    """One person's file + sign-in account. `form_class.role` decides which page this is; each page only opens its own people."""
+    ws, role = request.workshop, form_class.role
+    emp = account = None
+    if pk:
+        emp = _emp(request, pk)
+        if bool(emp.user and emp.user.role == 'technician') != (role == 'technician'):
+            raise Http404
+    elif (request.GET.get('account') or '').isdigit():
+        account = get_object_or_404(User, pk=request.GET['account'], workshop=ws, role=role, employee_file__isnull=True)
+    initial = {'name': account.display_name(), 'phone': account.phone} if account else {}
+    form = form_class(request.POST or None, instance=emp, account=account, initial=initial)
     if request.method == 'POST' and form.is_valid():
         e = form.save(commit=False)
-        e.workshop = request.workshop
+        e.workshop = ws
         e.save()
         had = bool(form.account)
         user = form.apply_access(e)
@@ -91,10 +103,34 @@ def employee_save(request, pk=None):
         if user and not had:
             audit(request, 'team_add', user.display_name(), user.role)
             messages.success(request, _('أُنشئ حساب الدخول «%(u)s». سلّمه اسم المستخدم وكلمة المرور.') % {'u': user.username})
-        return redirect('payroll:technicians' if (user and user.role == 'technician') or request.POST.get('back') == 'tech' else 'payroll:home')
-    return render(request, 'payroll/employee_form.html', {
-        'form': form, 'emp': emp, 'title': _('تعديل موظف') if emp else _('موظف جديد'),
-        'back_tech': request.GET.get('access') == 'technician' or request.POST.get('back') == 'tech'})
+        return redirect(back)
+    return render(request, 'payroll/employee_form.html', dict(templates_ctx, form=form, emp=emp, back=reverse(back),
+                                                             is_tech=role == 'technician'))
+
+
+@workshop_required(roles=OWNER)
+def employee_save(request, pk=None):
+    return _save_person(request, EmployeeForm, pk, 'payroll:home', {'title': _('تعديل موظف') if pk else _('موظف جديد')})
+
+
+@workshop_required(roles=OWNER)
+def technician_save(request, pk=None):
+    return _save_person(request, TechnicianForm, pk, 'payroll:technicians', {'title': _('تعديل فني') if pk else _('فني جديد')})
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def account_toggle(request, pk):
+    """Suspend / re-activate a staff sign-in account. Owner accounts are never touched."""
+    u = get_object_or_404(User, pk=pk, workshop=request.workshop, role__in=('advisor', 'technician'))
+    u.is_active = not u.is_active
+    u.save(update_fields=['is_active'])
+    audit(request, 'team_toggle', u.display_name(), 'active' if u.is_active else 'suspended')
+    back = 'payroll:technician' if u.role == 'technician' else 'payroll:employee'
+    file = Employee.objects.filter(user=u).first()
+    if file:
+        return redirect(back + '_edit', file.pk)
+    return redirect('payroll:technicians' if u.role == 'technician' else 'payroll:home')
 
 
 # ── advances ─────────────────────────────────────────────────────────────────
