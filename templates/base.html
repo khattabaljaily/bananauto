@@ -133,8 +133,8 @@
 {% endwith %}
 {% include "_scripts.html" %}
 <script>window.DT_I18N={info:"{% translate "_START_–_END_ من _TOTAL_" as t %}{{ t|escapejs }}",empty:"{% translate "لا توجد بيانات" as t %}{{ t|escapejs }}",sortBy:"{% translate "ترتيب حسب" as t %}{{ t|escapejs }}",direction:"{% translate "عكس الاتجاه" as t %}{{ t|escapejs }}",first:"{% translate "الأولى" as t %}{{ t|escapejs }}",prev:"{% translate "السابق" as t %}{{ t|escapejs }}",next:"{% translate "التالي" as t %}{{ t|escapejs }}",last:"{% translate "الأخيرة" as t %}{{ t|escapejs }}"};</script>
-<script>window.OFFLINE_I18N={pending:"{% translate "بانتظار الإرسال" as t %}{{ t|escapejs }}",saved:"{% translate "حُفظ على هذا الجهاز وسيُرسل عند عودة الاتصال." as t %}{{ t|escapejs }}",sent:"{% translate "تم الإرسال" as t %}{{ t|escapejs }}",failed:"{% translate "تعذّر الإرسال الآن، ستُعاد المحاولة." as t %}{{ t|escapejs }}"};</script><script src="{% static 'js/offline.js' %}?v=1" defer></script><script src="{% static 'js/navgroups.js' %}?v=3" defer></script>
-<script src="{% static 'vendor/jquery.min.js' %}"></script><script src="{% static 'vendor/dataTables.min.js' %}"></script><script src="{% static 'js/tables.js' %}?v=2"></script>
+<script>window.OFFLINE_I18N={pending:"{% translate "بانتظار الإرسال" as t %}{{ t|escapejs }}",saved:"{% translate "حُفظ على هذا الجهاز وسيُرسل عند عودة الاتصال." as t %}{{ t|escapejs }}",sent:"{% translate "تم الإرسال" as t %}{{ t|escapejs }}",failed:"{% translate "تعذّر الإرسال الآن، ستُعاد المحاولة." as t %}{{ t|escapejs }}"};</script><script src="{% static 'js/offline.js' %}" defer></script><script src="{% static 'js/navgroups.js' %}" defer></script>
+<script src="{% static 'vendor/jquery.min.js' %}"></script><script src="{% static 'vendor/dataTables.min.js' %}"></script><script src="{% static 'js/tables.js' %}"></script>
 <script>
 (function(){
   var pal=document.getElementById('palette');if(!pal)return;

@@ -1,10 +1,10 @@
 {% load static %}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#060b12">
 <link rel="icon" href="{% static 'img/favicon.png' %}"><link rel="manifest" href="{% url 'manifest' %}"><link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
 <link rel="preload" href="{% static 'fonts/Cairo-Variable.ttf' %}" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=17">
-<link rel="stylesheet" href="{% static 'css/night.css' %}?v=90">
-<link rel="stylesheet" href="{% static 'css/print.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/night.css' %}">
+<link rel="stylesheet" href="{% static 'css/print.css' %}">
 <script>document.documentElement.classList.add('js-groups');try{if(localStorage.getItem('baTheme')==='day')document.documentElement.classList.add('day');if(localStorage.getItem('baSidePin')==='1')document.documentElement.classList.add('side-pinned')}catch(e){}
 (function(h){var was;addEventListener('beforeprint',function(){was=h.classList.contains('day');h.classList.add('day','shot')});addEventListener('afterprint',function(){h.classList.remove('shot');if(!was)h.classList.remove('day')})})(document.documentElement);</script>
-<script src="{% static 'js/fx.js' %}?v=2" defer></script>
-<script src="{% static 'js/itemfield.js' %}?v=1" defer></script>
+<script src="{% static 'js/fx.js' %}" defer></script>
+<script src="{% static 'js/itemfield.js' %}" defer></script>

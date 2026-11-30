@@ -365,3 +365,16 @@ class StickerLinkTests(TestCase):
         r = self.client.get(reverse('customers:sticker', args=[v.pk]))
         self.assertContains(r, 'href="http://testserver/v/%s/"' % v.token)
         self.assertContains(r, 'class="noprint" style="margin:10px 0 0"')
+
+
+class StaticFingerprintTests(TestCase):
+    def test_static_links_change_with_the_file_content(self):
+        import hashlib
+
+        from django.contrib.staticfiles import finders
+        from django.templatetags.static import static
+        with open(finders.find('css/app.css'), 'rb') as fh:
+            mark = hashlib.md5(fh.read()).hexdigest()[:10]
+        self.assertEqual(static('css/app.css'), f'/static/css/app.css?v={mark}')
+        self.assertContains(self.client.get(reverse('login')), f'/static/css/app.css?v={mark}')
+        self.assertEqual(static('missing.css'), '/static/missing.css')
