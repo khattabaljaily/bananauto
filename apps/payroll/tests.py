@@ -406,11 +406,12 @@ class EmployeeWithLoginTests(TestCase):
         desk, saeed = office.user, tech.user
         o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', technician=saeed)
         self.assertEqual(self.client.get(reverse('payroll:account_delete', args=[desk.pk])).status_code, 405)
-        self.assertRedirects(self.client.post(reverse('payroll:account_delete', args=[desk.pk])), reverse('payroll:home'))
+        self.assertRedirects(self.client.post(reverse('payroll:account_delete', args=[desk.pk])),
+                             reverse('payroll:employee_edit', args=[office.pk]))
         self.assertRedirects(self.client.post(reverse('payroll:account_delete', args=[saeed.pk])), reverse('payroll:technicians'))
         office.refresh_from_db(); tech.refresh_from_db(); o.refresh_from_db()
         self.assertIsNone(office.user)
-        self.assertFalse(tech.is_active)
+        self.assertIsNotNone(tech.deleted_at)
         self.assertEqual((o.technician, o.technician.display_name()), (saeed, 'ورشة'))
         self.assertEqual(self.client.get(reverse('payroll:technicians')).context['rows'], [])
         page = self.client.get(reverse('payroll:home'))
@@ -423,6 +424,39 @@ class EmployeeWithLoginTests(TestCase):
         self.assertTrue(User.objects.filter(username='saeed', is_active=True).exists())
         self.client.logout()
         self.assertFalse(self.client.login(username='desk', password='Strong-pass-77'))
+
+    def test_deleting_a_person_removes_them_from_every_list(self):
+        self.client.post(self.url, dict(self.base, name='مكتب', access='advisor', username='desk', password='Strong-pass-77'))
+        self.client.post(self.url, dict(self.base, name='بلا حساب', access='none'))
+        self.client.post(reverse('payroll:technician_new'), dict(self.base, name='ورشة', username='saeed', password='Strong-pass-77'))
+        for name, back in (('مكتب', 'payroll:home'), ('بلا حساب', 'payroll:home'), ('ورشة', 'payroll:technicians')):
+            e = Employee.objects.get(name=name)
+            edit = 'payroll:technician_edit' if back == 'payroll:technicians' else 'payroll:employee_edit'
+            self.assertContains(self.client.get(reverse(edit, args=[e.pk])), reverse('payroll:employee_delete', args=[e.pk]))
+            self.assertEqual(self.client.get(reverse('payroll:employee_delete', args=[e.pk])).status_code, 405)
+            self.assertRedirects(self.client.post(reverse('payroll:employee_delete', args=[e.pk])), reverse(back))
+            for page in (edit, 'payroll:employee_delete'):
+                self.assertEqual(self.client.post(reverse(page, args=[e.pk])).status_code, 404, page)
+        self.assertEqual(self.client.get(reverse('payroll:home')).context['rows'], [])
+        self.assertEqual(list(self.client.get(reverse('payroll:home')).context['no_file']), [])
+        self.assertEqual(self.client.get(reverse('payroll:technicians')).context['rows'], [])
+        for page in ('payroll:advances', 'payroll:incentives', 'payroll:payslip_new'):
+            self.assertEqual(list(self.client.get(reverse(page)).context['employees']), [], page)
+        self.assertFalse(User.objects.filter(username__in=('desk', 'saeed')).exists())
+
+    def test_a_person_with_open_money_is_not_deleted(self):
+        from django.utils import timezone
+        from apps.finance.services import default_cashbox
+        from apps.payroll import services
+        self.client.post(self.url, dict(self.base, name='مدين', access='advisor', username='desk', password='Strong-pass-77'))
+        e = Employee.objects.get()
+        services.create_advance(self.ws, self.owner, e, 100, timezone.localdate(), default_cashbox(self.ws.pk, 'cash'))
+        r = self.client.post(reverse('payroll:employee_delete', args=[e.pk]), follow=True)
+        self.assertRedirects(r, reverse('payroll:employee_edit', args=[e.pk]))
+        self.assertContains(r, 'لا يمكن الحذف')
+        e.refresh_from_db()
+        self.assertIsNone(e.deleted_at)
+        self.assertTrue(e.user.is_active)
 
     def test_account_without_a_file_is_completed_on_its_own_page(self):
         u = User.objects.create_user('old', password='pass123', workshop=self.ws, role='advisor')

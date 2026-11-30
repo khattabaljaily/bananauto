@@ -1,0 +1,23 @@
+/* The one dialog of the app (static/js/modal.js); colours follow the night / day theme variables. */
+dialog.bam{border:0;padding:0;background:transparent;color:var(--ink);width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:visible}
+dialog.bam::backdrop{background:rgba(3,7,13,.68);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.bam-box{background:var(--card);border:1px solid var(--line2);border-radius:24px;padding:28px 24px 22px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.65);max-height:calc(100vh - 32px);overflow:auto;animation:bam-in .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes bam-in{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.bam-box{animation:none}}
+.bam-ic{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:var(--amber-bg);color:var(--amber)}
+.bam-ic svg{width:32px;height:32px}
+.bam.danger .bam-ic{background:var(--bad-bg);color:var(--bad)}
+.bam h3{margin:0 0 8px;font-size:1.2rem;font-weight:900;color:var(--ink)}
+.bam p{margin:0;color:var(--slate);line-height:1.8;font-size:.95rem}
+.bam ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:start}
+.bam li{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:rgba(127,127,127,.1)}
+.bam li b{font-size:.9rem}.bam li span{font-size:.82rem;color:var(--bad)}
+.bam-bar{display:flex;gap:10px;margin-top:22px}
+.bam-bar button{flex:1;min-height:48px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;transition:filter .15s,border-color .15s}
+.bam-ok{border:0;background:linear-gradient(135deg,var(--amber),#ff8a1a);color:#0b1420}
+.bam.danger .bam-ok{background:linear-gradient(135deg,#ff6a5e,#e23b30);color:#fff}
+.bam-no{background:transparent;border:1.5px solid var(--line2);color:var(--ink)}
+.bam-ok:hover{filter:brightness(1.08)}.bam-no:hover{border-color:var(--amber)}
+.bam-bar button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+input.bam-bad,select.bam-bad,textarea.bam-bad{border-color:var(--bad)!important;box-shadow:0 0 0 3px var(--bad-bg)}
+@media print{dialog.bam{display:none}}

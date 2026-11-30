@@ -28,6 +28,33 @@ def _money(value, field=''):
     return d
 
 
+def delete_blocker(employee):
+    """Why this person cannot be deleted yet (money still open), or '' when nothing is outstanding."""
+    if employee.balance or employee.pending_advances:
+        return _('لا يمكن الحذف: في حسابه مبلغ لم يُسوَّ (رصيد أو سلفة). سوِّ الحساب من الرواتب أو السلف ثم احذف.')
+    if employee.payslips.filter(status='draft').exists():
+        return _('لا يمكن الحذف: له كشف راتب مسودة. ادفعه أو احذفه أولاً.')
+    if employee.incentives.filter(status='pending').exists():
+        return _('لا يمكن الحذف: له حافز أو خصم لم يدخل في راتب. ألغه أو اصرفه أولاً.')
+    return ''
+
+
+def delete_person(employee):
+    """Delete an employee or technician together with their sign-in account (an owner's account is never touched)."""
+    reason = delete_blocker(employee)
+    if reason:
+        raise PayrollError(reason)
+    user = employee.user
+    if user and user.role == 'owner':
+        employee.user = None
+        user = None
+    employee.deleted_at = timezone.now()
+    employee.is_active = False
+    employee.save(update_fields=['deleted_at', 'is_active', 'user'])
+    if user and not user.username.startswith(user.DELETED_PREFIX):
+        user.delete_account()
+
+
 def create_advance(ws, user, employee, amount, date, cashbox, note=''):
     amount = _money(amount)
     if amount <= 0:

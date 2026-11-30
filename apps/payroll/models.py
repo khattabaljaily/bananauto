@@ -27,6 +27,8 @@ class Employee(WorkshopOwned):
     is_active = models.BooleanField(_('يعمل حالياً'), default=True)
     notes = models.CharField(_('ملاحظات'), max_length=250, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # deleted by the owner: gone from every list and picker; the row stays so past pay slips and entries keep their name
+    deleted_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ['-is_active', 'name']

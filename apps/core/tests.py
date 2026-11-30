@@ -378,3 +378,29 @@ class StaticFingerprintTests(TestCase):
         self.assertEqual(static('css/app.css'), f'/static/css/app.css?v={mark}')
         self.assertContains(self.client.get(reverse('login')), f'/static/css/app.css?v={mark}')
         self.assertEqual(static('missing.css'), '/static/missing.css')
+
+
+class NoBrowserDialogsTests(TestCase):
+    """House rule: no browser pop-ups anywhere; confirmations and field errors go through static/js/modal.js."""
+
+    def test_no_template_or_script_opens_a_browser_dialog(self):
+        import re
+
+        from django.conf import settings
+        call = re.compile(r'(?<![\w.$])(?:window\.)?(?:confirm|alert|prompt)\s*\(|onbeforeunload|[\'"]beforeunload|reportValidity|setCustomValidity')
+        found = []
+        for folder, patterns in (('templates', ('*.html', '*.js')), ('static/js', ('*.js',)), ('apps', ('*.py',))):
+            for pattern in patterns:
+                for path in (settings.BASE_DIR / folder).rglob(pattern):
+                    if path.name == 'modal.js' or path.name.startswith('test'):
+                        continue
+                    for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+                        if call.search(line):
+                            found.append(f'{path.relative_to(settings.BASE_DIR)}:{number}')
+        self.assertEqual(found, [])
+
+    def test_every_layout_with_forms_loads_the_dialog(self):
+        from django.conf import settings
+        for name in ('base.html', 'base_public.html', 'auth/base.html'):
+            self.assertIn('_scripts.html', (settings.BASE_DIR / 'templates' / name).read_text(encoding='utf-8'))
+        self.assertContains(self.client.get(reverse('login')), 'js/modal.js')

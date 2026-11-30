@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 <link rel="stylesheet" href="{% static 'css/night.css' %}">
 <link rel="stylesheet" href="{% static 'css/print.css' %}">
+<link rel="stylesheet" href="{% static 'css/modal.css' %}">
 <script>document.documentElement.classList.add('js-groups');try{if(localStorage.getItem('baTheme')==='day')document.documentElement.classList.add('day');if(localStorage.getItem('baSidePin')==='1')document.documentElement.classList.add('side-pinned')}catch(e){}
 (function(h){var was;addEventListener('beforeprint',function(){was=h.classList.contains('day');h.classList.add('day','shot')});addEventListener('afterprint',function(){h.classList.remove('shot');if(!was)h.classList.remove('day')})})(document.documentElement);</script>
 <script src="{% static 'js/fx.js' %}" defer></script>

@@ -7637,3 +7637,117 @@ msgstr "Delete the technician's account? They can no longer sign in and leave th
 
 msgid "حذف حساب الدخول؟ يبقى ملف الموظف بدون دخول للنظام. لا يمكن التراجع."
 msgstr "Delete this sign-in account? The employee file stays, without sign-in. This cannot be undone."
+
+msgid "تراجع"
+msgstr "Go back"
+
+msgid "هل أنت متأكد؟"
+msgstr "Are you sure?"
+
+msgid "راجع هذه الحقول"
+msgstr "Please check these fields"
+
+msgid "حسناً"
+msgstr "OK"
+
+msgid "حقل"
+msgstr "Field"
+
+msgid "هذا الحقل مطلوب."
+msgstr "This field is required."
+
+#, python-format
+msgid "أقل قيمة مسموحة: %s"
+msgstr "Minimum value: %s"
+
+#, python-format
+msgid "أعلى قيمة مسموحة: %s"
+msgstr "Maximum value: %s"
+
+#, python-format
+msgid "أقل عدد أحرف: %s"
+msgstr "Minimum length: %s"
+
+msgid "اكتب بريداً إلكترونياً صحيحاً."
+msgstr "Enter a valid e-mail address."
+
+msgid "القيمة المكتوبة غير صحيحة."
+msgstr "The value entered is not valid."
+
+msgid "حذف ملف المطالبة"
+msgstr "Delete claim file"
+
+msgid "إلغاء بيع الباقة"
+msgstr "Cancel package sale"
+
+msgid "إلغاء السلفة"
+msgstr "Cancel advance"
+
+msgid "صرف الآن"
+msgstr "Pay now"
+
+msgid "إلغاء كشف الراتب"
+msgstr "Cancel pay slip"
+
+msgid "عكس الحركة"
+msgstr "Reverse movement"
+
+msgid "إلغاء الحافز / الخصم"
+msgstr "Cancel bonus / deduction"
+
+msgid "تأكيد الإلغاء"
+msgstr "Confirm cancellation"
+
+msgid "سيُحذف ملف المطالبة. هل تريد المتابعة؟"
+msgstr "The claim file will be deleted. Continue?"
+
+msgid "سيُلغى هذا الطلب. هل تريد المتابعة؟"
+msgstr "This request will be cancelled. Continue?"
+
+msgid "سيُصرف الراتب الآن ويُسجّل في الحسابات."
+msgstr "The salary will be paid now and recorded in the accounts."
+
+msgid "سيُلغى ويُسجّل قيد عكسي."
+msgstr "It will be cancelled and a reversing entry recorded."
+
+msgid "ستُلغى السلفة ويُسجّل قيد عكسي."
+msgstr "The advance will be cancelled and a reversing entry recorded."
+
+msgid "لا يمكن الحذف: في حسابه مبلغ لم يُسوَّ (رصيد أو سلفة). سوِّ الحساب من الرواتب أو السلف ثم احذف."
+msgstr "Cannot delete: money is still open on this account (balance or advance). Settle it from salaries or advances, then delete."
+
+msgid "لا يمكن الحذف: له كشف راتب مسودة. ادفعه أو احذفه أولاً."
+msgstr "Cannot delete: there is a draft pay slip. Pay or delete it first."
+
+msgid "لا يمكن الحذف: له حافز أو خصم لم يدخل في راتب. ألغه أو اصرفه أولاً."
+msgstr "Cannot delete: a bonus or deduction is not on a pay slip yet. Cancel or pay it first."
+
+#, python-format
+msgid "حُذف الفني «%(n)s»."
+msgstr "Technician “%(n)s” deleted."
+
+#, python-format
+msgid "حُذف الموظف «%(n)s»."
+msgstr "Employee “%(n)s” deleted."
+
+#, python-format
+msgid "حُذف حساب الدخول «%(u)s» فقط، والموظف ما زال موجوداً."
+msgstr "Only the sign-in account “%(u)s” was deleted; the employee is still there."
+
+msgid "حذف الفني"
+msgstr "Delete technician"
+
+msgid "حذف الموظف"
+msgstr "Delete employee"
+
+msgid "حذف حساب الدخول"
+msgstr "Delete sign-in account"
+
+msgid "سيُحذف الفني وحساب دخوله ويختفي من القوائم. تبقى سجلاته السابقة. لا يمكن التراجع."
+msgstr "The technician and their sign-in account will be deleted and leave the lists. Past records stay. This cannot be undone."
+
+msgid "سيُحذف الموظف وحساب دخوله إن وجد ويختفي من القوائم. تبقى سجلاته المالية السابقة. لا يمكن التراجع."
+msgstr "The employee and any sign-in account will be deleted and leave the lists. Past money records stay. This cannot be undone."
+
+msgid "يُحذف حساب الدخول فقط ويبقى الموظف في القائمة. لحذف الموظف نفسه استخدم زر «حذف الموظف»."
+msgstr "Only the sign-in account is deleted; the employee stays in the list. To delete the employee use “Delete employee”."

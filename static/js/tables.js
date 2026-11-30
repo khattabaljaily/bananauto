@@ -11,6 +11,7 @@
   if (!$ || !$.fn.DataTable) return;
   var T = window.DT_I18N || {};
   var PAGE = 15;
+  $.fn.dataTable.ext.errMode = 'none';   // never the library's browser alert
 
   function plateKey(td) {  // plates draw several words; sort by the number they carry
     var n = td.querySelector('.plate .no, .plate .p-lat, .plate .p-ar, .plate .dc');

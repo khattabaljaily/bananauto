@@ -54,13 +54,18 @@ def _accounts(ws):
     return User.objects.filter(workshop=ws).exclude(username__startswith=User.DELETED_PREFIX)
 
 
+def _people(ws):
+    """Employee files that were not deleted: what every list and picker shows (reports and history use them all)."""
+    return Employee.objects.filter(workshop=ws, deleted_at__isnull=True)
+
+
 def _boxes(ws):
     ensure_cashboxes(ws.pk)
     return Cashbox.objects.filter(workshop=ws, is_active=True)
 
 
 def _emp(request, pk):
-    return get_object_or_404(Employee, pk=pk, workshop=request.workshop)
+    return get_object_or_404(_people(request.workshop), pk=pk)
 
 
 def _fail(request, exc):
@@ -74,7 +79,7 @@ def home(request):
     ws = request.workshop
     start, end = _month(request)
     tech_files = Employee.objects.filter(workshop=ws, user__role='technician')
-    emps = list(Employee.objects.filter(workshop=ws).exclude(pk__in=tech_files))
+    emps = list(_people(ws).exclude(pk__in=tech_files))
     bal = dict(Entry.objects.filter(workshop=ws, employee__isnull=False).values_list('employee').annotate(s=Sum('employee_amount')))
     adv = dict(Advance.objects.filter(workshop=ws, status='pending').exclude(employee__in=tech_files)
                .values_list('employee').annotate(s=Sum('amount')))
@@ -92,8 +97,7 @@ def _save_person(request, form_class, pk, back, templates_ctx):
     emp = account = None
     if pk:
         emp = _emp(request, pk)
-        deleted = bool(emp.user and emp.user.username.startswith(User.DELETED_PREFIX))
-        if deleted or bool(emp.user and emp.user.role == 'technician') != (role == 'technician'):
+        if bool(emp.user and emp.user.role == 'technician') != (role == 'technician'):
             raise Http404
     elif (request.GET.get('account') or '').isdigit():
         account = get_object_or_404(_accounts(ws), pk=request.GET['account'], role=role, employee_file__isnull=True)
@@ -142,21 +146,44 @@ def account_toggle(request, pk):
 @workshop_required(roles=OWNER)
 @require_POST
 def account_delete(request, pk):
-    """Delete a staff sign-in account (never an owner's). An office employee keeps the file, now without sign-in.
-    A technician is the account: they leave the technicians page, and their pay file is closed but kept."""
+    """Delete a staff sign-in account (never an owner's). An office employee stays, now without sign-in.
+    A technician *is* the account, so for them this deletes the technician."""
     u = get_object_or_404(_accounts(request.workshop), pk=pk, role__in=('advisor', 'technician'))
-    technician, name, username = u.role == 'technician', u.display_name(), u.username
     file = Employee.objects.filter(user=u).first()
+    if u.role == 'technician':
+        if file:
+            return _delete_person(request, file)
+        name = u.display_name()
+        u.delete_account()
+        audit(request, 'account_delete', name)
+        messages.success(request, _('حُذف الفني «%(n)s».') % {'n': name})
+        return redirect('payroll:technicians')
+    name, username = u.display_name(), u.username
     if file:
-        if technician:
-            file.is_active = False
-        else:
-            file.user = None
-        file.save(update_fields=['is_active', 'user'])
+        file.user = None
+        file.save(update_fields=['user'])
     u.delete_account()
     audit(request, 'account_delete', name, username)
-    messages.success(request, _('حُذف حساب الدخول «%(u)s».') % {'u': username})
+    messages.success(request, _('حُذف حساب الدخول «%(u)s» فقط، والموظف ما زال موجوداً.') % {'u': username})
+    return redirect('payroll:employee_edit', file.pk) if file else redirect('payroll:home')
+
+
+def _delete_person(request, emp):
+    technician, name = bool(emp.user and emp.user.role == 'technician'), emp.name
+    try:
+        services.delete_person(emp)
+    except PayrollError as exc:
+        _fail(request, exc)
+        return redirect('payroll:technician_edit' if technician else 'payroll:employee_edit', emp.pk)
+    audit(request, 'employee_delete', name)
+    messages.success(request, (_('حُذف الفني «%(n)s».') if technician else _('حُذف الموظف «%(n)s».')) % {'n': name})
     return redirect('payroll:technicians' if technician else 'payroll:home')
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def employee_delete(request, pk):
+    return _delete_person(request, _emp(request, pk))
 
 
 # ── advances ─────────────────────────────────────────────────────────────────
@@ -166,7 +193,7 @@ def advances(request):
     ws = request.workshop
     boxes = _boxes(ws)
     if request.method == 'POST':
-        emp = Employee.objects.filter(pk=request.POST.get('employee') or 0, workshop=ws).first()
+        emp = _people(ws).filter(pk=request.POST.get('employee') or 0).first()
         box = boxes.filter(pk=request.POST.get('cashbox') or 0).first()
         when = _date(request.POST.get('date'))
         try:
@@ -180,7 +207,7 @@ def advances(request):
             _fail(request, exc)
     qs = Advance.objects.filter(workshop=ws).select_related('employee', 'cashbox')
     return render(request, 'payroll/advances.html', {
-        'items': qs, 'employees': Employee.objects.filter(workshop=ws, is_active=True), 'boxes': boxes,
+        'items': qs, 'employees': _people(ws).filter(is_active=True), 'boxes': boxes,
         'pending': qs.filter(status='pending').aggregate(s=Sum('amount'))['s'] or ZERO, 'today': timezone.localdate()})
 
 
@@ -204,7 +231,7 @@ def incentives(request):
     ws = request.workshop
     boxes = _boxes(ws)
     if request.method == 'POST':
-        emp = Employee.objects.filter(pk=request.POST.get('employee') or 0, workshop=ws).first()
+        emp = _people(ws).filter(pk=request.POST.get('employee') or 0).first()
         when = _date(request.POST.get('date'))
         kind = request.POST.get('kind')
         try:
@@ -220,7 +247,7 @@ def incentives(request):
             _fail(request, exc)
     return render(request, 'payroll/incentives.html', {
         'items': Incentive.objects.filter(workshop=ws).select_related('employee', 'cashbox'),
-        'employees': Employee.objects.filter(workshop=ws, is_active=True), 'boxes': boxes, 'today': timezone.localdate()})
+        'employees': _people(ws).filter(is_active=True), 'boxes': boxes, 'today': timezone.localdate()})
 
 
 @workshop_required(roles=OWNER)
@@ -248,7 +275,7 @@ def payslips(request):
 def payslip_new(request):
     ws = request.workshop
     boxes = _boxes(ws)
-    emp = Employee.objects.filter(pk=request.GET.get('employee') or request.POST.get('employee') or 0, workshop=ws).first()
+    emp = _people(ws).filter(pk=request.GET.get('employee') or request.POST.get('employee') or 0).first()
     today = timezone.localdate()
     start = _date(request.GET.get('from') or request.POST.get('from'), today.replace(day=1))
     end = _date(request.GET.get('to') or request.POST.get('to'), today)
@@ -268,7 +295,7 @@ def payslip_new(request):
             return redirect('payroll:payslip', pk=slip.pk)
         except PayrollError as exc:
             _fail(request, exc)
-    ctx = {'employees': Employee.objects.filter(workshop=ws, is_active=True), 'emp': emp, 'boxes': boxes, 'start': start, 'end': end}
+    ctx = {'employees': _people(ws).filter(is_active=True), 'emp': emp, 'boxes': boxes, 'start': start, 'end': end}
     if emp:
         total, orders = services.technician_earnings(emp, start, end)
         ctx.update({
@@ -382,7 +409,7 @@ def technicians(request):
                 r['over'] += m > o.estimated_minutes
         if hasattr(o, 'rating'):
             r['stars'].append(o.rating.stars)
-    files = dict(Employee.objects.filter(workshop=ws, user__isnull=False).values_list('user_id', 'pk'))
+    files = dict(_people(ws).filter(user__isnull=False).values_list('user_id', 'pk'))
     rows = []
     for u in _accounts(ws).filter(role='technician'):
         r = per.get(u.pk, {'orders': 0, 'labor': ZERO, 'mins': [], 'est': 0, 'over': 0, 'stars': []})

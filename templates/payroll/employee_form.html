@@ -20,13 +20,21 @@
 <div class="fld">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</div>
 <div class="fld">{{ form.password.label_tag }}{{ form.password }}{{ form.password.errors }}</div></div>
 {% if form.account %}<div class="accstate">{% if form.account.is_active %}<span class="badge ready">{% translate "الحساب نشط" %}</span>{% else %}<span class="badge cancelled">{% translate "الحساب موقوف" %}</span>{% endif %}
-<button class="btn sm sec" form="acctoggle" style="flex:0 0 auto">{% if form.account.is_active %}{% translate "إيقاف الحساب" %}{% else %}{% translate "تفعيل الحساب" %}{% endif %}</button>
-<button class="btn sm sec accdel" form="accdelete" style="flex:0 0 auto">{% translate "حذف الحساب" %}</button></div>{% endif %}{% endif %}</div>
-<button class="btn amber" style="min-width:160px"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form>
+<button class="btn sm sec" form="acctoggle" style="flex:0 0 auto">{% if form.account.is_active %}{% translate "إيقاف الحساب" %}{% else %}{% translate "تفعيل الحساب" %}{% endif %}</button>{% if not is_tech %}
+<button class="btn sm sec accdel" form="accdelete" style="flex:0 0 auto">{% translate "حذف الحساب" %}</button>{% endif %}</div>{% endif %}{% endif %}</div>
+<div class="pbar"><button class="btn amber" style="min-width:160px"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button>
+{% if emp %}<button class="btn sec accdel" form="persondelete">{% if is_tech %}{% translate "حذف الفني" %}{% else %}{% translate "حذف الموظف" %}{% endif %}</button>{% elif is_tech and form.account %}<button class="btn sec accdel" form="accdelete">{% translate "حذف الفني" %}</button>{% endif %}</div></form>
+{% if emp %}<form id="persondelete" method="post" action="{% url 'payroll:employee_delete' emp.pk %}" data-danger
+data-confirm-title="{% if is_tech %}{% translate "حذف الفني" as t %}{{ t|force_escape }}{% else %}{% translate "حذف الموظف" as t %}{{ t|force_escape }}{% endif %}"
+data-confirm-ok="{% if is_tech %}{% translate "حذف الفني" as t %}{{ t|force_escape }}{% else %}{% translate "حذف الموظف" as t %}{{ t|force_escape }}{% endif %}"
+data-confirm="{% if is_tech %}{% translate "سيُحذف الفني وحساب دخوله ويختفي من القوائم. تبقى سجلاته السابقة. لا يمكن التراجع." as t %}{{ t|force_escape }}{% else %}{% translate "سيُحذف الموظف وحساب دخوله إن وجد ويختفي من القوائم. تبقى سجلاته المالية السابقة. لا يمكن التراجع." as t %}{{ t|force_escape }}{% endif %}">{% csrf_token %}</form>{% endif %}
 {% if form.account and not form.fixed_owner %}<form id="acctoggle" method="post" action="{% url 'payroll:account_toggle' form.account.pk %}">{% csrf_token %}</form>
-<form id="accdelete" method="post" action="{% url 'payroll:account_delete' form.account.pk %}" onsubmit="return confirm('{% if is_tech %}{% translate "حذف حساب الفني؟ لن يستطيع الدخول ويختفي من صفحة الفنيين. لا يمكن التراجع." as q %}{{ q|escapejs }}{% else %}{% translate "حذف حساب الدخول؟ يبقى ملف الموظف بدون دخول للنظام. لا يمكن التراجع." as q %}{{ q|escapejs }}{% endif %}')">{% csrf_token %}</form>{% endif %}
+<form id="accdelete" method="post" action="{% url 'payroll:account_delete' form.account.pk %}" data-danger
+data-confirm-title="{% if is_tech %}{% translate "حذف الفني" as t %}{{ t|force_escape }}{% else %}{% translate "حذف حساب الدخول" as t %}{{ t|force_escape }}{% endif %}"
+data-confirm-ok="{% if is_tech %}{% translate "حذف الفني" as t %}{{ t|force_escape }}{% else %}{% translate "حذف الحساب" as t %}{{ t|force_escape }}{% endif %}"
+data-confirm="{% if is_tech %}{% translate "سيُحذف الفني وحساب دخوله ويختفي من القوائم. تبقى سجلاته السابقة. لا يمكن التراجع." as t %}{{ t|force_escape }}{% else %}{% translate "يُحذف حساب الدخول فقط ويبقى الموظف في القائمة. لحذف الموظف نفسه استخدم زر «حذف الموظف»." as t %}{{ t|force_escape }}{% endif %}">{% csrf_token %}</form>{% endif %}
 <style>.empgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.empgrid .wide{grid-column:1/-1}@media(max-width:700px){.empgrid{grid-template-columns:1fr}}
-.btn.accdel{color:var(--bad);border-color:var(--bad)}.accstate{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.empf .card{margin-bottom:16px}.empf label.chk{display:flex;gap:8px;align-items:center;font-weight:600}.empf label.chk input{width:auto}
+.pbar{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.btn.accdel{color:var(--bad);border-color:var(--bad)}.accstate{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.empf .card{margin-bottom:16px}.empf label.chk{display:flex;gap:8px;align-items:center;font-weight:600}.empf label.chk input{width:auto}
 .accopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.accopt{display:flex;margin:0;cursor:pointer}.accopt input{position:absolute;opacity:0;pointer-events:none}
 .accopt span{flex:1;padding:12px 14px;border:1.5px solid var(--line2);border-radius:14px;display:flex;flex-direction:column;gap:2px;transition:.12s}.accopt small{color:var(--mute,#8a93a6);font-weight:500}
 .accopt input:checked+span{border-color:var(--amber);background:rgba(251,165,26,.1)}.accopt input:focus-visible+span{outline:2px solid var(--amber)}</style>
