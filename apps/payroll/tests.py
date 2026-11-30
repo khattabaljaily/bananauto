@@ -345,3 +345,47 @@ class PagesAndAccessTests(PayCase):
         self.emp.save()
         form = self.client.get(reverse('payroll:employee_new')).context['form']
         self.assertNotIn(t, list(form.fields['user'].queryset))
+
+
+class EmployeeWithLoginTests(TestCase):
+    def setUp(self):
+        from apps.workorders.tests import make_shop
+        self.ws, self.owner, self.c, self.v = make_shop('A')
+        self.client.login(username='u_A', password='pass123')
+        self.url = reverse('payroll:employee_new')
+        self.base = {'name': 'سعيد', 'pay_type': 'monthly', 'rate': '3000', 'is_active': 'on', 'job_title': 'فني ميكانيكا'}
+
+    def test_technician_account_created_with_the_file(self):
+        r = self.client.post(self.url, dict(self.base, access='technician', username='saeed', password='Strong-pass-77'))
+        self.assertRedirects(r, reverse('payroll:technicians'))
+        e = Employee.objects.get(name='سعيد')
+        self.assertEqual((e.user.username, e.user.role, e.user.workshop), ('saeed', 'technician', self.ws))
+        self.assertTrue(e.user.check_password('Strong-pass-77'))
+        self.client.logout()
+        self.assertTrue(self.client.login(username='saeed', password='Strong-pass-77'))
+        self.assertEqual(self.client.get(reverse('orders:mine')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('payroll:home')).status_code, 403)       # a technician never opens staff pay
+
+    def test_validation_and_no_login_file(self):
+        r = self.client.post(self.url, dict(self.base, access='technician', username='', password=''))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Employee.objects.count(), 0)
+        r = self.client.post(self.url, dict(self.base, access='advisor', username='u_A', password='Strong-pass-77'))   # taken name
+        self.assertEqual(Employee.objects.count(), 0)
+        r = self.client.post(self.url, dict(self.base, access='none'))
+        e = Employee.objects.get()
+        self.assertIsNone(e.user)
+
+    def test_edit_changes_role_and_password_but_not_username(self):
+        self.client.post(self.url, dict(self.base, access='advisor', username='desk', password='Strong-pass-77'))
+        e = Employee.objects.get()
+        r = self.client.post(reverse('payroll:employee_edit', args=[e.pk]), dict(self.base, access='technician', username='hacked', password='Other-pass-88'))
+        e.refresh_from_db()
+        self.assertEqual((e.user.username, e.user.role), ('desk', 'technician'))
+        self.assertTrue(e.user.check_password('Other-pass-88'))
+
+    def test_technicians_screen_renders_with_month_navigation(self):
+        self.client.post(self.url, dict(self.base, access='technician', username='saeed', password='Strong-pass-77'))
+        r = self.client.get(reverse('payroll:technicians'))
+        self.assertContains(r, 'saeed')
+        self.assertContains(self.client.get(reverse('payroll:technicians') + '?month=2025-01'), 'month=2025-02')

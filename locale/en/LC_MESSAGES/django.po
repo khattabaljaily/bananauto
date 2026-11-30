@@ -7486,3 +7486,102 @@ msgstr "%(n)s points need follow-up according to the last inspection"
 
 msgid "لم تُفحص السيارة بعد، فالدرجة تقديرية"
 msgstr "The car has not been inspected yet, so the score is an estimate"
+
+msgid "موظف مكتب (مستقبِل)"
+msgstr "Office staff (front desk)"
+
+msgid "أُنشئ حساب الدخول «%(u)s». سلّمه اسم المستخدم وكلمة المرور."
+msgstr "The sign-in account «%(u)s» was created. Give them the username and password."
+
+msgid "ملف الموظف (الراتب والبيانات) وحساب دخوله إلى النظام في خطوة واحدة."
+msgstr "The employee file (pay and details) and their sign-in account in one step."
+
+msgid "حساب أُنشئ سابقاً من «الفريق»"
+msgstr "An account created earlier from «Team»"
+
+msgid "لإيقاف الحساب استخدم صفحة «الفريق»؛ لا يُحذف شيء من هنا."
+msgstr "To suspend the account use the «Team» page; nothing is deleted from here."
+
+msgid "الفريق الميداني: حساباتهم وأوامرهم وأداؤهم"
+msgstr "The field team: their accounts, orders and performance"
+
+msgid "لا يوجد فنيون بعد. أضف فنياً بحساب دخول خاص به."
+msgstr "No technicians yet. Add a technician with their own sign-in account."
+
+msgid "فني جديد"
+msgstr "New technician"
+
+msgid "الشهر السابق"
+msgstr "Previous month"
+
+msgid "الشهر التالي"
+msgstr "Next month"
+
+msgid "الشهر الحالي"
+msgstr "This month"
+
+msgid "متوسط التقييم"
+msgstr "Average rating"
+
+msgid "البيانات الأساسية"
+msgstr "Basic details"
+
+msgid "الدخول إلى النظام"
+msgstr "System access"
+
+msgid "الموظف يدخل بحساب خاص به. الفني لا يرى إلا شاشة «أوامري» وأوامره، ولا يرى العملاء ولا الفواتير ولا الحسابات."
+msgstr "Each employee signs in with their own account. A technician sees only «My orders» and their own orders, and no customers, invoices or accounts."
+
+msgid "بدون دخول للنظام"
+msgstr "No system access"
+
+msgid "ملف رواتب فقط"
+msgstr "Payroll file only"
+
+msgid "عملاء وفواتير ومخزن"
+msgstr "Customers, invoices and stock"
+
+msgid "أوامره وصوره وملاحظاته"
+msgstr "Their orders, photos and notes"
+
+msgid "ربط بحساب موجود"
+msgstr "Link an existing account"
+
+msgid "اسم المستخدم"
+msgstr "Username"
+
+msgid "الحساب الموجود"
+msgstr "Existing account"
+
+msgid "اكتب اسم المستخدم."
+msgstr "Enter the username."
+
+msgid "اسم المستخدم مستخدم، اختر غيره."
+msgstr "This username is taken, choose another."
+
+msgid "اكتب كلمة مرور."
+msgstr "Enter a password."
+
+msgid "اختر الحساب."
+msgstr "Choose the account."
+
+msgid "كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)"
+msgstr "New password (leave empty to keep the current one)"
+
+msgid "قيد العمل"
+msgstr "In progress"
+
+msgid "الملف والدخول"
+msgstr "File and sign-in"
+
+msgid "أنشئ ملف موظف"
+msgstr "Create an employee file"
+
+msgid "متوسط الإصلاح"
+msgstr "Average repair time"
+
+msgid "د"
+msgstr "min"
+
+msgid "هذا الملف مرتبط بحساب المالك."
+msgstr "This file is linked to the owner's account."

@@ -234,13 +234,14 @@ class EnglishInterfaceTests(TestCase):
                 reverse('orders:claims'), reverse('orders:claim', args=[claim.pk]), reverse('orders:claim_print', args=[claim.pk]),
                 reverse('orders:claim_new', args=[o.pk]), reverse('roadside:valet_list'), reverse('roadside:valet_detail', args=[req.pk]),
                 reverse('public_settings'), reverse('workshop_settings'), reverse('dashboard'), reverse('orders:mine'),
+                reverse('payroll:technicians'), reverse('payroll:employee_new'), reverse('payroll:home'),
                 f'/t/{o.token}/', f'/v/{v.token}/', f'/v/{v.token}/valet/', f'/v/{v.token}/valet/{req.token}/', '/w/en-shop/', f'/c/{claim.token}/']
         bad = []
         for u in urls:
             r = self.client.get(u)
             self.assertEqual(r.status_code, 200, u)
             bad += [(u, m) for m in self.leaks(r.content.decode())]
-        self.assertEqual(bad, [])
+        self.assertEqual(bad, [], msg='\n'.join(map(str, bad)))
 
 
 class EditVehicleCustomerTests(TestCase):

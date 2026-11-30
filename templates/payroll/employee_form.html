@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{{ title }}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{{ title }}</h1><div class="sub">{% translate "ملف الموظف (الراتب والبيانات) وحساب دخوله إلى النظام في خطوة واحدة." %}</div></div>
+<a class="btn sec" href="{% if back_tech %}{% url 'payroll:technicians' %}{% else %}{% url 'payroll:home' %}{% endif %}">{% translate "رجوع" %}</a></div>
+<form method="post" class="empf">{% csrf_token %}{% if back_tech %}<input type="hidden" name="back" value="tech">{% endif %}{{ form.non_field_errors }}
+<div class="card"><h2>{% translate "البيانات الأساسية" %}</h2><div class="empgrid">
+<p>{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</p>
+<p>{{ form.job_title.label_tag }}{{ form.job_title }}{{ form.job_title.errors }}</p>
+<p>{{ form.phone.label_tag }}{{ form.phone }}{{ form.phone.errors }}</p>
+<p>{{ form.hire_date.label_tag }}{{ form.hire_date }}{{ form.hire_date.errors }}</p></div></div>
+<div class="card"><h2>{% translate "الأجر" %}</h2><div class="empgrid">
+<p>{{ form.pay_type.label_tag }}{{ form.pay_type }}{{ form.pay_type.errors }}</p>
+<p>{{ form.rate.label_tag }}{{ form.rate }}{{ form.rate.errors }}</p>
+<p class="wide">{{ form.notes.label_tag }}{{ form.notes }}{{ form.notes.errors }}</p>
+<p class="wide"><label class="chk">{{ form.is_active }} {{ form.is_active.label }}</label></p></div></div>
+<div class="card"><h2>{% translate "الدخول إلى النظام" %}</h2>
+{% if form.fixed_owner %}<p class="muted" style="margin:0">{% translate "هذا الملف مرتبط بحساب المالك." %}</p>
+{% else %}<p class="muted" style="margin:0 0 12px;font-size:.86rem">{% translate "الموظف يدخل بحساب خاص به. الفني لا يرى إلا شاشة «أوامري» وأوامره، ولا يرى العملاء ولا الفواتير ولا الحسابات." %}</p>
+<div class="accopts">{% for val, lab in form.fields.access.choices %}<label class="accopt"><input type="radio" name="access" value="{{ val }}" {% if form.access.value == val %}checked{% endif %}><span><b>{{ lab }}</b>
+<small>{% if val == 'none' %}{% translate "ملف رواتب فقط" %}{% elif val == 'advisor' %}{% translate "عملاء وفواتير ومخزن" %}{% elif val == 'technician' %}{% translate "أوامره وصوره وملاحظاته" %}{% else %}{% translate "حساب أُنشئ سابقاً من «الفريق»" %}{% endif %}</small></span></label>{% endfor %}</div>{{ form.access.errors }}
+<div id="accfields" class="empgrid" style="margin-top:14px">
+<p>{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</p>
+<p>{{ form.password.label_tag }}{{ form.password }}{{ form.password.errors }}</p></div>
+{% if form.user %}<div id="accexisting" style="margin-top:14px">{{ form.user.label_tag }}{{ form.user }}{{ form.user.errors }}</div>{% endif %}
+{% if emp and emp.user %}<p class="muted" style="font-size:.82rem;margin:10px 0 0">{% translate "لإيقاف الحساب استخدم صفحة «الفريق»؛ لا يُحذف شيء من هنا." %}</p>{% endif %}{% endif %}</div>
+<button class="btn amber" style="min-width:160px"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form>
+<style>.empgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.empgrid .wide{grid-column:1/-1}@media(max-width:700px){.empgrid{grid-template-columns:1fr}}
+.empf .card{margin-bottom:16px}.empf p{margin:0 0 14px}.empf label.chk{display:flex;gap:8px;align-items:center;font-weight:600}.empf label.chk input{width:auto}
+.accopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.accopt{display:flex;margin:0;cursor:pointer}.accopt input{position:absolute;opacity:0;pointer-events:none}
+.accopt span{flex:1;padding:12px 14px;border:1.5px solid var(--line2);border-radius:14px;display:flex;flex-direction:column;gap:2px;transition:.12s}.accopt small{color:var(--mute,#8a93a6);font-weight:500}
+.accopt input:checked+span{border-color:var(--amber);background:rgba(251,165,26,.1)}.accopt input:focus-visible+span{outline:2px solid var(--amber)}</style>
+<script>(function(){var f=document.querySelector('.empf'),af=document.getElementById('accfields'),ex=document.getElementById('accexisting');if(!f||!af)return;
+function sync(){var v=(f.querySelector('input[name=access]:checked')||{}).value;af.style.display=(v==='advisor'||v==='technician')?'':'none';if(ex)ex.style.display=v==='existing'?'':'none'}
+f.addEventListener('change',sync);sync()})();</script>{% endblock %}

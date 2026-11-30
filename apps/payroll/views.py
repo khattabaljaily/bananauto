@@ -79,14 +79,22 @@ def home(request):
 @workshop_required(roles=OWNER)
 def employee_save(request, pk=None):
     emp = _emp(request, pk) if pk else None
-    form = EmployeeForm(request.POST or None, instance=emp, workshop=request.workshop)
+    initial = {'access': 'technician'} if request.GET.get('access') == 'technician' and not emp else {}
+    form = EmployeeForm(request.POST or None, instance=emp, workshop=request.workshop, initial=initial)
     if request.method == 'POST' and form.is_valid():
         e = form.save(commit=False)
         e.workshop = request.workshop
         e.save()
+        had = bool(form.account)
+        user = form.apply_access(e)
         audit(request, 'employee_save', e.name, e.get_pay_type_display())
-        return redirect('payroll:home')
-    return render(request, 'form.html', {'form': form, 'title': _('تعديل موظف') if emp else _('موظف جديد')})
+        if user and not had:
+            audit(request, 'team_add', user.display_name(), user.role)
+            messages.success(request, _('أُنشئ حساب الدخول «%(u)s». سلّمه اسم المستخدم وكلمة المرور.') % {'u': user.username})
+        return redirect('payroll:technicians' if (user and user.role == 'technician') or request.POST.get('back') == 'tech' else 'payroll:home')
+    return render(request, 'payroll/employee_form.html', {
+        'form': form, 'emp': emp, 'title': _('تعديل موظف') if emp else _('موظف جديد'),
+        'back_tech': request.GET.get('access') == 'technician' or request.POST.get('back') == 'tech'})
 
 
 # ── advances ─────────────────────────────────────────────────────────────────
@@ -320,6 +328,13 @@ def technicians(request):
                      'avg': round(sum(r['mins']) / len(r['mins'])) if r['mins'] else None,
                      'over': r['over'], 'est': r['est'],
                      'stars': round(sum(r['stars']) / len(r['stars']), 1) if r['stars'] else None, 'rated': len(r['stars']),
+                     'full': round(sum(r['stars']) / len(r['stars'])) if r['stars'] else 0,
                      'open': WorkOrder.objects.filter(workshop=ws, technician=u).exclude(status__in=('delivered', 'cancelled')).count()})
-    rows.sort(key=lambda r: -r['labor'])
-    return render(request, 'payroll/technicians.html', {'rows': rows, 'month': start})
+    rows.sort(key=lambda r: (not r['u'].is_active, -r['labor']))
+    rated = [r['stars'] for r in rows if r['stars'] is not None]
+    totals = {'labor': sum((r['labor'] for r in rows), ZERO), 'orders': sum(r['orders'] for r in rows),
+              'open': sum(r['open'] for r in rows), 'stars': round(sum(rated) / len(rated), 1) if rated else None}
+    prev = date(start.year - (start.month == 1), (start.month - 2) % 12 + 1, 1)
+    this = timezone.localdate().replace(day=1)
+    return render(request, 'payroll/technicians.html', {
+        'rows': rows, 'month': start, 'totals': totals, 'prev': prev, 'next': end if end <= this else None, 'is_this': start == this})
