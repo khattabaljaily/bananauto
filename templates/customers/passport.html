@@ -1,6 +1,6 @@
 {% extends "base_public.html" %}{% load i18n %}{% load money %}{% load static wa %}{% block title %}{% translate "جواز سيارة" %} {{ v.plate }}{% endblock %}
 {% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "جواز السيارة الرقمي" %}</small></div></div>{% endblock %}
-{% block content %}<link rel="stylesheet" href="{% static 'css/passport.css' %}?v=2"><div class="track"><div class="pp">
+{% block content %}<link rel="stylesheet" href="{% static 'css/passport.css' %}?v=3"><div class="track"><div class="pp">
 
 <section class="pp-cover">
 <div class="pp-emb">{% if ws.logo %}<img src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}</div>

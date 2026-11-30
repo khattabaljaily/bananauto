@@ -93,3 +93,7 @@ html[dir=ltr] .pp input[type=date].pi:focus{background-position:right 14px cente
 .pp-field{margin:0 0 14px}
 .pp-call{margin:14px 0 0;text-align:center;color:var(--mute);font-size:.9rem}.pp-call a{color:var(--navy);font-weight:800}
 .pp-foot{text-align:center;color:var(--mute);font-size:.74rem;padding:2px 0 8px;letter-spacing:.04em}
+/* Arabic page: the date text sits at the right edge, the calendar icon stays on the left */
+html[dir=rtl] .pp input[type=date].pi{direction:rtl;text-align:right}
+html[dir=rtl] .pp input[type=date].pi::-webkit-date-and-time-value{text-align:right;direction:rtl}
+html[dir=rtl] .pp input[type=date].pi::-webkit-datetime-edit{display:block;width:100%;text-align:right;padding:0}
