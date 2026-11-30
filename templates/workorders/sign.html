@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "توقيع العميل" %} #{{ order.number }}{% endblock %}{% block content %}
+<div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
+<div class="ohead-t"><h1>{% translate "توقيع العميل" %}</h1><div class="sub">{% translate "أمر شغل" %} #{{ order.number }}</div></div></div>
+<a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a></div>
+<div class="card" style="max-width:640px"><h2>{{ stage_label }}</h2>
+<p class="muted" style="margin:0 0 12px">{% if stage == 'in' %}{% translate "أقرّ أنني سلّمت السيارة للورشة بالحالة المسجلة في فحص الاستلام، وبأن الأغراض الشخصية الظاهرة هي المذكورة." %}{% else %}{% translate "أقرّ أنني استلمت السيارة بعد الإصلاح وفحصتها بحضور مندوب الورشة." %}{% endif %}</p>
+{% if existing %}<p class="msg info">{% translate "يوجد توقيع محفوظ، حفظ توقيع جديد يستبدله." %}</p>{% endif %}
+<form method="post" id="sigf">{% csrf_token %}<input type="hidden" name="image" id="sigimg">
+<p><label>{% translate "اسم الموقّع" %}</label><input name="signer_name" value="{{ existing.signer_name|default:order.customer.name }}" maxlength="120"></p>
+<canvas id="pad" width="800" height="320" style="width:100%;height:auto;aspect-ratio:5/2;background:#fff;border:2px dashed var(--line2);border-radius:14px;touch-action:none;cursor:crosshair"></canvas>
+<p class="muted" id="padhint" style="font-size:.82rem;margin:6px 0 12px">{% translate "ليوقّع العميل بإصبعه أو بالقلم داخل المربع." %}</p>
+<div class="inline"><button type="button" class="btn sec" id="padclear">{% translate "مسح" %}</button><button class="btn amber" id="padsave"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ التوقيع" %}</button></div></form></div>
+<script>(function(){var c=document.getElementById('pad'),x=c.getContext('2d'),down=false,drawn=false;x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0f1b2b';
+function pos(e){var r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+c.addEventListener('pointerdown',function(e){down=true;drawn=true;c.setPointerCapture(e.pointerId);var p=pos(e);x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0]+.1,p[1]+.1);x.stroke();e.preventDefault()});
+c.addEventListener('pointermove',function(e){if(!down)return;var p=pos(e);x.lineTo(p[0],p[1]);x.stroke();e.preventDefault()});
+['pointerup','pointercancel'].forEach(function(n){c.addEventListener(n,function(){down=false})});
+document.getElementById('padclear').onclick=function(){x.clearRect(0,0,c.width,c.height);drawn=false};
+document.getElementById('sigf').onsubmit=function(e){if(!drawn){e.preventDefault();document.getElementById('padhint').style.color='var(--bad)';return}
+var t=document.createElement('canvas');t.width=c.width;t.height=c.height;var g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,t.width,t.height);g.drawImage(c,0,0);document.getElementById('sigimg').value=t.toDataURL('image/png')}})();</script>{% endblock %}

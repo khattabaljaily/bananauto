@@ -63,3 +63,41 @@ class RoadsideRequest(WorkshopOwned):
     def symptom_labels(self):
         labels = dict(SYMPTOMS)
         return [labels[s] for s in self.symptoms if s in labels]
+
+
+class ValetRequest(WorkshopOwned):
+    """The customer asks the workshop to collect the car from them (``pickup``) or bring it back (``delivery``)."""
+    KINDS = [('pickup', _('استلام السيارة من العميل')), ('delivery', _('توصيل السيارة للعميل'))]
+    STATUSES = [('new', _('جديد')), ('scheduled', _('تم تحديد الموعد')), ('on_way', _('السائق في الطريق')),
+                ('done', _('تم التنفيذ')), ('cancelled', _('ملغي'))]
+    vehicle = models.ForeignKey('customers.Vehicle', on_delete=models.CASCADE, related_name='valet_requests')
+    kind = models.CharField(max_length=8, choices=KINDS, default='pickup')
+    token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
+    address = models.CharField(_('العنوان'), max_length=300, blank=True)
+    lat = models.FloatField(null=True, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    preferred_at = models.DateTimeField(_('الموعد المفضل'))
+    note = models.CharField(_('ملاحظة'), max_length=300, blank=True)
+    contact_phone = models.CharField(_('هاتف للتواصل'), max_length=30, blank=True)
+    fee = models.DecimalField(_('رسوم الخدمة'), max_digits=8, decimal_places=2, default=0)   # copied from the workshop at request time
+    status = models.CharField(max_length=10, choices=STATUSES, default='new')
+    driver_name = models.CharField(_('اسم السائق'), max_length=100, blank=True)
+    driver_phone = models.CharField(_('هاتف السائق'), max_length=30, blank=True)
+    order = models.ForeignKey('workorders.WorkOrder', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def is_open(self):
+        return self.status in ('new', 'scheduled', 'on_way')
+
+    @property
+    def has_location(self):
+        return self.lat is not None and self.lng is not None
+
+    @property
+    def maps_url(self):
+        return f'https://www.google.com/maps?q={self.lat:.6f},{self.lng:.6f}' if self.has_location else ''

@@ -1,8 +1,16 @@
 from django.urls import path
-from . import views
+from . import views, views_extra
 
 app_name = 'orders'
 urlpatterns = [
+    path('claims/', views_extra.claims, name='claims'),
+    path('claims/<int:pk>/', views_extra.claim_detail, name='claim'),
+    path('claims/<int:pk>/print/', views_extra.claim_print, name='claim_print'),
+    path('claims/<int:pk>/delete/', views_extra.claim_delete, name='claim_delete'),
+    path('<int:order_pk>/claim/new/', views_extra.claim_create, name='claim_new'),
+    path('<int:pk>/inspect/<str:stage>/', views_extra.inspect, name='inspect'),
+    path('<int:pk>/sign/<str:stage>/', views_extra.sign, name='sign'),
+    path('<int:pk>/sign/<str:stage>/delete/', views_extra.sign_delete, name='sign_delete'),
     path('bays/', views.bays_board, name='bays'),
     path('bays/new/', views.bay_create, name='bay_create'),
     path('bays/assign/', views.bay_assign, name='bay_assign'),

@@ -30,6 +30,16 @@ class Workshop(models.Model):
                                             help_text=_('تظهر للعميل في صفحة الفاتورة العامة والمطبوعة'))
     queue_notifications = models.BooleanField(_('تجهيز رسائل العملاء تلقائياً'), default=True,
                                               help_text=_('عند تغيّر الحالة تُجهَّز رسالة في صندوق الرسائل لتُرسل بنقرة'))
+    # public workshop page (/w/<slug>/) and valet pick-up / delivery
+    slug = models.SlugField(_('رابط صفحة الورشة'), max_length=40, unique=True, null=True, blank=True)
+    public_enabled = models.BooleanField(_('فعّل صفحة الورشة العامة'), default=False)
+    public_about = models.TextField(_('نبذة عن الورشة'), blank=True)
+    public_hours = models.CharField(_('ساعات العمل'), max_length=200, blank=True)
+    public_maps_url = models.URLField(_('رابط الموقع على الخرائط'), max_length=300, blank=True)
+    show_reviews = models.BooleanField(_('اعرض تقييمات العملاء في الصفحة'), default=True)
+    valet_enabled = models.BooleanField(_('فعّل خدمة الاستلام والتوصيل'), default=False)
+    valet_fee = models.DecimalField(_('رسوم الاستلام / التوصيل'), max_digits=8, decimal_places=2, default=0,
+                                    help_text=_('تظهر للعميل قبل الطلب وتُضاف كما هي على أمر الشغل. اتركها 0 للخدمة المجانية'))
     is_active = models.BooleanField(_('نشطة'), default=True)
     # a self-registered workshop waits here until the platform approves it (when the platform setting asks for that)
     approved = models.BooleanField(_('تمت الموافقة'), default=True)
@@ -147,3 +157,13 @@ class Notification(WorkshopOwned):
 
     class Meta:
         ordering = ['status', '-created_at']
+
+
+class PublicService(WorkshopOwned):
+    """One line of the workshop's public price list (``price_text`` is free text such as «من 80» so it never promises a final price)."""
+    name = models.CharField(_('الخدمة'), max_length=120)
+    price_text = models.CharField(_('السعر الإرشادي'), max_length=60, blank=True)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['position', 'id']

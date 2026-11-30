@@ -1,0 +1,35 @@
+{% load i18n static %}{% load money %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% translate "ملف مطالبة تأمين" %} #{{ claim.number }} — {{ ws.name }}</title>
+<style>@font-face{font-family:Cairo;src:url("{% static 'fonts/Cairo-Variable.ttf' %}");font-weight:200 1000}
+@page{size:A4;margin:12mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+:root{--ink:#0f1b2b;--navy:#132539;--mute:#5d6b7e;--line:#dfe4eb;--tint:#f5f7fa;--amber:#f59e0b}
+body{margin:0;background:#e9ecf1;color:var(--ink);font:13px/1.6 Cairo,system-ui,sans-serif}
+.bar{position:sticky;top:0;display:flex;gap:8px;justify-content:center;padding:10px;background:rgba(233,236,241,.92)}.bar a,.bar button{font:inherit;font-weight:700;padding:8px 18px;border-radius:9px;border:1px solid #cfd6e0;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}.bar .go{background:var(--amber);border-color:var(--amber)}
+.sheet{width:210mm;max-width:100%;margin:0 auto 24px;background:#fff;padding:12mm 14mm;box-shadow:0 10px 40px -10px rgba(15,27,43,.25)}
+header{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:3px solid var(--navy);padding-bottom:10px;margin-bottom:12px}
+header img.l{max-height:56px;max-width:140px}h1{margin:0;font-size:1.3rem;color:var(--navy)}h2{margin:16px 0 6px;font-size:1rem;color:var(--navy);border-bottom:1px solid var(--line);padding-bottom:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}.grid div{padding:3px 0;border-bottom:1px dotted var(--line)}.k{display:block;color:var(--mute);font-size:.72rem;font-weight:700}
+table{width:100%;border-collapse:collapse}th{background:var(--navy);color:#fff;text-align:start;padding:6px 8px;font-size:.78rem}td{padding:6px 8px;border-bottom:1px solid var(--line)}tr{break-inside:avoid}.tot td{font-weight:800;background:var(--tint)}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ph figure{margin:0;break-inside:avoid}.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;border:1px solid var(--line)}.ph figcaption{font-size:.74rem;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}.ins{columns:2;column-gap:20px;font-size:.84rem}.ins div{break-inside:avoid}
+.sig{display:flex;gap:30px;flex-wrap:wrap}.sig figure{margin:0;text-align:center}.sig img{height:70px;border-bottom:1px solid var(--ink)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:.78rem;color:var(--mute)}.foot svg{width:84px;height:84px}
+@media print{body{background:#fff}.bar{display:none}.sheet{box-shadow:none;margin:0;width:auto;padding:0}}</style></head><body>
+{% if staff %}<div class="bar"><a href="{% url 'orders:claim' claim.pk %}">{% translate "رجوع" %}</a><button class="go" onclick="print()">{% translate "طباعة / حفظ PDF" %}</button></div>{% endif %}
+<div class="sheet"><header><div><h1>{% translate "ملف مطالبة تأمين" %} #{{ claim.number }}</h1><div style="color:var(--mute)">{{ ws.name }}{% if ws.phone %} · <bdi dir="ltr">{{ ws.phone }}</bdi>{% endif %}{% if ws.address %}<br>{{ ws.address }}{% endif %}{% if ws.tax_number %}<br>{{ ws.tax_number }}{% endif %}</div></div>
+{% if ws.logo %}<img class="l" src="{{ ws.logo.url }}" alt="">{% endif %}</header>
+<div class="grid"><div><span class="k">{% translate "شركة التأمين" %}</span><b>{{ claim.insurer }}</b></div><div><span class="k">{% translate "رقم الوثيقة" %}</span><b>{{ claim.policy_no|default:"—" }}</b></div>
+<div><span class="k">{% translate "رقم المطالبة لدى الشركة" %}</span><b>{{ claim.claim_no|default:"—" }}</b></div><div><span class="k">{% translate "تاريخ الحادث" %}</span><b>{{ claim.incident_date|date:"Y-m-d"|default:"—" }}</b></div>
+<div><span class="k">{% translate "السيارة" %}</span><b>{{ order.vehicle.make }} {{ order.vehicle.model }} {{ order.vehicle.year|default:"" }}</b></div><div><span class="k">{% translate "رقم اللوحة" %}</span><b><bdi dir="ltr">{{ order.vehicle.plate }}</bdi></b></div>
+<div><span class="k">{% translate "رقم الشاسيه" %}</span><b><bdi dir="ltr">{{ order.vehicle.vin|default:"—" }}</bdi></b></div><div><span class="k">{% translate "قراءة العداد (كم)" %}</span><b>{{ order.odometer|default:"—" }}</b></div>
+<div><span class="k">{% translate "المالك" %}</span><b>{{ order.customer.name }}</b></div><div><span class="k">{% translate "أمر الشغل" %}</span><b>#{{ order.number }} · {{ order.created_at|date:"Y-m-d" }}</b></div></div>
+{% if claim.incident_note %}<h2>{% translate "وصف الحادث" %}</h2><p style="margin:0">{{ claim.incident_note|linebreaksbr }}</p>{% endif %}
+<h2>{% translate "الشكوى / الأضرار المسجلة" %}</h2><p style="margin:0">{{ order.complaint|linebreaksbr }}</p>{% if zones %}<p style="margin:6px 0 0"><span class="k">{% translate "المناطق المتأثرة" %}</span>{{ zones|join:"، " }}</p>{% endif %}
+{% for i in inspections %}<h2>{{ i.label }}</h2><div class="ins">{% for title, points in i.groups %}{% for code, label, level in points %}{% if level and level != 'na' %}<div><span class="dot" style="background:{% if level == 'ok' %}#2ee08a{% elif level == 'warn' %}#fba51a{% else %}#ff5a4d{% endif %}"></span>{{ label }}</div>{% endif %}{% endfor %}{% endfor %}</div>{% if i.obj.notes %}<p style="margin:4px 0 0">{{ i.obj.notes }}</p>{% endif %}{% endfor %}
+{% if photos %}<h2>{% translate "صور الأضرار" %}</h2><div class="ph">{% for ph in photos %}<figure><img src="{{ ph.image.url }}" alt=""><figcaption>{{ ph.get_stage_display }}{% if ph.note %} · {{ ph.note }}{% endif %}</figcaption></figure>{% endfor %}</div>{% endif %}
+<h2>{% translate "عرض الإصلاح" %}</h2><table><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "سعر الوحدة" %}</th><th>{% translate "الإجمالي" %}</th></tr>
+{% for i in items %}<tr><td>{{ i.description }}</td><td>{{ i.quantity|floatformat:"-2" }}</td><td>{{ i.unit_price|money }}</td><td>{{ i.total|money }}</td></tr>{% empty %}<tr><td colspan="4" style="color:var(--mute)">{% translate "لم تُسعَّر البنود بعد." %}</td></tr>{% endfor %}
+<tr class="tot"><td colspan="3">{% translate "الإجمالي" %}</td><td>{{ total|money }} {{ ws.currency }}</td></tr></table>
+{% if signatures %}<h2>{% translate "توقيع العميل" %}</h2><div class="sig">{% for s in signatures %}<figure><img src="{{ s.image.url }}" alt=""><figcaption>{{ s.signer_name }} · {{ s.get_stage_display }} · {{ s.created_at|date:"Y-m-d" }}</figcaption></figure>{% endfor %}</div>{% endif %}
+<div class="foot"><span>{% translate "أُنشئ هذا الملف من نظام بنان أوتو. امسح الرمز لفتح النسخة الإلكترونية." %}<br>{{ claim.created_at|date:"Y-m-d" }}</span>{{ qr_svg|safe }}</div></div></body></html>

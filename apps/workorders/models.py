@@ -167,3 +167,60 @@ class ServiceRating(WorkshopOwned):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class Inspection(models.Model):
+    """Structured check of the car when it arrives (``in``) and when it leaves (``out``): one row per order and stage."""
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='inspections')
+    stage = models.CharField(max_length=3, choices=[('in', _('فحص الاستلام')), ('out', _('فحص التسليم'))])
+    results = models.JSONField(default=dict, blank=True)   # {point code: ok | warn | bad | na}
+    fuel = models.CharField(_('مستوى الوقود'), max_length=3, blank=True)
+    notes = models.CharField(_('ملاحظات الفحص'), max_length=500, blank=True)
+    public = models.BooleanField(_('أظهره للعميل في صفحة المتابعة'), default=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('order', 'stage')
+        ordering = ['created_at']
+
+
+class Signature(models.Model):
+    """The customer's drawn signature on the device at the counter: accepts the car's recorded condition (in) or receipt (out)."""
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='signatures')
+    stage = models.CharField(max_length=3, choices=[('in', _('إقرار الاستلام')), ('out', _('إقرار التسليم'))])
+    image = models.ImageField(upload_to='signatures/%Y/%m')
+    signer_name = models.CharField(_('اسم الموقّع'), max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('order', 'stage')
+        ordering = ['created_at']
+
+
+class InsuranceClaim(WorkshopOwned):
+    """Claim file for an insurer: the order's photos, findings and quote packed in one printable / shareable page."""
+    STATUSES = [('draft', _('مسودة')), ('submitted', _('أُرسلت للتأمين')), ('approved', _('وافقت شركة التأمين')),
+                ('rejected', _('رُفضت')), ('paid', _('تم التحصيل'))]
+    number = models.PositiveIntegerField(_('رقم الملف'))
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='claims')
+    insurer = models.CharField(_('شركة التأمين'), max_length=120)
+    policy_no = models.CharField(_('رقم الوثيقة'), max_length=60, blank=True)
+    claim_no = models.CharField(_('رقم المطالبة لدى الشركة'), max_length=60, blank=True)
+    incident_date = models.DateField(_('تاريخ الحادث'), null=True, blank=True)
+    incident_note = models.TextField(_('وصف الحادث'), blank=True)
+    status = models.CharField(_('الحالة'), max_length=10, choices=STATUSES, default='draft')
+    approved_amount = models.DecimalField(_('المبلغ المعتمد'), max_digits=10, decimal_places=2, null=True, blank=True)
+    token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ('workshop', 'number')
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            self.number = next_number(InsuranceClaim, self.workshop)
+        super().save(*args, **kwargs)

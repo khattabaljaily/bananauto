@@ -412,6 +412,7 @@ class DataTableMarkupTests(TestCase):
                  'console/reports.html',   # the platform's monthly revenue table with a totals row, read as a whole
                  'payroll/report.html',    # month tables that are read as a whole, never re-sorted or paged
                  'billing/edit.html',      # the invoice editor: inputs per line, all of them must be submitted
+                 'workorders/claim_print.html',   # an A4 document, not a list
                  'inventory/count.html',   # an entry form: DataTables would drop the typed rows that sit on other pages
                  # account statements (running balance: never re-sorted or paged), the finance summary, cash-box edit rows
                  'finance/statement.html', 'finance/home.html', 'finance/cashboxes.html'}

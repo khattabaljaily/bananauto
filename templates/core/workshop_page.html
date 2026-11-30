@@ -1,0 +1,19 @@
+{% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{{ ws.name }}{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b>{% if ws.address %}<small>{{ ws.address }}</small>{% endif %}</div></div>{% endblock %}
+{% block content %}<div class="track">
+<div class="card"><h2>{{ ws.name }}</h2>{% if avg_show %}<p style="margin:0 0 8px;color:var(--amber);font-size:1.2rem" dir="ltr">★ <b>{{ avg_show }}</b> <span class="muted" style="font-size:.85rem">({{ n }} {% translate "تقييم" %})</span></p>{% endif %}
+{% if ws.public_about %}<p style="margin:0 0 10px">{{ ws.public_about|linebreaksbr }}</p>{% endif %}
+<dl class="kv">{% if ws.public_hours %}<dt>{% translate "ساعات العمل" %}</dt><dd>{{ ws.public_hours }}</dd>{% endif %}{% if ws.phone %}<dt>{% translate "الهاتف" %}</dt><dd><a href="tel:{{ ws.phone }}"><bdi dir="ltr">{{ ws.phone }}</bdi></a></dd>{% endif %}{% if ws.address %}<dt>{% translate "العنوان" %}</dt><dd>{{ ws.address }}</dd>{% endif %}</dl>
+<div class="inline" style="margin-top:10px">{% if ws.phone %}<a class="btn" href="tel:{{ ws.phone }}"><svg class="ico"><use href="#i-send"/></svg>{% translate "اتصل بنا" %}</a>{% endif %}{% if ws.public_maps_url %}<a class="btn sec" href="{{ ws.public_maps_url }}" target="_blank" rel="noopener">{% translate "الموقع على الخريطة" %}</a>{% endif %}</div></div>
+{% if services %}<div class="card"><h2>{% translate "خدماتنا" %}</h2>{% for s in services %}<div class="row" style="padding:7px 0;border-top:1px solid var(--line)"><span>{{ s.name }}</span><b>{{ s.price_text }}</b></div>{% endfor %}<p class="muted" style="font-size:.78rem;margin:8px 0 0">{% translate "الأسعار إرشادية، والسعر النهائي بعد الفحص وموافقتك." %}</p></div>{% endif %}
+<div class="card" id="book"><h2>{% translate "احجز موعداً" %}</h2>
+{% if booked %}<div class="msg success">{% translate "وصل طلبك، سنتواصل معك لتأكيد الموعد." %}</div>{% endif %}{% if error %}<div class="msg error">{{ error }}</div>{% endif %}
+<form method="post">{% csrf_token %}<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0" aria-hidden="true">
+<p><label>{% translate "الاسم" %}</label><input name="name" required maxlength="200" value="{{ post.name }}"></p>
+<p><label>{% translate "رقم الهاتف / واتساب" %}</label><input name="phone" required maxlength="30" dir="ltr" style="text-align:end" inputmode="tel" value="{{ post.phone }}"></p>
+<p><label>{% translate "رقم اللوحة" %}</label><input name="plate" required maxlength="20" dir="ltr" style="text-align:end" value="{{ post.plate }}"></p>
+<p><label>{% translate "التاريخ المفضل" %}</label><input type="date" name="preferred_date" required min="{{ today|date:'Y-m-d' }}" value="{{ post.preferred_date }}"></p>
+<p><label>{% translate "ملاحظة (اختياري)" %}</label><input name="note" maxlength="200" value="{{ post.note }}"></p>
+<button class="btn amber block" style="padding:13px">{% translate "أرسل طلب الحجز" %}</button></form></div>
+{% if reviews %}<div class="card"><h2>{% translate "آراء عملائنا" %}</h2>{% for r in reviews %}<div style="padding:8px 0;border-top:1px solid var(--line)"><span style="color:var(--amber)" dir="ltr">{% for n in "12345" %}{% if forloop.counter <= r.stars %}★{% else %}☆{% endif %}{% endfor %}</span> <span class="muted" style="font-size:.78rem">{{ r.created_at|date:"Y-m-d" }}</span><p style="margin:2px 0 0">{{ r.comment }}</p></div>{% endfor %}</div>{% endif %}
+</div>{% endblock %}

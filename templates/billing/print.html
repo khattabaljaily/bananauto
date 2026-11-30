@@ -141,6 +141,7 @@ footer .note{color:var(--ink);font-weight:700;margin-top:2px}
 </div>
 
 <div class="spacer"></div>
+{% for sg in signatures %}{% if sg.stage == 'out' %}<div style="margin-top:6mm;break-inside:avoid"><span class="k">{{ L.received_by }}</span><img src="{{ sg.image.url }}" alt="" style="height:60px;display:block;border-bottom:1px solid var(--ink)"><small style="color:var(--mute)">{{ sg.signer_name }} · {{ sg.created_at|date:"Y-m-d" }}</small></div>{% endif %}{% endfor %}
 <footer><div class="qr">{{ qr_svg|safe }}</div>
   <div class="m"><div class="ty">{{ L.thanks }}</div>{{ L.scan }}{% if ws.invoice_footer %}<div class="note">{{ ws.invoice_footer }}</div>{% endif %}</div></footer>
 <div class="fine"><span>{{ ws.name }}{% if ws.phone %} · <bdi dir="ltr">{{ ws.phone }}</bdi>{% endif %}</span><span class="num">{{ title }} #{{ invoice.number }} · {{ invoice.issued_at|date:"Y-m-d" }}</span></div>

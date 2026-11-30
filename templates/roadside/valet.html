@@ -1,0 +1,21 @@
+{% extends "base_public.html" %}{% load i18n %}{% load static %}{% load money %}{% block title %}{% translate "استلام وتوصيل السيارة" %}{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "استلام وتوصيل السيارة" %}</small></div></div>{% endblock %}
+{% block content %}<div class="track">
+<div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}<p class="muted" style="margin:8px 0 0">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</p></div>
+<form method="post" class="card" style="margin-top:16px">{% csrf_token %}<h2>{% translate "نأتي إليك ونعيد سيارتك" %}</h2>
+{% if error %}<div class="msg error">{{ error }}</div>{% endif %}{% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
+<div class="valopts"><label class="vopt"><input type="radio" name="kind" value="pickup" {% if kind != 'delivery' %}checked{% endif %}><span>{% translate "استلام السيارة من العميل" %}</span></label><label class="vopt"><input type="radio" name="kind" value="delivery" {% if kind == 'delivery' %}checked{% endif %}><span>{% translate "توصيل السيارة للعميل" %}</span></label></div>
+<div class="card tight" style="margin:0 0 14px;border-color:rgba(251,165,26,.55)"><b>{% translate "رسوم الخدمة" %}:</b> {% if fee > 0 %}<b style="color:var(--amber)">{{ fee|money }} {{ ws.currency }}</b> <span class="muted">— {% translate "تُضاف كما هي على فاتورتك، بلا أي زيادة." %}</span>{% else %}<b style="color:var(--ok,#2ee08a)">{% translate "مجانية" %}</b>{% endif %}</div>
+<p><label>{% translate "العنوان" %}</label><input name="address" required maxlength="300" value="{{ form.address.value|default:'' }}" placeholder="{% translate "المنطقة، الشارع، أقرب معلم" %}">{{ form.address.errors }}</p>
+<input type="hidden" name="lat" id="f_lat" value="{{ form.lat.value|default:'' }}"><input type="hidden" name="lng" id="f_lng" value="{{ form.lng.value|default:'' }}">
+<button type="button" class="btn sec block" id="geoBtn" style="margin-bottom:14px">📍 {% translate "استخدم موقعي الحالي" %}</button><p class="muted" id="geoTxt" style="font-size:.82rem;margin:-8px 0 14px"></p>
+<p><label>{% translate "الموعد المفضل" %}</label><input type="datetime-local" name="preferred_at" required min="{{ min_at }}" value="{{ form.preferred_at.value|default:'' }}">{{ form.preferred_at.errors }}</p>
+<p><label>{% translate "ملاحظة (اختياري)" %}</label><textarea name="note" rows="2" maxlength="300">{{ form.note.value|default:"" }}</textarea></p>
+<p><label>{% translate "هاتف للتواصل" %}</label><input name="phone" value="{{ form.phone.value|default:'' }}" dir="ltr" style="text-align:end" inputmode="tel"></p>
+<button class="btn amber block" style="padding:14px;font-size:1.05rem">{% translate "أرسل الطلب" %}</button>
+<p class="muted" style="font-size:.8rem;text-align:center;margin:10px 0 0">{% translate "سنؤكد الموعد معك برسالة قبل التنفيذ." %}</p></form></div>
+<style>.valopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.vopt{display:flex;margin:0;cursor:pointer}.vopt input{position:absolute;opacity:0;pointer-events:none}
+.vopt span{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:8px 12px;border:1.5px solid var(--line2);border-radius:14px;font-weight:700;font-size:.9rem;line-height:1.35}
+.vopt input:checked+span{border-color:var(--amber);background:rgba(251,165,26,.12);color:var(--ink)}</style>
+<script>(function(){var f=function(i){return document.getElementById(i)};f('geoBtn').addEventListener('click',function(){var t=f('geoTxt');if(!navigator.geolocation){t.textContent='{% translate "تعذّر تحديد الموقع، اكتب العنوان." %}';return}t.textContent='…';
+navigator.geolocation.getCurrentPosition(function(p){f('f_lat').value=p.coords.latitude.toFixed(6);f('f_lng').value=p.coords.longitude.toFixed(6);t.textContent='✅ {% translate "تم تحديد موقعك" %}'},function(){t.textContent='{% translate "تعذّر تحديد الموقع، اكتب العنوان." %}'},{enableHighAccuracy:true,timeout:15000})})})();</script>{% endblock %}

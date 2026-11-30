@@ -1,0 +1,11 @@
+{% extends "base_public.html" %}{% load i18n %}{% load static %}{% load money %}{% block title %}{% translate "حالة طلب الاستلام والتوصيل" %}{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "استلام وتوصيل السيارة" %}</small></div></div>{% endblock %}
+{% block content %}{% if req.is_open %}<meta http-equiv="refresh" content="30">{% endif %}<div class="track">
+<div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}</div>
+<div class="card" style="margin-top:16px"><h2>{{ req.get_kind_display }}</h2>
+<p><span class="badge {% if req.status == 'new' %}received{% elif req.status == 'cancelled' %}cancelled{% elif req.status == 'done' %}ready{% else %}in_progress{% endif %}">{{ req.get_status_display }}</span></p>
+<dl class="kv"><dt>{% translate "الموعد" %}</dt><dd>{{ req.preferred_at|date:"Y-m-d H:i" }}</dd><dt>{% translate "العنوان" %}</dt><dd>{{ req.address }}</dd>
+<dt>{% translate "رسوم الخدمة" %}</dt><dd>{% if req.fee > 0 %}{{ req.fee|money }} {{ ws.currency }}{% else %}{% translate "مجانية" %}{% endif %}</dd>{% if req.driver_name %}<dt>{% translate "السائق" %}</dt><dd>{{ req.driver_name }}{% if req.driver_phone %} · <a href="tel:{{ req.driver_phone }}"><bdi dir="ltr">{{ req.driver_phone }}</bdi></a>{% endif %}</dd>{% endif %}</dl>
+{% if req.status == 'new' %}<p class="muted" style="font-size:.86rem">{% translate "وصل طلبك، سنؤكد الموعد معك قريباً." %}</p>{% endif %}
+{% if req.status == 'new' or req.status == 'scheduled' %}<form method="post" onsubmit="return confirm('{% translate "إلغاء الطلب؟" %}')">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn sec block">{% translate "إلغاء الطلب" %}</button></form>{% endif %}</div>
+{% if ws.phone %}<a class="btn block" href="tel:{{ ws.phone }}"><svg class="ico"><use href="#i-send"/></svg>{% translate "اتصل بالورشة" %}</a>{% endif %}</div>{% endblock %}

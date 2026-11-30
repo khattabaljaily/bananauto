@@ -20,6 +20,7 @@ from apps.inventory.models import apply_stock_delta, move_stock, order_parts
 from . import ai
 from .forms import ExtraItemForm, ItemForm, PhotoForm, WorkOrderForm
 from .models import AiRequest, Bay, Diagnosis, OrderPhoto, ServiceRating, WorkOrder, WorkOrderItem, pipeline_steps
+from .views_extra import inspection_context
 from .warranty import active_warranties
 from .zones import ZONE_LABELS, clean_zones
 
@@ -101,6 +102,9 @@ def order_detail(request, pk):
         'warranties': active_warranties(o.vehicle)[:6],
         'packages': [p for p in o.customer.packages.select_related('package') if p.is_valid],
         'rating': getattr(o, 'rating', None),
+        'inspections': inspection_context(o),
+        'sig_rows': [(st, lab, next((sg for sg in o.signatures.all() if sg.stage == st), None)) for st, lab in (('in', _('إقرار الاستلام')), ('out', _('إقرار التسليم')))],
+        'claims': list(o.claims.all()),
     })
 
 
@@ -286,6 +290,7 @@ def track(request, token):
         'order': o, 'items': [i for i in items if i.approval == 'approved'],
         'extras': [i for i in items if i.approval == 'pending'], 'declined': [i for i in items if i.approval == 'declined'],
         'photos': o.photos.filter(public=True), 'rating': getattr(o, 'rating', None),
+        'inspections': [i for i in inspection_context(o) if i['obj'].public], 'sigs': {sg.stage: sg for sg in o.signatures.all()},
         'steps': pipeline_steps(o.status)})
 
 

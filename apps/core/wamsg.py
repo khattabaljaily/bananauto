@@ -37,3 +37,15 @@ def sos_text(status, plate, shop, driver='', eta_url=''):
         'closed': _('تم إغلاق طلب المساعدة لسيارتك {plate}. نتمنى لك السلامة. {shop}'),
     }
     return texts[status].format(plate=plate, shop=shop, driver=driver, url=eta_url)
+
+
+def valet_text(status, kind, plate, shop, when='', driver='', url=''):
+    pick = kind == 'pickup'
+    texts = {
+        'scheduled': _('تم تأكيد موعد استلام سيارتك {plate} من {shop}: {when}.\n{url}') if pick else
+                     _('تم تأكيد موعد توصيل سيارتك {plate} من {shop}: {when}.\n{url}'),
+        'on_way': _('السائق {driver} في الطريق لاستلام سيارتك {plate}.\n{url}') if pick else
+                  _('السائق {driver} في الطريق لتوصيل سيارتك {plate}.\n{url}'),
+        'done': _('تم استلام سيارتك {plate} وهي الآن في {shop}.') if pick else _('تم توصيل سيارتك {plate}. شكراً لثقتك بـ {shop}.'),
+    }
+    return texts[status].format(plate=plate, shop=shop, when=when, driver=driver, url=url)

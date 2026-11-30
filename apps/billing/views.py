@@ -33,7 +33,7 @@ INVOICE_LABELS = {
     'payments': gettext_noop('الدفعات'), 'order': gettext_noop('أمر شغل'), 'method': gettext_noop('الطريقة'),
     'vin': gettext_noop('رقم الشاسيه'), 'odometer': gettext_noop('قراءة العداد (كم)'),
     'st_paid': gettext_noop('مدفوعة'), 'st_partial': gettext_noop('مدفوعة جزئياً'),
-    'st_unpaid': gettext_noop('غير مدفوعة'), 'thanks': gettext_noop('شكراً لثقتكم'), 'st_cancelled': gettext_noop('ملغاة'),
+    'st_unpaid': gettext_noop('غير مدفوعة'), 'thanks': gettext_noop('شكراً لثقتكم'), 'received_by': gettext_noop('توقيع المستلم'), 'st_cancelled': gettext_noop('ملغاة'),
     'revised': gettext_noop('نسخة معدّلة'),
 }
 
@@ -110,6 +110,7 @@ def invoice_print(request, pk):
     L = _labels(mode)
     return render(request, 'billing/print.html', {
         'invoice': inv, 'ws': inv.workshop, 'items': inv.order.items.filter(approval='approved'), 'payments': payments,
+        'signatures': list(inv.order.signatures.all()),
         'qr_svg': buf.getvalue().decode(), 'L': L, 'mode': mode, 'rtl': mode != 'en', 'status': status,
         'status_label': L['st_' + status], 'title': INVOICE_LABELS['invoice'] if mode == 'ar' else _en(INVOICE_LABELS['invoice'])})
 

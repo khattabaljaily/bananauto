@@ -15,11 +15,12 @@ def nav_counts(request):
     from django.db.models import F
     from apps.customers.models import BookingRequest
     from apps.inventory.models import Part
-    from apps.roadside.models import RoadsideRequest
+    from apps.roadside.models import RoadsideRequest, ValetRequest
     from .models import Notification
     ctx = {'nav_new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count(),
             'nav_low_stock': Part.objects.filter(workshop=ws, quantity__lte=F('min_quantity')).count(),
             'nav_sos': RoadsideRequest.objects.filter(workshop=ws, status='new').count(),
+            'nav_valet': ValetRequest.objects.filter(workshop=ws, status='new').count(),
             'nav_notif': Notification.objects.filter(workshop=ws, status='pending').count()}
     ctx['nav_group_cust'] = ctx['nav_new_bookings'] + ctx['nav_notif']
     return ctx
