@@ -1326,3 +1326,5 @@ html.day .bubble{background:#f4f6f9}html.day .bubble.mine{background:var(--amber
 .sos-pin i{display:block;width:30px;height:30px;margin:2px 0 0;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c,#ff5a4d);border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.45);position:relative}
 .sos-pin i:after{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
 .leaflet-container{font-family:inherit}.sos-map .leaflet-popup-content a{color:#1d6fd6}
+
+.vedit{margin-inline-start:8px;font-size:.78rem;font-weight:700;color:var(--amber);text-decoration:none;white-space:nowrap}.vedit:hover{text-decoration:underline}

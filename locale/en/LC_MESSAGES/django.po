@@ -7405,3 +7405,24 @@ msgstr "Car details saved."
 
 msgid "تم حفظ بيانات العميل."
 msgstr "Customer details saved."
+
+msgid "جواز السيارة"
+msgstr "Car Passport"
+
+msgid "بيانات السيارة"
+msgstr "Car details"
+
+msgid "الورشة المُصدِرة"
+msgstr "Issuing workshop"
+
+msgid "الفحص الصحي"
+msgstr "Health check"
+
+msgid "الضمانات والموعد القادم"
+msgstr "Warranties and next service"
+
+msgid "ضمان حتى"
+msgstr "Warranty until"
+
+msgid "لا يوجد سجل بعد. ستُختم هنا كل زيارة بعد تسليم السيارة."
+msgstr "No record yet. Every visit will be stamped here after the car is delivered."

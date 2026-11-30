@@ -139,6 +139,15 @@ def reminder_send(request, pk):
     return redirect(wa_url(v.customer.phone, reminder_text(v.customer.name, v.plate, shop.name), shop.phone_country_code))
 
 
+def _mrz(v):
+    """Decorative machine-readable strip for the passport page: two 36-character lines, Latin letters and digits only."""
+    def clean(x):
+        return ''.join(ch for ch in str(x or '').upper() if ch.isascii() and ch.isalnum())
+    l1 = f"V<{clean(v.plate)}<<{clean(v.make)}<{clean(v.model)}".ljust(36, '<')[:36]
+    l2 = f"{v.pk:08d}<{clean(v.year)}<{clean(v.color)}".ljust(36, '<')[:36]
+    return [l1, l2]
+
+
 def passport(request, token):
     """Public digital car passport (opened from the QR sticker): history, health score, next service, booking."""
     v = get_object_or_404(Vehicle.objects.select_related('customer', 'workshop'), token=token)
@@ -157,7 +166,7 @@ def passport(request, token):
     return render(request, 'customers/passport.html', {
         'v': v, 'ws': v.workshop, 'score': score, 'label': label, 'reasons': reasons, 'history': history,
         'booked': request.GET.get('booked'), 'today': today, 'warranties': active_warranties(v),
-        'dash': round(score * 3.14159 * 2 * 52 / 100, 1), 'circ': round(3.14159 * 2 * 52, 1)})
+        'mrz': _mrz(v), 'dash': round(score * 3.14159 * 2 * 52 / 100, 1), 'circ': round(3.14159 * 2 * 52, 1)})
 
 
 @workshop_required(roles=STAFF)

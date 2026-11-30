@@ -1,23 +1,62 @@
 {% extends "base_public.html" %}{% load i18n %}{% load money %}{% load static wa %}{% block title %}{% translate "جواز سيارة" %} {{ v.plate }}{% endblock %}
 {% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "جواز السيارة الرقمي" %}</small></div></div>{% endblock %}
-{% block content %}<div class="track">
-<div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}<p class="muted" style="margin:8px 0 0">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</p></div>
-<a class="btn danger block" style="margin-top:16px;padding:13px" href="{% url 'sos' v.token %}"><svg class="ico"><use href="#i-alert"/></svg>{% translate "تعطلت في الطريق؟ اطلب المساعدة" %}</a>
-{% if ws.valet_enabled %}<a class="btn amber block" style="margin-top:10px;padding:13px" href="{% url 'valet' v.token %}"><svg class="ico"><use href="#i-send"/></svg>{% translate "نستلم سيارتك ونوصلها لك" %} · {% if ws.valet_fee > 0 %}{{ ws.valet_fee|money }} {{ ws.currency }}{% else %}{% translate "مجاناً" %}{% endif %}</a>{% endif %}
-{% if warranties %}<div class="card"><h2>{% translate "ضماناتك السارية" %}</h2>{% for w, ends in warranties %}<div class="row" style="padding:6px 0"><span>{{ w.description }}</span><b>{% translate "حتى" %} {{ ends|date:"Y-m-d" }}</b></div>{% endfor %}</div>{% endif %}
-<div class="card hcard" style="margin-top:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-<svg viewBox="0 0 120 120" width="120" height="120" style="flex:none"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/>
-<circle cx="60" cy="60" r="52" fill="none" stroke="{% if score >= 65 %}var(--navy){% elif score >= 40 %}var(--amber){% else %}var(--bad){% endif %}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ dash }} {{ circ }}" transform="rotate(-90 60 60)"/>
-<text x="60" y="58" text-anchor="middle" font-size="30" font-weight="800" fill="var(--navy)" font-family="Cairo">{{ score }}</text><text x="60" y="78" text-anchor="middle" font-size="11" fill="var(--slate)">{% translate "من 100" %}</text></svg>
-<div style="flex:1;min-width:180px"><h2 style="margin-bottom:4px">{% translate "صحة السيارة:" %} {{ label }}</h2>
-{% for r in reasons %}<div class="muted">• {{ r }}</div>{% empty %}<div class="muted">{% translate "لا توجد ملاحظات، استمر على الصيانة الدورية." %}</div>{% endfor %}</div></div>
-{% if v.next_service_date %}<div class="card"><h2>{% translate "الصيانة القادمة" %}</h2><b>{{ v.next_service_date|date:"Y-m-d" }}</b>{% if v.next_service_km %} <span class="muted">{% translate "أو عند" %} {{ v.next_service_km }} {% translate "كم" %}</span>{% endif %}</div>{% endif %}
-<div class="card"><h2>{% translate "سجل الصيانة" %}</h2>{% for o in history %}<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row"><b>{{ o.created_at|date:"Y-m-d" }}</b><span class="muted">{% if o.odometer %}{{ o.odometer }} {% translate "كم" %}{% endif %}</span></div>
-<div class="muted" style="font-size:.88rem">{% for i in o.billable_items %}{{ i.description }}{% if not forloop.last %} · {% endif %}{% empty %}{{ o.complaint }}{% endfor %}</div></div>
-{% empty %}<div class="empty">{% translate "لا يوجد سجل بعد." %}</div>{% endfor %}</div>
-<div class="card"><h2>{% translate "احجز موعداً" %}</h2>
-{% if booked %}<div class="msg">{% translate "وصل طلبك، سنتواصل معك لتأكيد الموعد." %}</div>{% endif %}
-<form method="post">{% csrf_token %}<p><label>{% translate "التاريخ المفضل" %}</label><input type="date" name="preferred_date" min="{{ today|date:'Y-m-d' }}" required></p>
-<p><label>{% translate "ملاحظة (اختياري)" %}</label><input name="note" maxlength="300" placeholder="{% translate "مثال: تغيير زيت وفحص فرامل" %}"></p><button class="btn amber block">{% translate "إرسال الطلب" %}</button></form>
-{% if ws.phone %}<p class="muted" style="margin:12px 0 0;text-align:center">{% translate "أو تواصل مباشرة:" %} <a href="tel:{{ ws.phone }}"><bdi dir="ltr">{{ ws.phone }}</bdi></a></p>{% endif %}</div>
-</div>{% endblock %}
+{% block content %}<link rel="stylesheet" href="{% static 'css/passport.css' %}?v=2"><div class="track"><div class="pp">
+
+<section class="pp-cover">
+<div class="pp-emb">{% if ws.logo %}<img src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}</div>
+<div class="pp-en">VEHICLE PASSPORT</div><h1>{% translate "جواز السيارة" %}</h1><div class="pp-ws">{{ ws.name }}</div>
+<div class="pp-plate">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}</div>
+<div class="pp-car">{{ v.make }} {{ v.model }}{% if v.year %}<small>{{ v.year }}</small>{% endif %}</div>
+</section>
+
+<div class="pp-acts">
+<a class="pp-btn pp-sos" href="{% url 'sos' v.token %}"><svg class="ico"><use href="#i-alert"/></svg>{% translate "تعطلت في الطريق؟ اطلب المساعدة" %}</a>
+{% if ws.valet_enabled %}<a class="pp-btn pp-valet" href="{% url 'valet' v.token %}"><svg class="ico"><use href="#i-send"/></svg><span>{% translate "نستلم سيارتك ونوصلها لك" %} · <small>{% if ws.valet_fee > 0 %}{{ ws.valet_fee|money }} {{ ws.currency }}{% else %}{% translate "مجاناً" %}{% endif %}</small></span></a>{% endif %}
+</div>
+
+<section class="pp-page">
+<header class="pp-ph"><h2>{% translate "بيانات السيارة" %}</h2><span class="pp-no">N° {{ v.pk|stringformat:"06d" }}</span></header>
+<dl class="pp-dl">
+<div><dt>{% translate "الماركة" %}</dt><dd>{{ v.make|default:"—" }}</dd></div>
+<div><dt>{% translate "الموديل" %}</dt><dd>{{ v.model|default:"—" }}</dd></div>
+<div><dt>{% translate "سنة الصنع" %}</dt><dd>{{ v.year|default:"—" }}</dd></div>
+<div><dt>{% translate "اللون" %}</dt><dd>{{ v.color|default:"—" }}</dd></div>
+<div><dt>{% translate "رقم اللوحة" %}</dt><dd><bdi dir="ltr">{{ v.plate }}</bdi></dd></div>
+<div><dt>{% translate "الورشة المُصدِرة" %}</dt><dd>{{ ws.name }}</dd></div>
+</dl>
+<div class="pp-mrz" aria-hidden="true">{% for l in mrz %}<div>{{ l }}</div>{% endfor %}</div>
+</section>
+
+<section class="pp-page">
+<header class="pp-ph"><h2>{% translate "الفحص الصحي" %}</h2></header>
+<div class="pp-health">
+<svg viewBox="0 0 120 120" width="112" height="112"><circle cx="60" cy="60" r="52" fill="none" stroke="#e3d9bd" stroke-width="10"/>
+<circle cx="60" cy="60" r="52" fill="none" stroke="{% if score >= 65 %}#2b7a4b{% elif score >= 40 %}#d8a21f{% else %}#b5382e{% endif %}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ dash }} {{ circ }}" transform="rotate(-90 60 60)"/>
+<text class="pp-ring-t" x="60" y="62" text-anchor="middle" font-size="32" font-weight="800" fill="#0e2238">{{ score }}</text><text class="pp-ring-t" x="60" y="82" text-anchor="middle" font-size="11" fill="#6f6a5c">{% translate "من 100" %}</text></svg>
+<div style="flex:1;min-width:170px"><h3>{% translate "صحة السيارة:" %} {{ label }}</h3>
+{% for r in reasons %}<div class="pp-r">• {{ r }}</div>{% empty %}<div class="pp-r">{% translate "لا توجد ملاحظات، استمر على الصيانة الدورية." %}</div>{% endfor %}</div></div>
+</section>
+
+{% if warranties or v.next_service_date %}<section class="pp-page">
+<header class="pp-ph"><h2>{% translate "الضمانات والموعد القادم" %}</h2></header><div class="pp-tickets">
+{% if v.next_service_date %}<div class="pp-ticket pp-next"><span>{% translate "الصيانة القادمة" %}{% if v.next_service_km %} <small>({% translate "أو عند" %} {{ v.next_service_km }} {% translate "كم" %})</small>{% endif %}</span><b><bdi dir="ltr">{{ v.next_service_date|date:"Y-m-d" }}</bdi></b></div>{% endif %}
+{% for w, ends in warranties %}<div class="pp-ticket"><span>{{ w.description }}</span><b>{% translate "ضمان حتى" %} <bdi dir="ltr">{{ ends|date:"Y-m-d" }}</bdi></b></div>{% endfor %}</div>
+</section>{% endif %}
+
+<section class="pp-page">
+<header class="pp-ph"><h2>{% translate "سجل الصيانة" %}</h2></header>
+{% for o in history %}<div class="pp-visit"><div class="pp-stamp"><span class="d">{{ o.created_at|date:"d/m" }}</span><span class="y">{{ o.created_at|date:"Y" }}</span>{% if o.odometer %}<span class="k">{{ o.odometer }} {% translate "كم" %}</span>{% endif %}</div>
+<div class="pp-items">{% for i in o.billable_items %}<b>{% if forloop.first %}{{ i.description }}{% endif %}</b>{% if not forloop.first %}<span>{{ i.description }}{% if not forloop.last %} · {% endif %}</span>{% endif %}{% empty %}<b>{{ o.complaint }}</b>{% endfor %}</div></div>
+{% empty %}<div class="pp-empty"><div class="big">🔖</div>{% translate "لا يوجد سجل بعد. ستُختم هنا كل زيارة بعد تسليم السيارة." %}</div>{% endfor %}
+</section>
+
+<section class="pp-page">
+<header class="pp-ph"><h2>{% translate "احجز موعداً" %}</h2></header>
+{% if booked %}<div class="pp-msg">{% translate "وصل طلبك، سنتواصل معك لتأكيد الموعد." %}</div>{% endif %}
+<form method="post">{% csrf_token %}<div class="pp-field"><label for="pd">{% translate "التاريخ المفضل" %}</label><input id="pd" class="pi" type="date" name="preferred_date" min="{{ today|date:'Y-m-d' }}" required></div>
+<div class="pp-field"><label for="pn">{% translate "ملاحظة (اختياري)" %}</label><input id="pn" class="pi" name="note" maxlength="300" placeholder="{% translate "مثال: تغيير زيت وفحص فرامل" %}"></div>
+<button class="pp-btn pp-valet">{% translate "إرسال الطلب" %}</button></form>
+{% if ws.phone %}<p class="pp-call">{% translate "أو تواصل مباشرة:" %} <a href="tel:{{ ws.phone }}"><bdi dir="ltr">{{ ws.phone }}</bdi></a></p>{% endif %}
+</section>
+<div class="pp-foot">{{ ws.name }} · {% translate "بنان أوتو" %}</div>
+</div></div>{% endblock %}
