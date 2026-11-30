@@ -21,6 +21,7 @@ from . import ai
 from .forms import ExtraItemForm, ItemForm, PhotoForm, WorkOrderForm
 from .models import AiRequest, Bay, Diagnosis, OrderPhoto, ServiceRating, WorkOrder, WorkOrderItem, pipeline_steps
 from .views_extra import inspection_context
+from .views_tech import back
 from .warranty import active_warranties
 from .zones import ZONE_LABELS, clean_zones
 
@@ -103,6 +104,7 @@ def order_detail(request, pk):
         'packages': [p for p in o.customer.packages.select_related('package') if p.is_valid],
         'rating': getattr(o, 'rating', None),
         'inspections': inspection_context(o),
+        'order_notes': list(o.notes.select_related('user')),
         'sig_rows': [(st, lab, next((sg for sg in o.signatures.all() if sg.stage == st), None)) for st, lab in (('in', _('إقرار الاستلام')), ('out', _('إقرار التسليم')))],
         'claims': list(o.claims.all()),
     })
@@ -261,7 +263,7 @@ def set_status(request, pk):
     new = request.POST.get('status')
     if new in dict(WorkOrder.STATUSES):
         _apply_status(o, new, request)
-    return redirect('orders:detail', pk=o.pk)
+    return back(request, o)
 
 
 def track(request, token):
@@ -375,7 +377,7 @@ def photo_add(request, pk):
                                       public=form.cleaned_data['public'])
     else:
         messages.error(request, _('ارفع صورة صحيحة.'))
-    return redirect('orders:detail', pk=o.pk)
+    return back(request, o)
 
 
 @workshop_required

@@ -106,7 +106,7 @@ class ExtraItemForm(ItemForm):
 
 
 class PhotoForm(forms.Form):
-    image = forms.ImageField(label=_('صورة'))
+    image = forms.ImageField(label=_('صورة'), widget=forms.ClearableFileInput(attrs={'accept': 'image/*'}))
     stage = forms.ChoiceField(label=_('المرحلة'), choices=OrderPhoto.STAGES, required=False)
     public = forms.BooleanField(label=_('أظهرها للعميل في صفحة المتابعة'), required=False)
     note = forms.CharField(label=_('ملاحظة'), max_length=200, required=False,

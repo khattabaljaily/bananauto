@@ -1,6 +1,6 @@
 {% extends "base_public.html" %}{% load i18n %}{% load money %}{% load static wa %}{% block title %}{% translate "جواز سيارة" %} {{ v.plate }}{% endblock %}
 {% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "جواز السيارة الرقمي" %}</small></div></div>{% endblock %}
-{% block content %}<link rel="stylesheet" href="{% static 'css/passport.css' %}?v=3"><div class="track"><div class="pp">
+{% block content %}<link rel="stylesheet" href="{% static 'css/passport.css' %}?v=4"><div class="track"><div class="pp">
 
 <section class="pp-cover">
 <div class="pp-emb">{% if ws.logo %}<img src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}</div>
@@ -30,10 +30,10 @@
 <section class="pp-page">
 <header class="pp-ph"><h2>{% translate "الفحص الصحي" %}</h2></header>
 <div class="pp-health">
-<svg viewBox="0 0 120 120" width="112" height="112"><circle cx="60" cy="60" r="52" fill="none" stroke="#e3d9bd" stroke-width="10"/>
+<svg viewBox="0 0 120 120" width="128" height="128"><circle cx="60" cy="60" r="52" fill="none" stroke="#e3d9bd" stroke-width="10"/>
 <circle cx="60" cy="60" r="52" fill="none" stroke="{% if score >= 65 %}#2b7a4b{% elif score >= 40 %}#d8a21f{% else %}#b5382e{% endif %}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ dash }} {{ circ }}" transform="rotate(-90 60 60)"/>
 <text class="pp-ring-t" x="60" y="62" text-anchor="middle" font-size="32" font-weight="800" fill="#0e2238">{{ score }}</text><text class="pp-ring-t" x="60" y="82" text-anchor="middle" font-size="11" fill="#6f6a5c">{% translate "من 100" %}</text></svg>
-<div style="flex:1;min-width:170px"><h3>{% translate "صحة السيارة:" %} {{ label }}</h3>
+<div class="pp-hbody"><h3>{% translate "صحة السيارة:" %} {{ label }}</h3>
 {% for r in reasons %}<div class="pp-r">• {{ r }}</div>{% empty %}<div class="pp-r">{% translate "لا توجد ملاحظات، استمر على الصيانة الدورية." %}</div>{% endfor %}</div></div>
 </section>
 

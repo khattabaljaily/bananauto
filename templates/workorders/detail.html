@@ -54,6 +54,11 @@
 <form method="post" action="{% url 'orders:extra_add' order.pk %}" class="inline itemform">{% csrf_token %}{% include "workorders/_itemfields.html" with form=extra_form uid="extra" %}{{ extra_form.photo }}<button class="btn amber"><svg class="ico"><use href="#i-send"/></svg>{% translate "أرسل للموافقة" %}</button></form>
 <p class="muted" style="font-size:.82rem">{% translate "لا يدخل البند في الإجمالي حتى يوافق العميل من رابط المتابعة." %}</p></div>{% endif %}</div>
 
+{# ── follow-up log ── #}
+<div class="card noprint"><h2><svg class="ico"><use href="#i-send"/></svg> {% translate "ملاحظات ومتابعة" %}</h2>
+<form method="post" action="{% url 'orders:note_add' order.pk %}">{% csrf_token %}<textarea name="text" rows="2" maxlength="1000" placeholder="{% translate "اكتب ما وجدته أو ما أنجزته…" %}" data-voice required></textarea><button class="btn sm block" style="margin-top:8px">{% translate "إضافة الملاحظة" %}</button></form>
+{% for n in order_notes %}<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="muted" style="font-size:.78rem">{{ n.user.get_full_name|default:n.user.username|default:"—" }} · {{ n.created_at|date:"Y-m-d H:i" }}</div><div>{{ n.text|linebreaksbr }}</div></div>{% empty %}<p class="muted" style="margin:10px 0 0">{% translate "لا توجد ملاحظات بعد." %}</p>{% endfor %}</div>
+
 {# ── inspection / signature / claim ── #}
 <div class="card"><h2><svg class="ico"><use href="#i-shieldok"/></svg> {% translate "الفحص والتوقيع" %}</h2>
 <div class="inline noprint" style="margin-bottom:10px"><a class="btn sec sm" href="{% url 'orders:inspect' order.pk 'in' %}">{% translate "فحص الاستلام" %}</a><a class="btn sec sm" href="{% url 'orders:inspect' order.pk 'out' %}">{% translate "فحص التسليم" %}</a>
@@ -70,7 +75,7 @@
 
 {# ── photos ── #}
 <div class="card noprint"><h2><svg class="ico"><use href="#i-camera"/></svg> {% translate "صور العطل" %}</h2>
-<form method="post" action="{% url 'orders:photo_add' order.pk %}" enctype="multipart/form-data" class="inline photoform">{% csrf_token %}{{ photo_form.image }}{{ photo_form.note }}{{ photo_form.stage }}<label style="flex:0;white-space:nowrap;font-weight:500;margin:0">{{ photo_form.public }} {% translate "أظهرها للعميل" %}</label><button class="btn sec">{% translate "رفع" %}</button></form>
+<form method="post" action="{% url 'orders:photo_add' order.pk %}" enctype="multipart/form-data" class="inline photoform" data-compress>{% csrf_token %}{{ photo_form.image }}{{ photo_form.note }}{{ photo_form.stage }}<label style="flex:0;white-space:nowrap;font-weight:500;margin:0">{{ photo_form.public }} {% translate "أظهرها للعميل" %}</label><button class="btn sec">{% translate "رفع" %}</button></form>
 {% for ph in photos %}<div class="photo"><img src="{{ ph.image.url }}" alt=""><div class="muted">{{ ph.note }} <span class="badge {% if ph.stage == 'after' %}ready{% elif ph.stage == 'before' %}received{% endif %}">{{ ph.get_stage_display }}</span></div>
 <form method="post" action="{% url 'orders:photo_toggle' order.pk ph.pk %}" class="noprint" style="margin-top:6px">{% csrf_token %}<button class="btn sm sec">{% if ph.public %}{% translate "مرئية للعميل — إخفاء" %}{% else %}{% translate "إظهار للعميل" %}{% endif %}</button></form>
 {% if ai_vision %}<form method="post" action="{% url 'orders:photo_analyze' order.pk ph.pk %}" style="margin-top:6px">{% csrf_token %}<button class="btn ai sm"><svg class="ico"><use href="#i-spark"/></svg>{% translate "حلّل الصورة" %}</button></form>{% endif %}

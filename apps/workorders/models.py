@@ -224,3 +224,14 @@ class InsuranceClaim(WorkshopOwned):
         if not self.number:
             self.number = next_number(InsuranceClaim, self.workshop)
         super().save(*args, **kwargs)
+
+
+class OrderNote(models.Model):
+    """The follow-up log of a work order: what the technician found and did, written from the phone. Append-only."""
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='notes')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    text = models.TextField(_('الملاحظة'), max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']

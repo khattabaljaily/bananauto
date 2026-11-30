@@ -7426,3 +7426,48 @@ msgstr "Warranty until"
 
 msgid "لا يوجد سجل بعد. ستُختم هنا كل زيارة بعد تسليم السيارة."
 msgstr "No record yet. Every visit will be stamped here after the car is delivered."
+
+msgid "أوامري"
+msgstr "My orders"
+
+msgid "السيارات المسندة إليك: صوّر، اكتب ملاحظتك، وحدّث الحالة من مكانك."
+msgstr "Cars assigned to you: take photos, write your note and update the status right where you are."
+
+msgid "لا توجد أوامر مسندة إليك الآن."
+msgstr "No orders are assigned to you right now."
+
+msgid "أوامر بلا فني"
+msgstr "Orders without a technician"
+
+msgid "استلم هذا الأمر"
+msgstr "Take this order"
+
+msgid "فحص"
+msgstr "Inspect"
+
+msgid "اكتب ما وجدته أو ما أنجزته…"
+msgstr "Write what you found or what you did…"
+
+msgid "إضافة الملاحظة"
+msgstr "Add note"
+
+msgid "ملاحظات ومتابعة"
+msgstr "Notes and follow-up"
+
+msgid "لا توجد ملاحظات بعد."
+msgstr "No notes yet."
+
+msgid "اكتب الملاحظة أولاً."
+msgstr "Write the note first."
+
+msgid "تمت إضافة الملاحظة."
+msgstr "Note added."
+
+msgid "ابدأ الإصلاح"
+msgstr "Start the repair"
+
+msgid "الإصلاح مكتمل"
+msgstr "Repair completed"
+
+msgid "الملاحظة"
+msgstr "Note"

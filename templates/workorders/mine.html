@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "أوامري" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "أوامري" %}</h1><div class="sub">{% translate "السيارات المسندة إليك: صوّر، اكتب ملاحظتك، وحدّث الحالة من مكانك." %}</div></div></div>
+{% for r in mine %}{% include "workorders/_mine_card.html" with r=r mode="mine" %}{% empty %}<div class="card"><div class="empty"><svg class="ico"><use href="#i-car"/></svg>{% translate "لا توجد أوامر مسندة إليك الآن." %}</div></div>{% endfor %}
+{% if free %}<h2 style="margin:24px 0 10px">{% translate "أوامر بلا فني" %} <span class="muted">· {{ free|length }}</span></h2>
+{% for r in free %}{% include "workorders/_mine_card.html" with r=r mode="free" %}{% endfor %}{% endif %}
+<style>.mcard{margin-bottom:14px}.mcard .mh{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.mcard .mc{margin:8px 0 0;font-weight:600}
+.mcard .lastnote{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--card2,rgba(127,127,127,.12));font-size:.86rem}
+.mcard .macts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.mcard .macts .wide{grid-column:1/-1}
+.mcard .camlbl{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:14px;font-weight:800;cursor:pointer;border:1.5px dashed var(--amber);color:var(--amber);min-height:50px}
+.mcard .camlbl input{position:absolute;opacity:0;width:1px;height:1px}.mcard textarea{min-height:64px}</style>{% endblock %}

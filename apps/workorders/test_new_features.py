@@ -233,7 +233,7 @@ class EnglishInterfaceTests(TestCase):
         urls = [reverse('orders:inspect', args=[o.pk, 'in']), reverse('orders:sign', args=[o.pk, 'out']), reverse('orders:detail', args=[o.pk]),
                 reverse('orders:claims'), reverse('orders:claim', args=[claim.pk]), reverse('orders:claim_print', args=[claim.pk]),
                 reverse('orders:claim_new', args=[o.pk]), reverse('roadside:valet_list'), reverse('roadside:valet_detail', args=[req.pk]),
-                reverse('public_settings'), reverse('workshop_settings'), reverse('dashboard'),
+                reverse('public_settings'), reverse('workshop_settings'), reverse('dashboard'), reverse('orders:mine'),
                 f'/t/{o.token}/', f'/v/{v.token}/', f'/v/{v.token}/valet/', f'/v/{v.token}/valet/{req.token}/', '/w/en-shop/', f'/c/{claim.token}/']
         bad = []
         for u in urls:
@@ -265,3 +265,52 @@ class EditVehicleCustomerTests(TestCase):
         self.client.login(username='u_B', password='pass123')
         self.assertEqual(self.client.get(reverse('customers:vehicle_edit', args=[self.v.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse('customers:customer_edit', args=[self.c.pk]), {'name': 'x', 'phone': '1'}).status_code, 404)
+
+
+class TechnicianTests(TestCase):
+    def setUp(self):
+        from apps.accounts.models import User
+        self.ws, self.owner, self.c, self.v = make_shop('A')
+        self.tech = User.objects.create_user('tech', password='pass123', workshop=self.ws, role='technician')
+        self.o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='صوت', status='approved')
+        self.client.login(username='tech', password='pass123')
+
+    def test_take_note_status_from_mine(self):
+        r = self.client.get(reverse('orders:mine'))
+        self.assertContains(r, 'استلم هذا الأمر')
+        self.client.post(reverse('orders:take', args=[self.o.pk]), {'next': 'mine'})
+        self.o.refresh_from_db()
+        self.assertEqual(self.o.technician, self.tech)
+        r = self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'وجدت تسريب زيت', 'next': 'mine'})
+        self.assertRedirects(r, reverse('orders:mine'))
+        self.assertContains(self.client.get(reverse('orders:mine')), 'وجدت تسريب زيت')
+        self.assertContains(self.client.get(reverse('orders:detail', args=[self.o.pk])), 'وجدت تسريب زيت')
+        self.assertContains(self.client.get(reverse('orders:mine')), 'ابدأ الإصلاح')
+        r = self.client.post(reverse('orders:set_status', args=[self.o.pk]), {'status': 'in_progress', 'next': 'mine'})
+        self.assertRedirects(r, reverse('orders:mine'))
+        self.o.refresh_from_db()
+        self.assertEqual(self.o.status, 'in_progress')
+        self.assertContains(self.client.get(reverse('orders:mine')), 'الإصلاح مكتمل')
+
+    def test_empty_note_rejected_and_take_does_not_steal(self):
+        self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': '   '})
+        self.assertEqual(self.o.notes.count(), 0)
+        self.o.technician = self.owner
+        self.o.save()
+        self.client.post(reverse('orders:take', args=[self.o.pk]))
+        self.o.refresh_from_db()
+        self.assertEqual(self.o.technician, self.owner)
+
+    def test_photo_from_mine_returns_to_mine(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        b = io.BytesIO()
+        Image.new('RGB', (8, 8), 'white').save(b, 'PNG')
+        r = self.client.post(reverse('orders:photo_add', args=[self.o.pk]), {'image': SimpleUploadedFile('a.png', b.getvalue(), 'image/png'), 'stage': 'other', 'next': 'mine'})
+        self.assertRedirects(r, reverse('orders:mine'))
+        self.assertEqual(self.o.photos.count(), 1)
+
+    def test_other_workshop_isolated(self):
+        make_shop('B')
+        self.client.login(username='u_B', password='pass123')
+        self.assertEqual(self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'x'}).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('orders:mine')), '#%d' % self.o.number + '<')
