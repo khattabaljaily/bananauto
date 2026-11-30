@@ -12,6 +12,20 @@ class User(AbstractUser):
     # Platform staff: no workshop, not a superuser, and the console sections they may open (see apps/console/perms.py).
     platform_perms = models.JSONField(_('صلاحيات المنصة'), default=list, blank=True)
 
+    # '#' is not allowed in a typed username, so this prefix can only come from delete_account()
+    DELETED_PREFIX = '#deleted-'
+
+    def delete_account(self):
+        """Gone for good as a sign-in, and its username is free again. The row stays so that old work orders,
+        money entries and the activity log still show who did them."""
+        self.first_name = self.display_name()[:150]
+        self.last_name = ''
+        self.username = f'{self.DELETED_PREFIX}{self.pk}'
+        self.email = ''
+        self.is_active = False
+        self.set_unusable_password()
+        self.save()
+
     @property
     def is_platform_staff(self):
         return self.is_active and self.workshop_id is None and (self.is_superuser or bool(self.platform_perms))

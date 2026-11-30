@@ -2,10 +2,10 @@
 {% block content %}<div class="pagehead"><div><h1>{% translate "هوية الورشة وإعداداتها" %}</h1><div class="sub">{% translate "تظهر على الفواتير وصفحة العميل وجواز السيارة" %}</div></div></div>
 <form method="post" enctype="multipart/form-data" class="split">{% csrf_token %}
 <div class="card"><h2>{% translate "بيانات الورشة" %}</h2>
-{% for f in main_fields %}<p>{{ f.label_tag }}{{ f }}{{ f.errors }}</p>{% endfor %}
+{% for f in main_fields %}<div class="fld">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}
 {% if request.workshop.logo %}<p class="muted" style="font-size:.82rem">{% translate "الشعار الحالي:" %}</p><img src="{{ request.workshop.logo.url }}" alt="" style="max-height:64px">{% endif %}</div>
 <div><div class="card"><h2>{% translate "الإقليم والتشغيل" %}</h2>
-{% for f in region_fields %}<p>{{ f.label_tag }}{{ f }}{{ f.errors }}</p>{% endfor %}</div>
+{% for f in region_fields %}<div class="fld">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}</div>
 <div class="card"><h2>{% translate "الاشتراك" %}</h2><dl class="kv"><dt>{% translate "ينتهي في" %}</dt><dd>{{ request.workshop.subscription_ends|date:"Y-m-d"|default:"—" }}</dd><dt>{% translate "حد الذكاء الاصطناعي" %}</dt><dd>{{ request.workshop.ai_monthly_limit }} / {% translate "شهر" %}</dd></dl>
 <a class="btn sec block" style="margin-top:10px" href="{% url 'subscription' %}">{% translate "تفاصيل الاشتراك والتجديد" %}</a></div>
 <div class="card"><h2>{% translate "الصفحة العامة والاستلام والتوصيل" %}</h2><p class="muted" style="font-size:.86rem;margin:0 0 10px">{% translate "صفحة تعرّف بورشتك وتستقبل الحجوزات، وخدمة استلام السيارة وتوصيلها." %}</p><a class="btn sec block" href="{% url 'public_settings' %}">{% translate "إعدادات الصفحة العامة" %}</a></div>

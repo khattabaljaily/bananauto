@@ -107,7 +107,7 @@ select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-left:44px;
 input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--navy)}
 input[type=file]{padding:9px 12px;border-style:dashed}
 input[type=color]{padding:3px;height:44px;cursor:pointer}
-form p{margin:0 0 14px}label{display:block;font-weight:700;margin-bottom:5px;font-size:.85rem;color:var(--slate)}
+form p,.fld,.formgrid>div{margin:0 0 14px}label{display:block;font-weight:700;margin-bottom:5px;font-size:.85rem;color:var(--slate)}
 .errorlist{color:var(--bad);list-style:none;padding:0;margin:0 0 4px;font-size:.85rem}.helptext{color:var(--slate);font-size:.78rem;display:block}
 table{width:100%;border-collapse:collapse}
 th,td{padding:12px 12px;border-bottom:1px solid var(--line);text-align:start}

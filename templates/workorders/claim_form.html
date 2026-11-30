@@ -3,7 +3,7 @@
 <div class="ohead-t"><h1>{% if claim %}{% translate "مطالبة تأمين" %} #{{ claim.number }}{% else %}{% translate "ملف مطالبة تأمين جديد" %}{% endif %}</h1><div class="sub">{% translate "أمر شغل" %} #{{ order.number }} · {{ order.customer.name }}</div></div></div>
 <a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a></div>
 <div class="split"><form method="post" class="card formgrid">{% csrf_token %}
-{% for f in form %}<p {% if f.name == 'incident_note' %}style="grid-column:1/-1"{% endif %}>{{ f.label_tag }}{{ f }}{{ f.errors }}</p>{% endfor %}
+{% for f in form %}<div class="fld" {% if f.name == 'incident_note' %}style="grid-column:1/-1"{% endif %}>{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}
 <button class="btn amber" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form>
 <aside>{% if claim %}<div class="card"><h2>{% translate "الملف" %}</h2>
 <a class="btn block" href="{% url 'orders:claim_print' claim.pk %}" target="_blank"><svg class="ico"><use href="#i-file"/></svg>{% translate "افتح الملف للطباعة / حفظ PDF" %}</a>

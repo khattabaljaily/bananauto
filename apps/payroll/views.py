@@ -49,6 +49,11 @@ def _cost(ws, start, end, exclude=()):
             .aggregate(s=Sum('employee_amount'))['s'] or ZERO)
 
 
+def _accounts(ws):
+    """The workshop's sign-in accounts, without the deleted ones."""
+    return User.objects.filter(workshop=ws).exclude(username__startswith=User.DELETED_PREFIX)
+
+
 def _boxes(ws):
     ensure_cashboxes(ws.pk)
     return Cashbox.objects.filter(workshop=ws, is_active=True)
@@ -76,7 +81,7 @@ def home(request):
     rows = [(e, bal.get(e.pk, ZERO), adv.get(e.pk, ZERO)) for e in emps]
     return render(request, 'payroll/employees.html', {
         'rows': rows, 'month': start, 'cost': _cost(ws, start, end, exclude=tech_files),
-        'no_file': User.objects.filter(workshop=ws, role='advisor', employee_file__isnull=True), 'advances_total': sum(adv.values(), ZERO),
+        'no_file': _accounts(ws).filter(role='advisor', employee_file__isnull=True), 'advances_total': sum(adv.values(), ZERO),
         'owed': sum((b for _e, b, _a in rows if b > 0), ZERO),
         'active': sum(1 for e in emps if e.is_active)})
 
@@ -87,10 +92,11 @@ def _save_person(request, form_class, pk, back, templates_ctx):
     emp = account = None
     if pk:
         emp = _emp(request, pk)
-        if bool(emp.user and emp.user.role == 'technician') != (role == 'technician'):
+        deleted = bool(emp.user and emp.user.username.startswith(User.DELETED_PREFIX))
+        if deleted or bool(emp.user and emp.user.role == 'technician') != (role == 'technician'):
             raise Http404
     elif (request.GET.get('account') or '').isdigit():
-        account = get_object_or_404(User, pk=request.GET['account'], workshop=ws, role=role, employee_file__isnull=True)
+        account = get_object_or_404(_accounts(ws), pk=request.GET['account'], role=role, employee_file__isnull=True)
     initial = {'name': account.display_name(), 'phone': account.phone} if account else {}
     form = form_class(request.POST or None, instance=emp, account=account, initial=initial)
     if request.method == 'POST' and form.is_valid():
@@ -122,7 +128,7 @@ def technician_save(request, pk=None):
 @require_POST
 def account_toggle(request, pk):
     """Suspend / re-activate a staff sign-in account. Owner accounts are never touched."""
-    u = get_object_or_404(User, pk=pk, workshop=request.workshop, role__in=('advisor', 'technician'))
+    u = get_object_or_404(_accounts(request.workshop), pk=pk, role__in=('advisor', 'technician'))
     u.is_active = not u.is_active
     u.save(update_fields=['is_active'])
     audit(request, 'team_toggle', u.display_name(), 'active' if u.is_active else 'suspended')
@@ -131,6 +137,26 @@ def account_toggle(request, pk):
     if file:
         return redirect(back + '_edit', file.pk)
     return redirect('payroll:technicians' if u.role == 'technician' else 'payroll:home')
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def account_delete(request, pk):
+    """Delete a staff sign-in account (never an owner's). An office employee keeps the file, now without sign-in.
+    A technician is the account: they leave the technicians page, and their pay file is closed but kept."""
+    u = get_object_or_404(_accounts(request.workshop), pk=pk, role__in=('advisor', 'technician'))
+    technician, name, username = u.role == 'technician', u.display_name(), u.username
+    file = Employee.objects.filter(user=u).first()
+    if file:
+        if technician:
+            file.is_active = False
+        else:
+            file.user = None
+        file.save(update_fields=['is_active', 'user'])
+    u.delete_account()
+    audit(request, 'account_delete', name, username)
+    messages.success(request, _('حُذف حساب الدخول «%(u)s».') % {'u': username})
+    return redirect('payroll:technicians' if technician else 'payroll:home')
 
 
 # ── advances ─────────────────────────────────────────────────────────────────
@@ -358,7 +384,7 @@ def technicians(request):
             r['stars'].append(o.rating.stars)
     files = dict(Employee.objects.filter(workshop=ws, user__isnull=False).values_list('user_id', 'pk'))
     rows = []
-    for u in User.objects.filter(workshop=ws, role='technician'):
+    for u in _accounts(ws).filter(role='technician'):
         r = per.get(u.pk, {'orders': 0, 'labor': ZERO, 'mins': [], 'est': 0, 'over': 0, 'stars': []})
         rows.append({'u': u, 'file': files.get(u.pk), 'orders': r['orders'], 'labor': r['labor'],
                      'avg': round(sum(r['mins']) / len(r['mins'])) if r['mins'] else None,

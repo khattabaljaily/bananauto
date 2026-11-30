@@ -398,6 +398,32 @@ class EmployeeWithLoginTests(TestCase):
         r = self.client.post(reverse('payroll:account_toggle', args=[tech.user.pk]))
         self.assertRedirects(r, reverse('payroll:technician_edit', args=[tech.pk]))
 
+    def test_deleting_an_account_frees_the_username_and_keeps_history(self):
+        from apps.workorders.models import WorkOrder
+        self.client.post(self.url, dict(self.base, name='مكتب', access='advisor', username='desk', password='Strong-pass-77'))
+        self.client.post(reverse('payroll:technician_new'), dict(self.base, name='ورشة', username='saeed', password='Strong-pass-77'))
+        office, tech = Employee.objects.get(name='مكتب'), Employee.objects.get(name='ورشة')
+        desk, saeed = office.user, tech.user
+        o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', technician=saeed)
+        self.assertEqual(self.client.get(reverse('payroll:account_delete', args=[desk.pk])).status_code, 405)
+        self.assertRedirects(self.client.post(reverse('payroll:account_delete', args=[desk.pk])), reverse('payroll:home'))
+        self.assertRedirects(self.client.post(reverse('payroll:account_delete', args=[saeed.pk])), reverse('payroll:technicians'))
+        office.refresh_from_db(); tech.refresh_from_db(); o.refresh_from_db()
+        self.assertIsNone(office.user)
+        self.assertFalse(tech.is_active)
+        self.assertEqual((o.technician, o.technician.display_name()), (saeed, 'ورشة'))
+        self.assertEqual(self.client.get(reverse('payroll:technicians')).context['rows'], [])
+        page = self.client.get(reverse('payroll:home'))
+        self.assertEqual([r[0] for r in page.context['rows']], [office])
+        self.assertEqual(list(page.context['no_file']), [])
+        for pk in (desk.pk, saeed.pk, self.owner.pk):   # already deleted, or an owner
+            self.assertEqual(self.client.post(reverse('payroll:account_delete', args=[pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('payroll:account_toggle', args=[saeed.pk])).status_code, 404)
+        self.client.post(reverse('payroll:technician_new'), dict(self.base, name='جديد', username='saeed', password='Strong-pass-77'))
+        self.assertTrue(User.objects.filter(username='saeed', is_active=True).exists())
+        self.client.logout()
+        self.assertFalse(self.client.login(username='desk', password='Strong-pass-77'))
+
     def test_account_without_a_file_is_completed_on_its_own_page(self):
         u = User.objects.create_user('old', password='pass123', workshop=self.ws, role='advisor')
         url = self.url + f'?account={u.pk}'

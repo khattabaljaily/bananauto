@@ -7624,3 +7624,16 @@ msgstr "Sign-in account without a file"
 
 msgid "لم تصلك الرسالة؟ راجع مجلد الرسائل غير المرغوبة. وإن لم يكن لحسابك بريد مسجّل، اطلب من مالك الورشة تعيين كلمة مرور جديدة لك."
 msgstr "Didn't get the e-mail? Check your spam folder. If your account has no e-mail saved, ask the workshop owner to set a new password for you."
+
+msgid "حذف الحساب"
+msgstr "Delete account"
+
+#, python-format
+msgid "حُذف حساب الدخول «%(u)s»."
+msgstr "Sign-in account “%(u)s” deleted."
+
+msgid "حذف حساب الفني؟ لن يستطيع الدخول ويختفي من صفحة الفنيين. لا يمكن التراجع."
+msgstr "Delete the technician's account? They can no longer sign in and leave the technicians page. This cannot be undone."
+
+msgid "حذف حساب الدخول؟ يبقى ملف الموظف بدون دخول للنظام. لا يمكن التراجع."
+msgstr "Delete this sign-in account? The employee file stays, without sign-in. This cannot be undone."
