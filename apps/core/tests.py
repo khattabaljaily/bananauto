@@ -109,6 +109,7 @@ class WorkshopSettingsTests(TestCase):
         self.post(logo=SimpleUploadedFile('l.png', png(), content_type='image/png'))
         o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x')
         WorkOrderItem.objects.create(order=o, description='a', quantity=1, unit_price=10)
+        WorkOrder.objects.filter(pk=o.pk).update(status='approved')
         self.client.post(reverse('invoices:create', args=[o.pk]))
         inv = Invoice.objects.get()
         page = self.client.get(reverse('invoices:detail', args=[inv.pk]))
@@ -297,6 +298,7 @@ class MoneyAndSearchTests(TestCase):
         WorkOrderItem.objects.create(order=o, description='محرك', quantity=1, unit_price=12500)
         self.client.login(username='u_A', password='pass123')
         self.assertContains(self.client.get(reverse('orders:detail', args=[o.pk])), '12,500')
+        WorkOrder.objects.filter(pk=o.pk).update(status='approved')
         self.client.post(reverse('invoices:create', args=[o.pk]))
         inv = Invoice.objects.get()
         self.assertContains(self.client.get(reverse('invoices:detail', args=[inv.pk])), '12,500')
@@ -317,8 +319,10 @@ class MoneyAndSearchTests(TestCase):
         self.assertEqual(self.client.get(reverse('search'), {'q': 'سري'}).json()['groups'], [])   # other workshop's data never shows
         self.assertEqual(self.client.get(reverse('search'), {'q': str(o.number)}).json()['groups'][0]['items'][0]['url'], reverse('orders:detail', args=[o.pk]))
         self.assertEqual(self.client.get(reverse('search')).json(), {'groups': []})
-        User.objects.create_user('tech', password='pass123', workshop=ws, role='technician')
+        tech = User.objects.create_user('tech', password='pass123', workshop=ws, role='technician')
         self.client.login(username='tech', password='pass123')
+        self.assertEqual(self.client.get(reverse('search'), {'q': c.name}).json()['groups'], [])   # nothing is assigned to them
+        WorkOrder.objects.filter(pk=o.pk).update(technician=tech)
         j = self.client.get(reverse('search'), {'q': c.name}).json()
         self.assertEqual([g['label'] for g in j['groups']], ['أوامر الشغل'])   # technicians do not get customer records
         self.client.logout()

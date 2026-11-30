@@ -6,6 +6,7 @@ urlpatterns = [
     path('mine/', views_tech.mine, name='mine'),
     path('<int:pk>/note/', views_tech.note_add, name='note_add'),
     path('<int:pk>/take/', views_tech.take, name='take'),
+    path('<int:pk>/technician/', views_tech.assign, name='assign'),
     path('claims/', views_extra.claims, name='claims'),
     path('claims/<int:pk>/', views_extra.claim_detail, name='claim'),
     path('claims/<int:pk>/print/', views_extra.claim_print, name='claim_print'),

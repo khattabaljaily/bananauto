@@ -1,5 +1,5 @@
 {% extends "base_public.html" %}{% load i18n %}{% load static %}{% load money %}{% block title %}{% translate "استلام وتوصيل السيارة" %}{% endblock %}
-{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "استلام وتوصيل السيارة" %}</small></div></div>{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "استلام وتوصيل السيارة" %}</small></div>{% include "_customer_lang.html" %}</div>{% endblock %}
 {% block content %}<div class="track">
 <div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}<p class="muted" style="margin:8px 0 0">{{ v.make }} {{ v.model }} {{ v.year|default:"" }}</p></div>
 <form method="post" class="card" style="margin-top:16px">{% csrf_token %}<h2>{% translate "نأتي إليك ونعيد سيارتك" %}</h2>

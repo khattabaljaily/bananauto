@@ -1,3 +1,3 @@
 {% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "استلام وتوصيل السيارة" %}{% endblock %}
-{% block bar %}<div class="pubbar"><div><b>{{ ws.name }}</b></div></div>{% endblock %}
+{% block bar %}<div class="pubbar"><div><b>{{ ws.name }}</b></div>{% include "_customer_lang.html" %}</div>{% endblock %}
 {% block content %}<div class="track"><div class="card"><h2>{% translate "خدمة الاستلام والتوصيل غير متاحة حالياً" %}</h2><p class="muted">{% translate "تواصل مع الورشة مباشرة." %}</p>{% if ws.phone %}<a class="btn block" href="tel:{{ ws.phone }}">{% translate "اتصل بالورشة" %} <bdi dir="ltr">{{ ws.phone }}</bdi></a>{% endif %}</div></div>{% endblock %}

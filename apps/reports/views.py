@@ -2,7 +2,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal
 
-from django.db.models import Avg, Count, Sum
+from django.db.models import Avg, Count, Min, Q, Sum
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -34,7 +34,7 @@ def overview(request):
     t0, t1 = day_range(start, end)
     # a cancelled job is not revenue (its invoice is reversed in the accounts), whichever month it was invoiced in
     invoices = (Invoice.objects.filter(workshop=ws, issued_at__gte=t0, issued_at__lt=t1).exclude(order__status='cancelled')
-                .select_related('order__technician', 'order__vehicle').prefetch_related('order__items'))
+                .select_related('order__technician', 'order__vehicle__plate_style', 'order__customer').prefetch_related('order__items'))
 
     revenue = cost = Decimal('0')
     kinds = {'labor': {'revenue': Decimal('0'), 'cost': Decimal('0')}, 'part': {'revenue': Decimal('0'), 'cost': Decimal('0')}}
@@ -78,15 +78,37 @@ def overview(request):
     faults = [{'make': m, 'n': n, 'zones': [(ZONE_LABELS[z], c) for z, c in by_make[m].most_common(3)]} for m, n in makes.most_common(6)]
     ratings = ServiceRating.objects.filter(workshop=ws, created_at__gte=t0, created_at__lt=t1)
     r_stats = ratings.aggregate(a=Avg('stars'), n=Count('id'))
-    expenses = Expense.objects.filter(workshop=ws, date__gte=start, date__lt=end).aggregate(s=Sum('amount'))['s'] or Decimal('0')
-    # pay slips, bonuses and deductions booked in the ledger (see apps.payroll); the free-text 'salaries' expense stays an expense
+    # money comes from the ledger, the same entries the accounts screens show: a month that has been read never changes,
+    # and a correction made today (a deleted expense, a cancelled job) lands in today's month on both screens
     from apps.finance.models import Entry
+    booked = Entry.objects.filter(workshop=ws, date__gte=start, date__lt=end)
+
+    def total_of(kinds_, field):
+        return booked.filter(kind__in=kinds_).aggregate(s=Sum(field))['s'] or Decimal('0')
+    expenses = -total_of(('expense',), 'cash')
+    revenue = total_of(('invoice',), 'customer_amount')
+    packages_sold = total_of(('package',), 'cash')
+    # cost of what was billed: the lines of this month's invoices, less those of jobs cancelled this month
+    cost = Decimal('0')
+    moved = booked.filter(kind='invoice', invoice__isnull=False).values_list('invoice').annotate(s=Sum('customer_amount'))
+    sign = {}
+    history = (Entry.objects.filter(invoice_id__in=[inv_id for inv_id, _amount in moved], kind='invoice').order_by().values('invoice_id')
+               .annotate(first=Min('date'), live=Sum('customer_amount', filter=Q(date__lt=end)),
+                         before=Sum('customer_amount', filter=Q(date__lt=start))))
+    for h in history:
+        sign[h['invoice_id']] = (1 if h['live'] else 0) - (1 if h['before'] and h['first'] < start else 0)
+    for inv in Invoice.objects.filter(pk__in=[k for k, v in sign.items() if v]).prefetch_related('order__items'):
+        cost += sign[inv.pk] * sum((i.quantity * i.unit_cost for i in inv.order.items.all() if i.approval == 'approved'), Decimal('0'))
+    # stock that disappeared: damaged / lost, and stock-count differences (a surplus counts back); reversals net out
+    from apps.inventory.models import StockMovement
+    losses = -sum((m.delta * (m.unit_cost or 0) for m in StockMovement.objects.filter(
+        part__workshop=ws, reason__in=('damage', 'count'), created_at__gte=t0, created_at__lt=t1)), Decimal('0'))
+    # pay slips, bonuses and deductions booked in the ledger (see apps.payroll); the free-text 'salaries' expense stays an expense
     payroll = Entry.objects.filter(workshop=ws, kind__in=('salary', 'bonus', 'deduction'), date__gte=start, date__lt=end).aggregate(s=Sum('employee_amount'))['s'] or Decimal('0')
-    packages_sold = PackagePurchase.objects.filter(workshop=ws, purchased_at__gte=t0, purchased_at__lt=t1).aggregate(s=Sum('price_paid'))['s'] or Decimal('0')
     return render(request, 'reports/overview.html', {
         'kinds': [(k, v['revenue'], v['cost'], v['revenue'] - v['cost']) for k, v in kinds.items()], 'timing': timing, 'faults': faults,
         'rating_avg': round(r_stats['a'], 1) if r_stats['a'] else None, 'rating_n': r_stats['n'], 'recent_ratings': ratings.select_related('order__customer')[:5],
-        'expenses': expenses, 'payroll': payroll, 'packages_sold': packages_sold, 'net': revenue - cost + packages_sold - expenses - payroll,
+        'expenses': expenses, 'payroll': payroll, 'packages_sold': packages_sold, 'losses': losses, 'net': revenue - cost + packages_sold - expenses - payroll - losses,
         'month': start, 'revenue': revenue, 'cost': cost, 'profit': revenue - cost, 'collected': collected,
         'by_tech': sorted(by_tech.items(), key=lambda kv: -kv[1]['profit']), 'rows': rows,
         'top_parts': top_parts, 'ai_used': ai.used_this_month(ws), 'ai_limit': ws.ai_monthly_limit})

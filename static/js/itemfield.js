@@ -16,13 +16,13 @@
       var o = opts[desc.value.trim().toLowerCase()];
       if (o) {
         part.value = o.dataset.pk;
-        if (kind) { kind.value = 'part'; kind.style.display = 'none'; }
+        if (kind) { kind.value = 'part'; box.classList.add('nokind'); }
         if (price && (price.value === '' || price.value === auto)) { price.value = auto = o.dataset.price; }
         chip.textContent = chip.dataset.stock.replace('%q', o.dataset.qty + ' ' + o.dataset.unit);
         chip.className = 'itemf-chip on' + (o.dataset.low === '1' ? ' low' : '');
       } else {
         part.value = '';
-        if (kind) kind.style.display = '';
+        box.classList.remove('nokind');
         if (price && price.value === auto) { price.value = ''; auto = ''; }
         chip.textContent = desc.value.trim() ? chip.dataset.free : '';
         chip.className = 'itemf-chip' + (desc.value.trim() ? ' free' : '');

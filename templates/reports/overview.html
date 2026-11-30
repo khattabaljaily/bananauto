@@ -9,7 +9,8 @@
 <div class="kpis" style="margin-top:0">
 <div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-coin"/></svg></div><b>{{ expenses|money }}</b><span>{% translate "المصروفات" %} · <a href="{% url 'expenses' %}?month={{ month|date:'Y-m' }}">{% translate "تفاصيل" %}</a></span></div>
 <div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ payroll|money }}</b><span>{% translate "الرواتب والحوافز" %} · <a href="{% url 'payroll:report' %}?month={{ month|date:'Y-m' }}">{% translate "تفاصيل" %}</a></span></div>
-<div class="kpi" style="--c:var(--brand)"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ packages_sold|money }}</b><span>{% translate "مبيعات الباقات" %}</span></div>
+<div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-alert"/></svg></div><b>{{ losses|money }}</b><span>{% translate "تالف وفروقات الجرد" %}</span></div>
+<div class="kpi" style="--c:var(--brand)"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ packages_sold|money }}</b><span>{% translate "مبيعات الباقات (تُحسب يوم البيع)" %}</span></div>
 <div class="kpi" style="--c:var(--ok)"><div class="ic"><svg class="ico"><use href="#i-chart"/></svg></div><b>{{ net|money }}</b><span>{% translate "صافي الربح" %}</span></div>
 <div class="kpi" style="--c:var(--violet)"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b>{% if rating_avg %}{{ rating_avg }}/5{% else %}—{% endif %}</b><span>{% translate "تقييم العملاء" %} ({{ rating_n }})</span></div></div>
 <div class="grid2"><div class="card"><h2>{% translate "ربحية الأجور والقطع" %}</h2><table class="dt"><thead><tr><th data-m="title">{% translate "النوع" %}</th><th>{% translate "الإيراد" %}</th><th>{% translate "التكلفة" %}</th><th>{% translate "الربح" %}</th></tr></thead><tbody>

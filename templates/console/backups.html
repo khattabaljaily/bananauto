@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{% translate "النسخ الاحتياطي" %}{% endblock %}
 {% block content %}<div class="pagehead"><div><h1>{% translate "النسخ الاحتياطي" %}</h1><div class="sub">{% translate "نسخة كاملة لقاعدة البيانات والملفات المرفوعة. يُحتفظ بآخر 30 نسخة. الاسترجاع يتم من الخادم بأمر restore." %}</div></div>
 <form method="post" action="{% url 'platform:backup_create' %}">{% csrf_token %}<button class="btn amber"><svg class="ico"><use href="#i-plus"/></svg>{% translate "إنشاء نسخة الآن" %}</button></form></div>
-<div class="split"><div class="card"><h2>{% translate "النسخ الكاملة" %}</h2><table class="dt"><thead><tr><th data-m="title">{% translate "الملف" %}</th><th>{% translate "الوقت" %}</th><th>{% translate "الحجم" %}</th><th data-m="aside"></th></tr></thead><tbody>
+<div class="split"><div class="card"><h2>{% translate "النسخ الكاملة" %}</h2><table class="dt"><thead><tr><th data-m="title">{% translate "الملف" %}</th><th>{% translate "الوقت" %}</th><th>{% translate "الحجم" %}</th><th></th></tr></thead><tbody>
 {% for f in files %}<tr><td><bdi dir="ltr">{{ f.name }}</bdi></td><td data-order="{{ f.when|date:'Y-m-d H:i' }}"><bdi dir="ltr">{{ f.when|date:"Y-m-d H:i" }}</bdi></td><td data-order="{{ f.size }}"><bdi dir="ltr">{{ f.size|filesizeformat }}{% if f.media %} + {{ f.media_size|filesizeformat }}{% endif %}</bdi></td>
 <td>{% if user.is_superuser %}<a class="btn sm sec" href="{% url 'platform:backup_download' f.name %}">{% translate "تنزيل" %}</a>{% if f.media %} <a class="btn sm sec" href="{% url 'platform:backup_download' f.media %}">{% translate "الملفات" %}</a>{% endif %}{% endif %}</td></tr>
 {% empty %}<tr><td colspan="4" class="empty">{% translate "لا توجد نسخ بعد." %}</td></tr>{% endfor %}</tbody></table>

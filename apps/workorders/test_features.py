@@ -90,6 +90,7 @@ class FeatureTests(TestCase):
         self.client.post(reverse('orders:item_add', args=[self.o.pk]), {'kind': 'labor', 'part': part.pk, 'quantity': '2'})
         item = self.o.items.get()
         self.assertEqual((item.unit_price, item.unit_cost, item.description), (Decimal('20'), Decimal('8'), 'فلتر'))
+        self.client.post(reverse('orders:set_status', args=[self.o.pk]), {'status': 'approved'})
         for _ in range(2):
             self.client.post(reverse('orders:set_status', args=[self.o.pk]), {'status': 'delivered'})
         part.refresh_from_db(); self.v.refresh_from_db()
@@ -111,6 +112,7 @@ class FeatureTests(TestCase):
         self.client.post(reverse('orders:item_add', args=[self.o.pk]), {'kind': 'part', 'part': part.pk, 'quantity': '1'})
         self.client.post(reverse('orders:item_add', args=[self.o.pk]),
                          {'kind': 'labor', 'description': 'أجور', 'quantity': '1', 'unit_price': '30'})
+        self.client.post(reverse('orders:set_status', args=[self.o.pk]), {'status': 'approved'})
         self.client.post(reverse('invoices:create', args=[self.o.pk]))
         inv = Invoice.objects.get()
         page = self.client.get(reverse('invoices:detail', args=[inv.pk]))

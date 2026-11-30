@@ -144,25 +144,36 @@ class VoucherTests(LedgerTestCase):
         self.client.get(reverse('finance:home'))   # creates the default boxes
 
     def test_transfer_moves_money_between_boxes(self):
+        box = self.cash()
+        box.opening_balance = 1000
+        box.save()   # money cannot leave an empty box
         self.post(kind='transfer', amount='60', to_cashbox=self.bank().pk)
-        self.assertEqual((self.cash().balance, self.bank().balance), (-60, 60))
+        self.assertEqual((self.cash().balance, self.bank().balance), (940, 60))
 
     def test_transfer_to_same_box_is_refused(self):
         self.post(kind='transfer', to_cashbox=self.cash().pk)
         self.assertFalse(Voucher.objects.exists())
 
     def test_supplier_payment_reduces_what_we_owe(self):
+        box = self.cash()
+        box.opening_balance = 1000
+        box.save()   # money cannot leave an empty box
         sup = Supplier.objects.create(workshop=self.ws, name='Parts Co')
+        from apps.inventory.models import Part, move_stock
+        move_stock(Part.objects.create(workshop=self.ws, name='Bought'), 4, 'purchase', unit_cost=10, supplier=sup)   # we owe 40
         self.post(kind='supplier_payment', supplier=sup.pk, amount='40')
-        self.assertEqual(bal(self.entries(supplier=sup), 'supplier_amount'), -40)
-        self.assertEqual(self.cash().balance, -40)
+        self.assertEqual(bal(self.entries(supplier=sup), 'supplier_amount'), 0)
+        self.assertEqual(self.cash().balance, 960)
 
     def test_cancelled_voucher_is_reversed(self):
+        box = self.cash()
+        box.opening_balance = 1000
+        box.save()   # money cannot leave an empty box
         self.post(kind='owner_out', amount='70')
         v = Voucher.objects.get()
         self.client.post(reverse('finance:voucher_cancel', args=[v.pk]))
         self.assertEqual(self.entries(voucher=v).count(), 2)
-        self.assertEqual(self.cash().balance, 0)
+        self.assertEqual(self.cash().balance, 1000)
         self.client.post(reverse('finance:voucher_cancel', args=[v.pk]))   # twice changes nothing
         self.assertEqual(self.entries(voucher=v).count(), 2)
 
@@ -212,7 +223,7 @@ class AccessTests(LedgerTestCase):
         User.objects.create_user('adv', password='pass123', workshop=self.ws, role='advisor')
         self.client.login(username='adv', password='pass123')
         bank = Cashbox.objects.create(workshop=self.ws, kind='bank')
-        self.client.post(reverse('invoices:pay', args=[self.inv.pk]), {'amount': '100', 'method': 'cash', 'cashbox': bank.pk})
+        self.client.post(reverse('invoices:pay', args=[self.inv.pk]), {'amount': '100', 'method': 'card', 'cashbox': bank.pk})
         self.assertEqual(bank.balance, 100)
         e = self.entries(kind='payment').get()
         self.assertEqual(e.created_by.username, 'adv')

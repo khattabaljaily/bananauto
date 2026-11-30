@@ -1,7 +1,21 @@
-"""Customer-facing WhatsApp texts. Built with gettext at call time (not import time) so they follow the active language."""
+"""Customer-facing WhatsApp texts. Written in the customer's language (``lang``), whatever language the staff member uses."""
+from functools import wraps
+
+from django.utils import translation
 from django.utils.translation import gettext as _
 
+from .customer_lang import DEFAULT
 
+
+def _for_customer(build):
+    @wraps(build)
+    def wrapper(*args, lang=DEFAULT, **kwargs):
+        with translation.override(lang):
+            return build(*args, **kwargs)
+    return wrapper
+
+
+@_for_customer
 def status_text(status, **ctx):
     texts = {
         'received': _('تم استلام سيارتك {plate} في {shop} وبدأنا بالفحص.'),
@@ -15,21 +29,25 @@ def status_text(status, **ctx):
     return texts[status].format(**ctx)
 
 
+@_for_customer
 def reminder_text(name, plate, shop):
     return _('مرحباً {name}، حان موعد الصيانة الدورية لسيارتك {plate} في {shop}. نسعد بخدمتك.').format(
         name=name, plate=plate, shop=shop)
 
 
+@_for_customer
 def booking_text(plate, date):
     return _('مرحباً، استلمنا طلب حجزك لسيارتك {plate} بتاريخ {date}. نؤكد لك الموعد قريباً.').format(
         plate=plate, date=date)
 
 
+@_for_customer
 def extra_text(plate, shop, url):
     return _('أثناء إصلاح سيارتك {plate} في {shop} ظهرت أعمال إضافية تحتاج موافقتك. راجعها ووافق من الرابط:\n{url}').format(
         plate=plate, shop=shop, url=url)
 
 
+@_for_customer
 def sos_text(status, plate, shop, driver='', eta_url=''):
     texts = {
         'dispatched': _('وصلنا طلب المساعدة لسيارتك {plate}. السائق {driver} في الطريق إليك. تابع الحالة:\n{url}'),
@@ -39,6 +57,7 @@ def sos_text(status, plate, shop, driver='', eta_url=''):
     return texts[status].format(plate=plate, shop=shop, driver=driver, url=eta_url)
 
 
+@_for_customer
 def valet_text(status, kind, plate, shop, when='', driver='', url=''):
     pick = kind == 'pickup'
     texts = {

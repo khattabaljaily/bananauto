@@ -74,14 +74,20 @@ class DirectPurchaseTests(StockCase):
         self.assertEqual((e.kind, e.cash, e.ref), ('purchase', 0, 'Pads'))
 
     def test_paid_from_a_box_leaves_the_box_and_nets_the_supplier_to_zero(self):
+        box = cash(self.ws)
+        box.opening_balance = 1000
+        box.save()
         self.move(cashbox=cash(self.ws).pk)
-        self.assertEqual(cash(self.ws).balance, -200)
+        self.assertEqual(cash(self.ws).balance, 800)
         self.assertEqual(owed(self.sup), 0)
         self.assertEqual(Entry.objects.filter(supplier=self.sup).count(), 2)   # the purchase and its payment both show
 
     def test_cash_purchase_without_supplier(self):
+        box = cash(self.ws)
+        box.opening_balance = 1000
+        box.save()
         self.move(supplier='', cashbox=cash(self.ws).pk)
-        self.assertEqual(cash(self.ws).balance, -200)
+        self.assertEqual(cash(self.ws).balance, 800)
 
     def test_needs_a_supplier_or_a_box(self):
         self.move(supplier='')
@@ -156,11 +162,14 @@ class ReversalTests(StockCase):
         self.assertEqual(self.client.post(reverse('inventory:movement_reverse', args=[m.pk])).status_code, 403)
 
     def test_reverse_helper_keeps_the_original_price_party_and_box(self):
+        box = cash(self.ws)
+        box.opening_balance = 1000
+        box.save()
         self.move(cashbox=cash(self.ws).pk)
         m = StockMovement.objects.get()
         r = reverse_movement(m)
         self.assertEqual((r.unit_cost, r.supplier_id, r.cashbox_id, r.reverses_id), (m.unit_cost, self.sup.pk, m.cashbox_id, m.pk))
-        self.assertEqual(cash(self.ws).balance, 0)
+        self.assertEqual(cash(self.ws).balance, 1000)
 
 
 class StockCountTests(StockCase):

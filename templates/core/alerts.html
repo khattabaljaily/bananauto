@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "التنبيهات" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "التنبيهات" %}</h1><div class="sub">{% translate "ملاحظات الفنيين والمكتب على أوامر الشغل." %}</div></div>
+{% if unread %}<form method="post" action="{% url 'alerts_read_all' %}">{% csrf_token %}<button class="btn sec">{% translate "تعليم الكل كمقروء" %}</button></form>{% endif %}</div>
+<div class="card" style="padding:0;overflow:hidden">{% for a in items %}<a class="alm-item{% if not a.is_read %} unread{% endif %}" href="{% url 'alert_open' a.pk %}"><span class="alm-ic"><svg class="ico"><use href="#i-chat"/></svg></span><span class="alm-b"><b>{{ a.title }}</b>{% if a.text %}<span class="alm-t">{{ a.text }}</span>{% endif %}<small dir="ltr">{{ a.created_at|date:"Y-m-d H:i" }}</small></span>{% if not a.is_read %}<i class="alm-dot"></i>{% endif %}</a>
+{% empty %}<div class="empty"><svg class="ico"><use href="#i-bell"/></svg>{% translate "لا توجد تنبيهات." %}</div>{% endfor %}</div>{% endblock %}

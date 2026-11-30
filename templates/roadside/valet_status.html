@@ -1,5 +1,5 @@
 {% extends "base_public.html" %}{% load i18n %}{% load static %}{% load money %}{% block title %}{% translate "حالة طلب الاستلام والتوصيل" %}{% endblock %}
-{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "استلام وتوصيل السيارة" %}</small></div></div>{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b><small>{% translate "استلام وتوصيل السيارة" %}</small></div>{% include "_customer_lang.html" %}</div>{% endblock %}
 {% block content %}{% if req.is_open %}<meta http-equiv="refresh" content="30">{% endif %}<div class="track">
 <div class="trackhead">{% include "_plate.html" with p=v.plate s=v.plate_style size="lg" %}</div>
 <div class="card" style="margin-top:16px"><h2>{{ req.get_kind_display }}</h2>

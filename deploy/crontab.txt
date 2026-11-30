@@ -1,5 +1,5 @@
 # Lines to ADD (not replace) to the `khattab` crontab on the server, only after the owner approves.
 # Nightly full backup (database + uploaded files) into the project's backups/ folder, keeping the newest 14 sets.
-30 3 * * * cd /home/banan/projects/bananauto && .env/bin/python manage.py backup --keep 14 >> ~/logs/bananauto_backup.log 2>&1
+30 3 * * * cd /home/banan/projects/bananauto && .env312/bin/python manage.py backup --keep 14 >> ~/logs/bananauto_backup.log 2>&1
 # Weekly read-only audit of the books (ledger vs documents, stock, customer and staff balances); exit status 1 means a real problem.
-15 4 * * 0 cd /home/banan/projects/bananauto && .env/bin/python manage.py audit_books >> ~/logs/bananauto_audit.log 2>&1
+15 4 * * 0 cd /home/banan/projects/bananauto && .env312/bin/python manage.py audit_books >> ~/logs/bananauto_audit.log 2>&1

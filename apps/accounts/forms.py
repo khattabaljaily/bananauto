@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django import forms
 from django.utils import timezone
-from django.contrib.auth.forms import PasswordResetForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm, UserCreationForm
 from django.db.models import Q
 
 from apps.core.models import Workshop
@@ -41,6 +41,36 @@ class RegisterForm(UserCreationForm):
         return user
 
 
+LOCK_MINUTES = 15
+MAX_RESET_MAILS = 3      # per account in LOCK_MINUTES, so nobody can flood an owner's mailbox
+RESET_MARK = 'reset-mail'   # LoginFailure rows with this «address» count mails sent; no sign-in comes from it
+MAX_PER_ACCOUNT = 5      # wrong passwords for one username from one address
+MAX_PER_ADDRESS = 30     # wrong passwords from one address, whatever the username (a workshop shares one address)
+
+
+def client_ip(request):
+    # behind nginx / Cloudflare the last address in the chain was added by our own proxy
+    forwarded = request.META.get('HTTP_CF_CONNECTING_IP') or request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[-1].strip()
+    return (forwarded or request.META.get('REMOTE_ADDR', ''))[:64]
+
+
+class SignInForm(AuthenticationForm):
+    def clean(self):
+        from .models import LoginFailure
+        username = (self.cleaned_data.get('username') or '').strip().lower()[:150]
+        ip = client_ip(self.request)
+        recent = LoginFailure.objects.filter(at__gte=timezone.now() - timedelta(minutes=LOCK_MINUTES), ip=ip)
+        if recent.filter(username=username).count() >= MAX_PER_ACCOUNT or recent.count() >= MAX_PER_ADDRESS:
+            raise forms.ValidationError(_('محاولات خاطئة كثيرة. انتظر %(m)s دقيقة ثم حاول، أو استعد كلمة المرور.') % {'m': LOCK_MINUTES})
+        try:
+            data = super().clean()
+        except forms.ValidationError:
+            LoginFailure.objects.create(username=username, ip=ip)
+            raise
+        recent.filter(username=username).delete()
+        return data
+
+
 class ResetRequestForm(PasswordResetForm):
     """Reset by username or e-mail; the link always goes to the address saved on the account."""
     email = forms.CharField(label=_('اسم المستخدم أو البريد الإلكتروني'), max_length=254)
@@ -48,4 +78,26 @@ class ResetRequestForm(PasswordResetForm):
     def get_users(self, identifier):
         identifier = (identifier or '').strip()
         users = User.objects.filter(Q(username__iexact=identifier) | Q(email__iexact=identifier), is_active=True)
-        return (u for u in users if u.email and u.has_usable_password())
+        return (u for u in users if u.email and u.has_usable_password() and self._may_mail(u))
+
+    @staticmethod
+    def _may_mail(user):
+        """Counts the mail about to be sent. Over the limit nothing is sent and the page answers the same as always."""
+        from .models import LoginFailure
+        name = user.get_username().lower()[:150]
+        since = timezone.now() - timedelta(minutes=LOCK_MINUTES)
+        if LoginFailure.objects.filter(username=name, ip=RESET_MARK, at__gte=since).count() >= MAX_RESET_MAILS:
+            return False
+        LoginFailure.objects.create(username=name, ip=RESET_MARK)
+        return True
+
+
+class NewPasswordForm(SetPasswordForm):
+    """The password chosen through the reset link. It also lifts the wrong-password wait on this account."""
+
+    def save(self, commit=True):
+        from .models import LoginFailure
+        user = super().save(commit)
+        if commit:
+            LoginFailure.objects.filter(username=user.get_username().lower()[:150]).delete()
+        return user

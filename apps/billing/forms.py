@@ -16,3 +16,10 @@ class PaymentForm(forms.ModelForm):
         box.queryset = Cashbox.objects.filter(workshop=workshop, is_active=True) if workshop else Cashbox.objects.none()
         box.required = False
         box.empty_label = _('الخزينة: تلقائياً حسب الطريقة')
+
+    def clean(self):
+        data = super().clean()
+        box, method = data.get('cashbox'), data.get('method')
+        if box and method and (box.kind == 'cash') != (method == 'cash'):
+            self.add_error('cashbox', _('الدفعة النقدية تدخل خزينة نقدية، والبطاقة والتحويل يدخلان حساباً بنكياً.'))
+        return data

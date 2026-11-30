@@ -73,6 +73,18 @@ def audit(ws):
                                       items__approval='approved').distinct():
         warnings.append(f'delivered order #{o.number} has stock parts that never left the shelf (created already delivered?)')
 
+    # orders: what left the shelf for a job = the approved stock lines of a delivered job, nothing for any other
+    from apps.inventory.models import StockMovement, order_parts
+    for o in WorkOrder.objects.filter(workshop=ws).prefetch_related('items'):
+        moved = dict(StockMovement.objects.filter(order=o).values_list('part').annotate(s=Sum('delta')))
+        want = {pid: -q for pid, q in order_parts(o).items()} if o.stock_deducted else {}
+        for pid in set(moved) | set(want):
+            if (moved.get(pid) or ZERO) != want.get(pid, ZERO):
+                name = Part.objects.filter(pk=pid).values_list('name', flat=True).first()
+                problems.append(f'order stock: order #{o.number}, {name}: movements {moved.get(pid) or ZERO} but the order implies {want.get(pid, ZERO)}')
+    for p in Part.objects.filter(workshop=ws, quantity__lt=0):
+        problems.append(f'stock: {p.name} is below zero ({p.quantity})')
+
     # staff
     bal = dict(Entry.objects.filter(workshop=ws, employee__isnull=False).values_list('employee').annotate(s=Sum('employee_amount')))
     for e in Employee.objects.filter(workshop=ws):

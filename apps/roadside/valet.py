@@ -17,6 +17,9 @@ from apps.core.outbox import enqueue
 from apps.core.templatetags.wa import wa_url
 from apps.core.wamsg import valet_text
 from apps.customers.models import Vehicle
+from apps.core import customer_lang
+from apps.core.customer_lang import customer_page
+from apps.customers.lang import by_vehicle_token
 from apps.workorders.models import WorkOrder, WorkOrderItem
 from .forms import ValetForm
 from .models import ValetRequest
@@ -29,6 +32,7 @@ def fee_label(kind):
 
 
 # ── public (customer, no login) ─────────────────────────────────────
+@customer_page(by_vehicle_token)
 def valet(request, token):
     v = get_object_or_404(Vehicle.objects.select_related('customer', 'workshop'), token=token)
     ws = v.workshop
@@ -58,6 +62,7 @@ def valet(request, token):
                                                    'min_at': timezone.localtime().strftime('%Y-%m-%dT%H:%M')})
 
 
+@customer_page(by_vehicle_token)
 def valet_status(request, token, req_token):
     v = get_object_or_404(Vehicle.objects.select_related('workshop'), token=token)
     req = get_object_or_404(ValetRequest, token=req_token, vehicle=v)
@@ -93,7 +98,8 @@ def valet_detail(request, pk):
     return render(request, 'roadside/valet_detail.html', {
         'r': r, 'phone': phone, 'statuses': ValetRequest.STATUSES, 'when_input': timezone.localtime(r.preferred_at).strftime('%Y-%m-%dT%H:%M'),
         'wa_driver': wa_url(r.driver_phone, driver_msg, ws.phone_country_code) if r.driver_phone else '',
-        'wa_customer': wa_url(phone, valet_text('scheduled', r.kind, r.vehicle.plate, ws.name, when, r.driver_name, url), ws.phone_country_code),
+        'wa_customer': wa_url(phone, valet_text('scheduled', r.kind, r.vehicle.plate, ws.name, when, r.driver_name, url,
+                                             lang=customer_lang.of(r.vehicle.customer)), ws.phone_country_code),
         'fee_label': fee_label(r.kind)})
 
 
@@ -125,7 +131,8 @@ def valet_update(request, pk):
             url = request.build_absolute_uri(f'/v/{r.vehicle.token}/valet/{r.token}/')
             when = timezone.localtime(r.preferred_at).strftime('%Y-%m-%d %H:%M')
             enqueue(ws, r.contact_phone or r.vehicle.customer.phone,
-                    valet_text(new, r.kind, r.vehicle.plate, ws.name, when, r.driver_name, url), f'valet:{new}')
+                    valet_text(new, r.kind, r.vehicle.plate, ws.name, when, r.driver_name, url,
+                               lang=customer_lang.of(r.vehicle.customer)), f'valet:{new}')
         audit(request, 'valet_status', f'Valet #{r.pk}', f'{r.vehicle.plate} → {new}')
     return redirect('roadside:valet_detail', pk=r.pk)
 

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}{% load l10n %}{% block title %}{% translate "حركة مخزون" %}{% endblock %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "حركة مخزون" %}</h1><div class="sub">{% translate "كل تغيير في الكمية يُسجَّل هنا بسببه، ولا تُعدَّل الكمية مباشرة" %}</div></div><a class="btn sec noprint" href="{% url 'inventory:movements' %}">{% translate "حركات المخزن" %}</a></div>
-<div class="card" style="max-width:640px"><form method="post" id="mform">{% csrf_token %}
+<div class="card" style="max-width:640px"><form method="post" id="mform" data-free-title="{% translate "شراء بسعر صفر" as t %}{{ t|force_escape }}" data-free-ok="{% translate "تسجيل كبضاعة مجانية" as t %}{{ t|force_escape }}" data-free="{% translate "ستُسجَّل الكمية كبضاعة مجانية: لا يُسجَّل مبلغ، وينخفض متوسط تكلفة القطعة. تأكد أن السعر صفر فعلاً." as t %}{{ t|force_escape }}">{% csrf_token %}
 <p><label>{% translate "النوع" %}</label><select name="kind" id="mkind">{% for code, label in kinds %}<option value="{{ code }}"{% if code == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
 <p><label>{% translate "القطعة" %}</label><select name="part" id="mpart" required><option value="">—</option>{% for p in parts %}<option value="{{ p.pk }}" data-cost="{{ p.cost|unlocalize }}" data-unit="{{ p.get_unit_display }}"{% if preset == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.name }} — {{ p.quantity|floatformat:"-2" }} {{ p.get_unit_display }}</option>{% endfor %}</select></p>
 <div class="grid2"><p><label>{% translate "الكمية" %} <span class="muted" id="munit"></span></label><input name="quantity" type="number" step="0.01" min="0.01" required></p>
@@ -18,5 +18,10 @@ var hints={purchase:"{% translate "الشراء يزيد المخزن ويُعا
 return_out:"{% translate "المرتجع للمورّد ينقص المخزن ويخفض مستحقاته أو يُسترد نقداً." %}",damage:"{% translate "التالف أو الفاقد ينقص المخزن فقط." %}"};
 function f(){document.querySelectorAll('#mform [data-for]').forEach(function(el){var on=el.getAttribute('data-for').split(' ').indexOf(k.value)>-1;el.classList.toggle('on',on);el.querySelectorAll('input,select').forEach(function(x){x.disabled=!on})});h.textContent=hints[k.value]||''}
 function g(){var o=p.options[p.selectedIndex];u.textContent=o&&o.dataset.unit?'('+o.dataset.unit+')':'';if(o&&o.dataset.cost&&c&&!c.dataset.touched)c.value=o.dataset.cost}
-k.addEventListener('change',f);p.addEventListener('change',function(){if(c)delete c.dataset.touched;g()});if(c)c.addEventListener('input',function(){c.dataset.touched=1});f();g()})();</script>
+// a zero price is allowed (free goods) but never by accident: the app's own dialog asks first (static/js/modal.js)
+var m=document.getElementById('mform');
+function z(){var free=k.value==='purchase'&&c&&c.value.trim()!==''&&Number(c.value)===0;
+ [['data-confirm',m.dataset.free],['data-confirm-title',m.dataset.freeTitle],['data-confirm-ok',m.dataset.freeOk]].forEach(function(a){free?m.setAttribute(a[0],a[1]):m.removeAttribute(a[0])})}
+m.addEventListener('input',z);m.addEventListener('change',z);
+k.addEventListener('change',f);p.addEventListener('change',function(){if(c)delete c.dataset.touched;g()});if(c)c.addEventListener('input',function(){c.dataset.touched=1});f();g();z()})();</script>
 {% endblock %}

@@ -10,8 +10,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
+from apps.core.removal import remove
 from apps.core.dates import day_range
 from apps.core.decorators import OWNER, STAFF, workshop_required
+from apps.core.guard import safe_next
+from apps.core.numbers import MAX_QTY, number
 from apps.core.templatetags.wa import wa_url
 from apps.finance.models import Cashbox
 from apps.finance.services import ensure_cashboxes
@@ -49,14 +52,13 @@ def part_save(request, pk=None):
             move_stock(p, opening, 'opening', user=request.user, unit_cost=p.cost)
             audit(request, 'stock_opening', p.name, opening)
         return redirect('inventory:list')
-    return render(request, 'form.html', {'form': form, 'title': _('تعديل قطعة') if part else _('قطعة جديدة')})
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل قطعة') if part else _('قطعة جديدة'),
+                                         'delete_url': reverse('inventory:delete', args=[part.pk]) if part and request.user.role == 'owner' else ''})
 
 
-def _decimal(raw):
-    try:
-        return Decimal(str(raw).strip())
-    except InvalidOperation:
-        return None
+def _decimal(raw, maximum=MAX_QTY):
+    """A quantity or price as typed: never negative, never NaN, never beyond the column."""
+    return number(raw, maximum=maximum)
 
 
 @workshop_required(roles=STAFF)
@@ -159,7 +161,7 @@ def movement_reverse(request, pk):
             reverse_movement(m, user=request.user)
         audit(request, 'stock_reverse', m.part.name, f'{m.get_reason_display()} {m.delta:+}')
         messages.success(request, _('عُكست الحركة وسُجّلت حركة معاكسة.'))
-    return redirect(request.POST.get('next') or 'inventory:movements')
+    return redirect(safe_next(request, 'inventory:movements'))
 
 
 @workshop_required(roles=STAFF)
@@ -246,7 +248,8 @@ def supplier_save(request, pk=None):
         x.workshop = request.workshop
         x.save()
         return redirect('inventory:suppliers')
-    return render(request, 'form.html', {'form': form, 'title': _('تعديل مورّد') if sup else _('مورّد جديد')})
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل مورّد') if sup else _('مورّد جديد'),
+                                         'delete_url': reverse('inventory:supplier_delete', args=[sup.pk]) if sup and request.user.role == 'owner' else ''})
 
 
 # ── purchase orders ─────────────────────────────────────────────────
@@ -299,16 +302,20 @@ def po_detail(request, pk):
 def po_update(request, pk):
     po = get_object_or_404(PurchaseOrder, pk=pk, workshop=request.workshop)
     action = request.POST.get('action')
-    if action == 'save' and po.status == 'draft':
+    if action in ('send', 'receive') and po.supplier_id is None:   # goods without a supplier would enter stock owed to nobody
+        messages.error(request, _('اختر المورّد واحفظ أمر الشراء أولاً. (الشراء النقدي بلا مورّد يسجَّل من «حركة مخزون».)'))
+    elif action == 'save' and po.status == 'draft':
         for l in po.lines.all():
             if request.POST.get(f'remove_{l.pk}'):
                 l.delete()
                 continue
             try:
-                q, c = Decimal(request.POST.get(f'qty_{l.pk}', l.quantity)), Decimal(request.POST.get(f'cost_{l.pk}', l.unit_cost))
+                q, c = _decimal(request.POST.get(f'qty_{l.pk}', l.quantity)), _decimal(request.POST.get(f'cost_{l.pk}', l.unit_cost))
             except InvalidOperation:
                 continue
-            if q > 0 and c >= 0:
+            if q is None or c is None:
+                messages.error(request, _('كمية أو سعر غير صحيح في «%(name)s».') % {'name': l.part.name})
+            elif q > 0:
                 l.quantity, l.unit_cost = q, c
                 l.save(update_fields=['quantity', 'unit_cost'])
         sup = request.POST.get('supplier')
@@ -317,10 +324,7 @@ def po_update(request, pk):
         po.save()
     elif action == 'add' and po.status == 'draft':
         part = Part.objects.filter(pk=request.POST.get('part') or 0, workshop=request.workshop).first()
-        try:
-            qty = Decimal(request.POST.get('quantity', '1'))
-        except InvalidOperation:
-            qty = Decimal('0')
+        qty = _decimal(request.POST.get('quantity', '1')) or Decimal('0')
         if part and qty > 0 and not po.lines.filter(part=part).exists():
             PurchaseLine.objects.create(po=po, part=part, quantity=qty, unit_cost=part.cost)
     elif action == 'send' and po.status == 'draft':
@@ -354,3 +358,25 @@ def po_update(request, pk):
         else:
             messages.error(request, _('اكتب كمية مستلمة لبند واحد على الأقل.'))
     return redirect('inventory:po_detail', pk=po.pk)
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def part_delete(request, pk):
+    obj = get_object_or_404(Part, pk=pk, workshop=request.workshop)
+    title = str(obj.name)
+    remove(obj)          # refuses (and changes nothing) when it has history
+    audit(request, 'part_delete', title)
+    messages.success(request, _('حُذف «%(n)s».') % {'n': title})
+    return redirect('inventory:list')
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def supplier_delete(request, pk):
+    obj = get_object_or_404(Supplier, pk=pk, workshop=request.workshop)
+    title = str(obj.name)
+    remove(obj)          # refuses (and changes nothing) when it has history
+    audit(request, 'supplier_delete', title)
+    messages.success(request, _('حُذف «%(n)s».') % {'n': title})
+    return redirect('inventory:suppliers')

@@ -10,22 +10,39 @@ from django.utils.translation import gettext as _
 
 from apps.billing.models import Invoice
 from apps.core.dates import day_range
+from apps.core.errors import BusinessError
+from apps.core.numbers import MAX_MONEY, number
 
 from .models import Advance, Employee, Incentive, Payslip
 
 CENT = Decimal('0.01')
 
 
-class PayrollError(Exception):
+class PayrollError(BusinessError):
     pass
 
 
 def _money(value, field=''):
-    try:
-        d = Decimal(str(value).strip()).quantize(CENT)
-    except Exception:
+    d = number(str(value).strip(), minimum=-MAX_MONEY)
+    if d is None:
         raise PayrollError(_('مبلغ غير صحيح.'))
     return d
+
+
+def _not_future(day):
+    if day and day > timezone.localdate():
+        raise PayrollError(_('لا يُقبل تاريخ في المستقبل.'))
+
+
+def _still_here(employee):
+    if employee.deleted_at:
+        raise PayrollError(_('هذا الشخص محذوف: لا تتغير سجلاته.'))
+
+
+def overlapping_pay(employee, start, end, exclude=None):
+    """A slip that already pays basic salary for part of this period (draft or paid), or None."""
+    qs = employee.payslips.exclude(status='cancelled').filter(base_amount__gt=0, period_start__lte=end, period_end__gte=start)
+    return qs.exclude(pk=exclude).first()
 
 
 def delete_blocker(employee):
@@ -45,6 +62,9 @@ def delete_person(employee):
     if reason:
         raise PayrollError(reason)
     user = employee.user
+    if user:   # open jobs go back to «no technician» so they are seen and given to someone else
+        from apps.workorders.models import WorkOrder
+        WorkOrder.objects.filter(technician=user).exclude(status__in=('delivered', 'cancelled')).update(technician=None)
     if user and user.role == 'owner':
         employee.user = None
         user = None
@@ -59,12 +79,14 @@ def create_advance(ws, user, employee, amount, date, cashbox, note=''):
     amount = _money(amount)
     if amount <= 0:
         raise PayrollError(_('المبلغ يجب أن يكون أكبر من صفر.'))
+    _not_future(date)
     return Advance.objects.create(workshop=ws, employee=employee, amount=amount, date=date, cashbox=cashbox,
                                   note=note[:200], created_by=user)
 
 
 def cancel_advance(adv):
     """Only an advance that was not deducted yet; the ledger gets the reversal (the cash goes back to the box)."""
+    _still_here(adv.employee)
     if adv.status != 'pending' or adv.payslip_id:
         raise PayrollError(_('لا يمكن إلغاء سلفة مخصومة أو مرتبطة بكشف راتب.'))
     adv.status = 'cancelled'
@@ -78,6 +100,7 @@ def create_incentive(ws, user, employee, kind, amount, description, date, payout
         raise PayrollError(_('المبلغ يجب أن يكون أكبر من صفر.'))
     if not description.strip():
         raise PayrollError(_('اكتب وصفاً للحافز أو الخصم.'))
+    _not_future(date)
     if kind == 'deduction':
         payout, cashbox = 'with_salary', None
     if payout == 'immediate' and not cashbox:
@@ -89,6 +112,7 @@ def create_incentive(ws, user, employee, kind, amount, description, date, payout
 
 def cancel_incentive(inc):
     """A pending item, or a bonus that was paid at once (its cash goes back); never one a paid pay slip already used."""
+    _still_here(inc.employee)
     if inc.status == 'cancelled' or (inc.status == 'paid' and inc.payout != 'immediate') or inc.payslip_id:
         raise PayrollError(_('لا يمكن إلغاء حافز أو خصم محسوب في كشف راتب.'))
     inc.status = 'cancelled'
@@ -127,6 +151,9 @@ def create_payslip(ws, user, employee, start, end, base, cashbox, advance_ids=()
     base = _money(base or '0')
     if base < 0:
         raise PayrollError(_('الأساسي لا يكون سالباً.'))
+    other = base > 0 and overlapping_pay(employee, start, end)
+    if other:
+        raise PayrollError(_('الراتب الأساسي لهذه الفترة محسوب في الكشف #%(n)s. لصرف حوافز أو خصم سلف اجعل الأساسي صفراً.') % {'n': other.number})
     advances = list(Advance.objects.select_for_update().filter(workshop=ws, employee=employee, status='pending', payslip__isnull=True,
                                                                 pk__in=list(advance_ids)))
     if len(advances) != len(set(advance_ids)):
@@ -163,6 +190,11 @@ def pay_payslip(slip):
     slip = Payslip.objects.select_for_update().get(pk=slip.pk)
     if slip.status != 'draft':
         raise PayrollError(_('الكشف ليس مسودة.'))
+    _still_here(slip.employee)
+    other = slip.base_amount > 0 and slip.employee.payslips.filter(status='paid', base_amount__gt=0, period_start__lte=slip.period_end,
+                                                                   period_end__gte=slip.period_start).first()
+    if other:
+        raise PayrollError(_('الراتب الأساسي لهذه الفترة محسوب في الكشف #%(n)s. لصرف حوافز أو خصم سلف اجعل الأساسي صفراً.') % {'n': other.number})
     advances = list(slip.advance_items.filter(status='pending'))
     items = list(slip.incentive_items.filter(status='pending'))
     slip.advances_deducted = sum((a.amount for a in advances), Decimal('0'))
@@ -184,6 +216,7 @@ def cancel_payslip(slip):
     slip = Payslip.objects.select_for_update().get(pk=slip.pk)
     if slip.status != 'paid':
         raise PayrollError(_('الكشف غير مدفوع.'))
+    _still_here(slip.employee)
     slip.advance_items.filter(status='deducted').update(status='pending', payslip=None)
     slip.incentive_items.filter(status='paid').update(status='pending', payslip=None)
     slip.status = 'cancelled'

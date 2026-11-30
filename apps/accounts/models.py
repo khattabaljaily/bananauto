@@ -35,3 +35,10 @@ class User(AbstractUser):
 
     def display_name(self):
         return self.get_full_name() or self.username
+
+
+class LoginFailure(models.Model):
+    """A wrong password. Too many in a short time and sign-in waits (apps/accounts/forms.py)."""
+    username = models.CharField(max_length=150, db_index=True)
+    ip = models.CharField(max_length=64, db_index=True)
+    at = models.DateTimeField(auto_now_add=True, db_index=True)

@@ -9,7 +9,11 @@ from contextvars import ContextVar
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
+from django.utils.translation import gettext
+
+from apps.core.errors import BusinessError, enforcing
 
 from .models import Cashbox, Entry
 
@@ -77,6 +81,39 @@ def _reverse(e, source, today, user):
         created_by=user)
 
 
+def check_cash(box_ids_changes):
+    """Refuse a person's action that takes money out of a box that does not hold it. ``{box_id: net change}``."""
+    if not enforcing.get():
+        return
+    for box_id, change in box_ids_changes.items():
+        if change >= 0:
+            continue
+        balance = Entry.objects.filter(cashbox_id=box_id).aggregate(s=Sum('cash'))['s'] or Decimal('0')
+        if balance < 0:
+            box = Cashbox.objects.get(pk=box_id)
+            raise BusinessError(gettext('رصيد «%(box)s» لا يكفي: المتاح %(have)s والمطلوب %(need)s. سجّل الإيداع أو التحصيل أولاً.')
+                                % {'box': box, 'have': (balance - change).quantize(CENT), 'need': (-change).quantize(CENT)})
+
+
+def _check_balances(reversed_entries, new_specs):
+    cash, owed = {}, {}
+    for e in reversed_entries:
+        if e.cashbox_id:
+            cash[e.cashbox_id] = cash.get(e.cashbox_id, 0) - e.cash
+    for s in new_specs:
+        if s['cashbox_id']:
+            cash[s['cashbox_id']] = cash.get(s['cashbox_id'], 0) + s['cash']
+        if s['supplier_id']:
+            owed[s['supplier_id']] = owed.get(s['supplier_id'], 0) + s['supplier_amount']
+    check_cash(cash)
+    # paying a supplier more than is owed (goods returned for credit may leave him owing us: that is not a payment)
+    if enforcing.get() and any(s['kind'] == 'supplier_payment' for s in new_specs):
+        for sup_id, change in owed.items():
+            balance = Entry.objects.filter(supplier_id=sup_id).aggregate(s=Sum('supplier_amount'))['s'] or Decimal('0')
+            if change < 0 and balance < 0:
+                raise BusinessError(gettext('المبلغ أكبر من المستحق للمورّد (المستحق %(owed)s).') % {'owed': max(balance - change, Decimal('0')).quantize(CENT)})
+
+
 def sync(ws_id, source, specs):
     live = _live(source)
     specs = [_norm(s) for s in specs]
@@ -98,6 +135,7 @@ def sync(ws_id, source, specs):
             _reverse(e, source, today, user)
         for s in specs:
             Entry.objects.create(workshop_id=ws_id, source=source, created_by=user, **s)
+        _check_balances(live, specs)
     return True
 
 
@@ -122,7 +160,7 @@ def payment_specs(p):
     inv = p.invoice
     o = inv.order
     box = p.cashbox_id or ('default', 'cash' if p.method == 'cash' else 'bank')
-    return [dict(kind='payment', date=_day(p.paid_at), cashbox_id=box, cash=p.amount, customer_id=o.customer_id,
+    return [dict(kind='refund' if p.amount < 0 else 'payment', date=_day(p.paid_at), cashbox_id=box, cash=p.amount, customer_id=o.customer_id,
                  vehicle_id=o.vehicle_id, customer_amount=-p.amount, invoice_id=inv.pk, ref=inv.number, extra=p.method)]
 
 
@@ -180,8 +218,11 @@ def post_movement(m):
         return
     if m.reverses_id:
         today, user = timezone.localdate(), current_user.get()
-        for e in Entry.objects.filter(source=f'stock:{m.reverses_id}', reverses__isnull=True):
-            _reverse(e, source, today, user)
+        with transaction.atomic():
+            undone = list(Entry.objects.filter(source=f'stock:{m.reverses_id}', reverses__isnull=True))
+            for e in undone:
+                _reverse(e, source, today, user)
+            _check_balances(undone, [])
         return
     specs = movement_specs(m)
     if specs:

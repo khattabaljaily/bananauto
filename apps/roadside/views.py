@@ -14,6 +14,9 @@ from apps.core.outbox import enqueue
 from apps.core.templatetags.wa import wa_url
 from apps.core.wamsg import sos_text
 from apps.customers.models import Vehicle
+from apps.core import customer_lang
+from apps.core.customer_lang import customer_page
+from apps.customers.lang import by_vehicle_token
 from apps.workorders.models import WorkOrder
 from .forms import SosForm
 from .models import SYMPTOMS, RoadsideRequest
@@ -36,6 +39,7 @@ def map_center(workshop):
 
 
 # ── public (customer, no login) ─────────────────────────────────────
+@customer_page(by_vehicle_token)
 def sos(request, token):
     v = get_object_or_404(Vehicle.objects.select_related('customer', 'workshop'), token=token)
     ws = v.workshop
@@ -58,6 +62,7 @@ def sos(request, token):
         'emergency_phone': ws.emergency_phone or ws.phone})
 
 
+@customer_page(by_vehicle_token)
 def sos_status(request, token, req_token):
     v = get_object_or_404(Vehicle.objects.select_related('workshop'), token=token)
     req = get_object_or_404(RoadsideRequest, token=req_token, vehicle=v)
@@ -96,7 +101,8 @@ def roadside_detail(request, pk):
         name=r.vehicle.customer.name, phone=phone)
     return render(request, 'roadside/detail.html', {
         'r': r, 'pin': _pin(r), 'severity': severity, 'advice': advice, 'phone': phone, 'statuses': RoadsideRequest.STATUSES,
-        'wa_customer': wa_url(phone, sos_text('dispatched', r.vehicle.plate, ws.name, r.driver_name, status_url), ws.phone_country_code)
+        'wa_customer': wa_url(phone, sos_text('dispatched', r.vehicle.plate, ws.name, r.driver_name, status_url,
+                                           lang=customer_lang.of(r.vehicle.customer)), ws.phone_country_code)
                        if r.driver_name else '',
         'wa_driver': wa_url(r.driver_phone, driver_msg, ws.phone_country_code) if r.driver_phone else ''})
 
@@ -122,7 +128,8 @@ def roadside_update(request, pk):
         if new in ('dispatched', 'towed', 'closed'):
             url = request.build_absolute_uri(f'/v/{r.vehicle.token}/sos/{r.token}/')
             enqueue(ws, r.contact_phone or r.vehicle.customer.phone,
-                    sos_text(new, r.vehicle.plate, ws.name, r.driver_name, url), f'sos:{new}')
+                    sos_text(new, r.vehicle.plate, ws.name, r.driver_name, url,
+                             lang=customer_lang.of(r.vehicle.customer)), f'sos:{new}')
         audit(request, 'roadside_status', f'SOS #{r.pk}', f'{r.vehicle.plate} → {new}')
     return redirect('roadside:detail', pk=r.pk)
 

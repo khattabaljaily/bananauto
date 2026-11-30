@@ -321,8 +321,11 @@ class EnglishUiTests(TestCase):
         paid = pay.create_payslip(self.ws, self.owner, emp, day, day, 500, cb, advance_ids=[adv.pk], incentive_ids=[bon.pk], units=10)
         pay.pay_payslip(paid)
         pay.cancel_payslip(paid)     # a reversed pair of entries must read in English as well
-        draft = pay.create_payslip(self.ws, self.owner, emp, day, day, 400, cb)
-        paid2 = pay.create_payslip(self.ws, self.owner, emp, day, day, 100, cb)
+        from datetime import timedelta as _td
+        prev = day - _td(days=1)
+        older = prev.replace(day=1) - _td(days=1)
+        draft = pay.create_payslip(self.ws, self.owner, emp, prev, prev, 400, cb)
+        paid2 = pay.create_payslip(self.ws, self.owner, emp, older, older, 100, cb)
         pay.pay_payslip(paid2)
         urls += [reverse('payroll:home'), reverse('payroll:advances'), reverse('payroll:incentives'), reverse('payroll:payslips'),
                  reverse('payroll:payslip', args=[paid.pk]), reverse('payroll:payslip', args=[draft.pk]), reverse('payroll:payslip', args=[paid2.pk]),
@@ -345,6 +348,8 @@ class EnglishUiTests(TestCase):
         self.assertEqual(leaks, [])
 
     def test_whatsapp_texts_follow_language(self):
+        self.v.customer.language = 'en'
+        self.v.customer.save()
         r = self.client.post(reverse('customers:reminder_send', args=[self.v.pk]))
         self.assertIn('routine%20service', r['Location'])
         self.assertNotRegex(r['Location'], r'%D8|%D9')  # no UTF-8 Arabic bytes

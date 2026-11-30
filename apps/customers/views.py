@@ -12,16 +12,23 @@ from django.contrib import messages
 from django.http import Http404
 from django.views.decorators.http import require_POST
 
+from django.urls import reverse
 from django.utils import timezone
 
-from apps.core.decorators import STAFF, workshop_required
+from django.core.exceptions import PermissionDenied
+from apps.core.decorators import OWNER, STAFF, workshop_required
+from apps.core.numbers import number, whole
 from .forms import CustomerForm, VehicleForm
 from apps.core.templatetags.wa import wa_url
 from apps.core.wamsg import booking_text, reminder_text
+from apps.core import customer_lang
+from apps.core.customer_lang import customer_page
+from .lang import by_vehicle_token
 from apps.workorders.warranty import active_warranties
 from .health import SERVICE_KM_MARGIN, vehicle_health, vehicles_due_for_service
 from .models import BookingRequest, Customer, PackagePurchase, ServicePackage, Vehicle
 from apps.core.audit import log as audit
+from apps.core.removal import remove
 from django.utils.translation import gettext as _
 
 
@@ -37,7 +44,7 @@ def customer_list(request):
 
 @workshop_required(roles=STAFF)
 def customer_create(request):
-    form = CustomerForm(request.POST or None)
+    form = CustomerForm(request.POST or None, workshop=request.workshop)
     if request.method == 'POST' and form.is_valid():
         c = form.save(commit=False)
         c.workshop = request.workshop
@@ -59,7 +66,7 @@ def customer_detail(request, pk):
 @workshop_required(roles=STAFF)
 def vehicle_create(request, customer_pk):
     c = get_object_or_404(Customer, pk=customer_pk, workshop=request.workshop)
-    form = VehicleForm(request.POST or None)
+    form = VehicleForm(request.POST or None, workshop=request.workshop)
     if request.method == 'POST' and form.is_valid():
         v = form.save(commit=False)
         v.workshop, v.customer = request.workshop, c
@@ -71,7 +78,7 @@ def vehicle_create(request, customer_pk):
 @workshop_required(roles=STAFF)
 def vehicle_edit(request, pk):
     v = get_object_or_404(Vehicle.objects.select_related('customer'), pk=pk, workshop=request.workshop)
-    form = VehicleForm(request.POST or None, instance=v)
+    form = VehicleForm(request.POST or None, instance=v, workshop=request.workshop)
     if request.method == 'POST' and form.is_valid():
         changed = ', '.join(form.changed_data)
         form.save()
@@ -79,13 +86,14 @@ def vehicle_edit(request, pk):
             audit(request, 'vehicle_edit', v.plate, changed)
         messages.success(request, _('تم حفظ بيانات السيارة.'))
         return redirect('customers:vehicle_detail', pk=v.pk)
-    return render(request, 'form.html', {'form': form, 'title': _('تعديل السيارة — %(name)s') % {'name': v.customer.name}})
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل السيارة — %(name)s') % {'name': v.customer.name},
+                                         'delete_url': reverse('customers:vehicle_delete', args=[v.pk]) if request.user.role == 'owner' else ''})
 
 
 @workshop_required(roles=STAFF)
 def customer_edit(request, pk):
     c = get_object_or_404(Customer, pk=pk, workshop=request.workshop)
-    form = CustomerForm(request.POST or None, instance=c)
+    form = CustomerForm(request.POST or None, instance=c, workshop=request.workshop)
     if request.method == 'POST' and form.is_valid():
         changed = ', '.join(form.changed_data)
         form.save()
@@ -93,7 +101,8 @@ def customer_edit(request, pk):
             audit(request, 'customer_edit', c.name, changed)
         messages.success(request, _('تم حفظ بيانات العميل.'))
         return redirect('customers:detail', pk=c.pk)
-    return render(request, 'form.html', {'form': form, 'title': _('تعديل العميل — %(name)s') % {'name': c.name}})
+    return render(request, 'form.html', {'form': form, 'title': _('تعديل العميل — %(name)s') % {'name': c.name},
+                                         'delete_url': reverse('customers:customer_delete', args=[c.pk]) if request.user.role == 'owner' else ''})
 
 
 @workshop_required(roles=STAFF)
@@ -136,7 +145,8 @@ def reminder_send(request, pk):
     v.reminded_at = timezone.now()
     v.save(update_fields=['reminded_at'])
     shop = request.workshop
-    return redirect(wa_url(v.customer.phone, reminder_text(v.customer.name, v.plate, shop.name), shop.phone_country_code))
+    return redirect(wa_url(v.customer.phone, reminder_text(v.customer.name, v.plate, shop.name,
+                                                           lang=customer_lang.of(v.customer)), shop.phone_country_code))
 
 
 def _mrz(v):
@@ -148,6 +158,7 @@ def _mrz(v):
     return [l1, l2]
 
 
+@customer_page(by_vehicle_token)
 def passport(request, token):
     """Public digital car passport (opened from the QR sticker): history, health score, next service, booking."""
     v = get_object_or_404(Vehicle.objects.select_related('customer', 'workshop'), token=token)
@@ -182,8 +193,9 @@ def sticker(request, pk):
 def bookings(request):
     items = list(BookingRequest.objects.filter(workshop=request.workshop).select_related('vehicle__customer', 'vehicle__plate_style')[:100])
     cc = request.workshop.phone_country_code
-    for b in items:  # prefilled confirmation link, in the staff member's active language
-        b.wa = wa_url(b.vehicle.customer.phone, booking_text(b.vehicle.plate, b.preferred_date.isoformat()), cc)
+    for b in items:  # prefilled confirmation link, in the customer's language
+        b.wa = wa_url(b.vehicle.customer.phone, booking_text(b.vehicle.plate, b.preferred_date.isoformat(),
+                                              lang=customer_lang.of(b.vehicle.customer)), cc)
     return render(request, 'customers/bookings.html', {'items': items})
 
 
@@ -201,12 +213,12 @@ def booking_done(request, pk):
 def packages(request):
     ws = request.workshop
     if request.method == 'POST':
-        try:
-            price, sessions, days = Decimal(request.POST.get('price', '')), int(request.POST.get('sessions', '')), int(request.POST.get('valid_days', '365'))
-        except (ValueError, ArithmeticError):
-            price = None
+        if request.user.role != 'owner':
+            raise PermissionDenied
+        price = number(request.POST.get('price'))
+        sessions, days = whole(request.POST.get('sessions'), minimum=1, maximum=100), whole(request.POST.get('valid_days', '365'), minimum=1, maximum=3650)
         name = request.POST.get('name', '').strip()[:120]
-        if name and price is not None and price >= 0 and 1 <= sessions <= 100 and 1 <= days <= 3650:
+        if name and price is not None and sessions and days:
             pkg = ServicePackage.objects.create(workshop=ws, name=name, description=request.POST.get('description', '')[:250],
                                                 price=price, sessions=sessions, valid_days=days)
             audit(request, 'package_create', pkg.name, f'{sessions} x {price}')
@@ -227,18 +239,21 @@ def package_sell(request):
     if not (pkg and cust):
         messages.error(request, _('اختر العميل والباقة.'))
         return redirect('customers:packages')
-    try:
-        paid = Decimal(request.POST.get('price') or pkg.price)
-    except ArithmeticError:
-        paid = pkg.price
-    buy = PackagePurchase.objects.create(workshop=ws, customer=cust, package=pkg, remaining=pkg.sessions, price_paid=max(paid, 0),
+    paid = pkg.price
+    typed = request.POST.get('price', '').strip()
+    if typed and request.user.role == 'owner':
+        paid = number(typed)
+        if paid is None:
+            messages.error(request, _('اكتب مبلغاً صحيحاً.'))
+            return redirect('customers:packages')
+    buy = PackagePurchase.objects.create(workshop=ws, customer=cust, package=pkg, remaining=pkg.sessions, price_paid=paid,
                                          expires_on=timezone.localdate() + timedelta(days=pkg.valid_days))
     audit(request, 'package_sell', f'{cust.name}', f'{pkg.name} @ {buy.price_paid}')
     messages.success(request, _('تم بيع الباقة للعميل.'))
     return redirect('customers:packages')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required(roles=OWNER)
 @require_POST
 def package_cancel(request, pk):
     """Undo a package sale made by mistake: only while none of its visits was used. The money goes back in the
@@ -253,10 +268,32 @@ def package_cancel(request, pk):
     return redirect('customers:packages')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required(roles=OWNER)
 @require_POST
 def package_toggle(request, pk):
     pkg = get_object_or_404(ServicePackage, pk=pk, workshop=request.workshop)
     pkg.is_active = not pkg.is_active
     pkg.save(update_fields=['is_active'])
     return redirect('customers:packages')
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def customer_delete(request, pk):
+    obj = get_object_or_404(Customer, pk=pk, workshop=request.workshop)
+    title = str(obj.name)
+    remove(obj)          # refuses (and changes nothing) when it has history
+    audit(request, 'customer_delete', title)
+    messages.success(request, _('حُذف «%(n)s».') % {'n': title})
+    return redirect('customers:list')
+
+
+@workshop_required(roles=OWNER)
+@require_POST
+def vehicle_delete(request, pk):
+    obj = get_object_or_404(Vehicle, pk=pk, workshop=request.workshop)
+    title = str(obj.plate)
+    remove(obj)          # refuses (and changes nothing) when it has history
+    audit(request, 'vehicle_delete', title)
+    messages.success(request, _('حُذف «%(n)s».') % {'n': title})
+    return redirect('customers:list')

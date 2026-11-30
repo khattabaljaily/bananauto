@@ -1,6 +1,8 @@
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.db import models
+from django.db import models, transaction
+from django.utils.translation import gettext as _t
+from apps.core.errors import BusinessError, enforcing
 from apps.core.models import WorkshopOwned
 from django.utils.translation import gettext_lazy as _
 
@@ -116,13 +118,21 @@ def move_stock(part, delta, reason, order=None, user=None, *, unit_cost=None, su
                note='', count=None, reverses=None):
     """Change a part's quantity and record why. The single entry point for stock changes.
 
-    Stock coming in at a positive price re-averages ``part.cost`` (weighted by quantity on hand; when nothing is on
-    hand the new price simply replaces it). Everything else values the movement at the current average."""
+    Stock coming in at a price re-averages ``part.cost`` (weighted by quantity on hand; when nothing is on hand the new
+    price simply replaces it). A direct purchase at zero is free goods and counts too (the owner's rule: allowed, after a
+    confirmation); a purchase-order receipt at zero may be a price never typed, so it leaves the average. Everything else values the movement at the current average."""
     delta = Decimal(delta)
+    # always from the stored row: the caller's copy may be older (two lines of one order hold two copies of the part)
+    part.quantity, part.cost = Part.objects.select_for_update().filter(pk=part.pk).values_list('quantity', 'cost').get() if transaction.get_connection().in_atomic_block \
+        else Part.objects.filter(pk=part.pk).values_list('quantity', 'cost').get()
     before = part.quantity
+    if enforcing.get() and delta < 0 and before + delta < 0:
+        raise BusinessError(_t('المخزون لا يكفي: «%(name)s» المتوفر %(have)s والمطلوب %(need)s. سجّل الشراء أو الاستلام أولاً.')
+                            % {'name': part.name, 'have': before.normalize(), 'need': (-delta).normalize()})
     if unit_cost is not None:
         unit_cost = Decimal(unit_cost)
-    if delta > 0 and reason in INBOUND and unit_cost and unit_cost > 0:
+    free = unit_cost == 0 and reason == 'purchase' and reverses is None
+    if delta > 0 and reason in INBOUND and unit_cost is not None and (unit_cost > 0 or free):
         avg = unit_cost if before <= 0 else (before * part.cost + delta * unit_cost) / (before + delta)
         part.cost = avg.quantize(CENT, ROUND_HALF_UP)
     part.quantity = before + delta

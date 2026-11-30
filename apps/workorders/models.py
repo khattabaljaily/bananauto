@@ -50,6 +50,11 @@ class WorkOrder(WorkshopOwned):
     ready_at = models.DateTimeField(null=True, blank=True, editable=False)
     delivered_at = models.DateTimeField(null=True, blank=True, editable=False)
     estimated_minutes = models.PositiveIntegerField(_('الوقت المقدّر (دقيقة)'), null=True, blank=True)
+    # what the customer agreed to, when, and who recorded it (the customer's own link, or a staff member's name)
+    approved_at = models.DateTimeField(null=True, blank=True, editable=False)
+    approved_by = models.CharField(max_length=150, blank=True, editable=False)
+    approved_total = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, editable=False)
+    cancel_reason = models.CharField(max_length=200, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -80,8 +85,10 @@ class WorkOrder(WorkshopOwned):
 
     @property
     def is_locked(self):
-        """Items can't change once the customer approved or the car was delivered."""
-        return self.status in ('approved', 'in_progress', 'ready', 'delivered', 'cancelled')
+        """Items can't change once the customer approved, the car was delivered or an invoice exists."""
+        from apps.billing.models import Invoice
+        return (self.status in ('approved', 'in_progress', 'ready', 'delivered', 'cancelled')
+                or bool(self.pk and Invoice.objects.filter(order_id=self.pk).exists()))
 
 
 PIPELINE = ['received', 'quoted', 'approved', 'in_progress', 'ready', 'delivered']
@@ -107,6 +114,8 @@ class WorkOrderItem(models.Model):
     APPROVALS = [('approved', _('معتمد')), ('pending', _('بانتظار موافقة العميل')), ('declined', _('رفضه العميل'))]
     approval = models.CharField(max_length=8, choices=APPROVALS, default='approved')
     warranty_days = models.PositiveSmallIntegerField(_('ضمان (أيام)'), default=0)
+    # the check-in inspection point this line was quoted from, so the same fault is not quoted twice
+    finding = models.CharField(max_length=40, blank=True, editable=False)
     photo = models.ForeignKey('workorders.OrderPhoto', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
     @property

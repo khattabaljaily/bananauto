@@ -99,6 +99,7 @@ MIDDLEWARE = [
     'apps.core.middleware.WorkshopMiddleware',
     'apps.console.middleware.PlatformRulesMiddleware',
     'apps.finance.middleware.CurrentUserMiddleware',
+    'apps.core.guard.WriteGuardMiddleware',   # last: it wraps the view itself
 ]
 
 ROOT_URLCONF = 'PROJECT.urls'
@@ -115,6 +116,7 @@ TEMPLATES = [{
         'django.contrib.messages.context_processors.messages',
         'apps.core.context.plates',
         'apps.core.context.nav_counts',
+        'apps.core.context.alerts_unread',
         'apps.console.context.console',
     ]},
 }]

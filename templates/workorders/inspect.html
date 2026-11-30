@@ -7,7 +7,7 @@
 {% for code, label, level in points %}<div class="ipoint"><span class="il">{{ label }}</span><span class="seg" role="radiogroup" aria-label="{{ label }}">
 {% for lc, ll, col in levels %}<label class="lv lv-{{ lc }}"><input type="radio" name="p_{{ code }}" value="{{ lc }}" {% if level == lc %}checked{% endif %}><span title="{{ ll }}">{{ ll }}</span></label>{% endfor %}</span></div>{% endfor %}</div>{% endfor %}
 <div class="card"><h2>{% translate "الوقود وملاحظات" %}</h2>
-<p><label>{% translate "مستوى الوقود" %}</label><span class="seg">{% for val, lab in fuels %}<label class="lv lv-na"><input type="radio" name="fuel" value="{{ val }}" {% if ins.fuel == val %}checked{% endif %}><span>{{ lab }}</span></label>{% endfor %}</span></p>
+<p><label>{% translate "مستوى الوقود" %}</label><span class="fuelseg">{% for val, lab in fuels %}<label class="lv"><input type="radio" name="fuel" value="{{ val }}" {% if ins.fuel == val %}checked{% endif %}><span>{{ lab }}</span></label>{% endfor %}</span></p>
 <p><label>{% translate "ملاحظات الفحص" %}</label><input name="notes" maxlength="500" value="{{ ins.notes|default:'' }}"></p>
 <p><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="public" value="1" {% if not ins or ins.public %}checked{% endif %} style="width:auto"> {% translate "أظهر الفحص للعميل في صفحة المتابعة" %}</label></p>
 <button class="btn amber block"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ الفحص" %}</button></div></form>
@@ -16,4 +16,9 @@
 .lv span{display:inline-block;padding:7px 12px;border:1.5px solid var(--line2);border-radius:999px;font-size:.82rem;font-weight:700;min-width:44px;text-align:center;transition:.12s}
 .lv-ok input:checked+span{background:#2ee08a;border-color:#2ee08a;color:#05260f}.lv-warn input:checked+span{background:#fba51a;border-color:#fba51a;color:#2a1a00}
 .lv-bad input:checked+span{background:#ff5a4d;border-color:#ff5a4d;color:#fff}.lv-na input:checked+span{background:#8a93a6;border-color:#8a93a6;color:#fff}
-.lv input:focus-visible+span{outline:2px solid var(--amber)}</style>{% endblock %}
+.lv input:focus-visible+span{outline:2px solid var(--amber)}
+.ipoint .lv span{font-size:.95rem;padding:9px 16px;color:var(--ink)}
+.fuelseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:620px;direction:rtl}[dir=ltr] .fuelseg{direction:ltr}
+.fuelseg .lv span{display:grid;place-items:center;width:100%;min-height:60px;padding:6px 2px;border-radius:14px;font-size:1.3rem;font-weight:900;color:var(--ink);background:rgba(127,127,127,.1)}
+.fuelseg .lv input:checked+span{background:#fba51a;border-color:#fba51a;color:#1a1000;box-shadow:0 0 0 3px rgba(251,165,26,.3)}
+@media(max-width:480px){.fuelseg .lv span{font-size:1.05rem;min-height:52px}}</style>{% endblock %}

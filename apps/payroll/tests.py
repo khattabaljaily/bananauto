@@ -305,6 +305,8 @@ class PagesAndAccessTests(PayCase):
         self.assertEqual(r.context['closing'], -500 + 200)
 
     def test_workflow_through_the_views(self):
+        self.box.opening_balance = 10000
+        self.box.save()
         p = {'employee': self.emp.pk, 'amount': '400', 'cashbox': self.box.pk, 'date': '2026-10-02', 'note': 'x'}
         self.client.post(reverse('payroll:advances'), p)
         adv = Advance.objects.get()
@@ -404,7 +406,7 @@ class EmployeeWithLoginTests(TestCase):
         self.client.post(reverse('payroll:technician_new'), dict(self.base, name='ورشة', username='saeed', password='Strong-pass-77'))
         office, tech = Employee.objects.get(name='مكتب'), Employee.objects.get(name='ورشة')
         desk, saeed = office.user, tech.user
-        o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', technician=saeed)
+        o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', technician=saeed, status='delivered')
         self.assertEqual(self.client.get(reverse('payroll:account_delete', args=[desk.pk])).status_code, 405)
         self.assertRedirects(self.client.post(reverse('payroll:account_delete', args=[desk.pk])),
                              reverse('payroll:employee_edit', args=[office.pk]))

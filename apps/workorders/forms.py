@@ -31,7 +31,10 @@ class WorkOrderForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['vehicle'].queryset = Vehicle.objects.filter(workshop=workshop).select_related('customer')
         self.fields['vehicle'].label_from_instance = lambda v: f'{v.plate} — {v.customer.name}'
-        self.fields['technician'].queryset = User.objects.filter(workshop=workshop, is_active=True)
+        self.fields['technician'].queryset = User.objects.filter(workshop=workshop, role='technician', is_active=True)
+        self.fields['technician'].label_from_instance = lambda u: u.display_name()
+        self.fields['vehicle'].empty_label = _('اختر السيارة')
+        self.fields['technician'].empty_label = _('بدون فني')
         self.fields['technician'].required = False
 
 
@@ -59,7 +62,19 @@ class ItemForm(forms.ModelForm):
         self.fields['unit_price'].widget.attrs.update({'placeholder': _('سعر الوحدة'), 'data-if': 'price'})
         self.fields['kind'].widget.attrs['data-if'] = 'kind'
         self.fields['part'].widget.attrs['data-if'] = 'part'
-        self.fields['warranty_days'].widget.attrs.update({'placeholder': _('ضمان (أيام)'), 'min': 0})
+        self.fields['warranty_days'].widget.attrs.update({'placeholder': '0', 'min': 0})
+
+    def clean_quantity(self):
+        q = self.cleaned_data.get('quantity')
+        if q is None or q <= 0:
+            raise forms.ValidationError(_('الكمية يجب أن تكون أكبر من صفر.'))
+        return q
+
+    def clean_unit_price(self):
+        price = self.cleaned_data.get('unit_price')
+        if price is not None and price < 0:
+            raise forms.ValidationError(_('السعر لا يكون سالباً.'))
+        return price
 
     def clean_warranty_days(self):
         return self.cleaned_data.get('warranty_days') or 0

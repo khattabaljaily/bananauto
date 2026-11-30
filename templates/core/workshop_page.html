@@ -1,5 +1,5 @@
 {% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{{ ws.name }}{% endblock %}
-{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b>{% if ws.address %}<small>{{ ws.address }}</small>{% endif %}</div></div>{% endblock %}
+{% block bar %}<div class="pubbar">{% if ws.logo %}<img class="wlogo" src="{{ ws.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ ws.name }}</b>{% if ws.address %}<small>{{ ws.address }}</small>{% endif %}</div>{% include "_customer_lang.html" %}</div>{% endblock %}
 {% block content %}<div class="track">
 <div class="card"><h2>{{ ws.name }}</h2>{% if avg_show %}<p style="margin:0 0 8px;color:var(--amber);font-size:1.2rem" dir="ltr">★ <b>{{ avg_show }}</b> <span class="muted" style="font-size:.85rem">({{ n }} {% translate "تقييم" %})</span></p>{% endif %}
 {% if ws.public_about %}<p style="margin:0 0 10px">{{ ws.public_about|linebreaksbr }}</p>{% endif %}

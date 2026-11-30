@@ -26,7 +26,11 @@ PNG_MAGIC = b'\x89PNG\r\n\x1a\n'
 
 
 def _order(request, pk):
-    return get_object_or_404(WorkOrder.objects.select_related('customer', 'vehicle', 'workshop'), pk=pk, workshop=request.workshop)
+    """The order within this workshop; a technician only reaches the orders assigned to them."""
+    qs = WorkOrder.objects.select_related('customer', 'vehicle', 'workshop').filter(workshop=request.workshop)
+    if request.user.role == 'technician':
+        qs = qs.filter(technician=request.user)
+    return get_object_or_404(qs, pk=pk)
 
 
 def _stage(stage):

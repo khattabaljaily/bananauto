@@ -10,10 +10,11 @@ from django.core.cache import cache
 from django.db.models import Avg, Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from apps.core.customer_lang import customer_page
 from apps.core.decorators import OWNER, workshop_required
 from apps.customers.models import BookingRequest, Customer, Vehicle
 from apps.workorders.models import ServiceRating
@@ -98,6 +99,13 @@ def _client_ip(request):
     return (request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR', ''))
 
 
+def _same_phone(a, b):
+    """The same number however it was typed (spaces, +, country code): the last eight digits."""
+    a, b = (re.sub(r'\D', '', x or '')[-8:] for x in (a, b))
+    return bool(a) and a == b
+
+
+@customer_page()
 def workshop_page(request, slug):
     ws = get_object_or_404(Workshop, slug=slug)
     if not ws.public_enabled or not ws.is_active or not ws.approved:
@@ -124,11 +132,14 @@ def workshop_page(request, slug):
             cache.set(key, cache.get(key, 0) + 1, 3600)
             v = Vehicle.objects.filter(workshop=ws, plate__iexact=plate).select_related('customer').first()
             extra = f'[{_("من صفحة الورشة")}] {name} · {phone}'
+            differs = v is not None and not _same_phone(phone, v.customer.phone)
             if v is None:
-                c = Customer.objects.filter(workshop=ws, phone=phone).first() or Customer.objects.create(workshop=ws, name=name, phone=phone)
+                c = Customer.objects.filter(workshop=ws, phone=phone).first() or Customer.objects.create(
+                    workshop=ws, name=name, phone=phone, language=translation.get_language())
                 v = Vehicle.objects.create(workshop=ws, customer=c, plate=plate)
                 extra = f'[{_("من صفحة الورشة")}]'
-            BookingRequest.objects.create(workshop=ws, vehicle=v, preferred_date=when, note=f'{extra} {note}'.strip()[:300])
+            BookingRequest.objects.create(workshop=ws, vehicle=v, preferred_date=when, note=f'{extra} {note}'.strip()[:300],
+                                          phone_differs=differs)
             return redirect(f'{request.path}?booked=1')
     ratings = ServiceRating.objects.filter(workshop=ws)
     agg = ratings.aggregate(avg=Avg('stars'), n=Count('id'))

@@ -215,7 +215,7 @@ class OutboxTests(Base):
     def test_each_status_gets_its_own_message(self):
         o = order(self.ws, self.c, self.v)
         for st in ('quoted', 'approved', 'in_progress', 'ready', 'delivered', 'cancelled'):
-            self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': st})
+            self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': st, 'reason': 'customer left'})
         self.assertEqual(Notification.objects.count(), 6)
 
     def test_switched_off_or_no_phone_queues_nothing(self):
@@ -232,7 +232,7 @@ class OutboxTests(Base):
 
     def test_send_marks_sent_and_opens_whatsapp(self):
         o = order(self.ws, self.c, self.v)
-        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'quoted'})
         n = Notification.objects.get()
         r = self.client.post(reverse('notification_send', args=[n.pk]))
         self.assertTrue(r['Location'].startswith('https://wa.me/97455512345'))
@@ -242,7 +242,7 @@ class OutboxTests(Base):
 
     def test_skip_get_not_allowed_and_isolation(self):
         o = order(self.ws, self.c, self.v)
-        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'quoted'})
         n = Notification.objects.get()
         self.assertEqual(self.client.get(reverse('notification_send', args=[n.pk])).status_code, 405)
         self.client.post(reverse('notification_skip', args=[n.pk]))
@@ -259,7 +259,7 @@ class OutboxTests(Base):
 
     def test_nav_counts_pending(self):
         o = order(self.ws, self.c, self.v)
-        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'quoted'})
         self.assertEqual(self.client.get(reverse('notifications')).context['nav_notif'], 1)
 
 
@@ -637,6 +637,11 @@ class WarrantyTests(Base):
 # ───────────────────────── expenses, activity, export ─────────────────────────
 class ExpenseTests(Base):
     def test_add_filter_by_month_delete_and_owner_only(self):
+        self.client.get(reverse('finance:cashboxes'))
+        from apps.finance.services import default_cashbox
+        box = default_cashbox(self.ws.pk, 'cash')
+        box.opening_balance = 1000
+        box.save()
         today = timezone.localdate()
         self.client.post(reverse('expenses'), {'category': 'rent', 'amount': '500', 'date': today.isoformat(), 'note': 'Nov'})
         self.client.post(reverse('expenses'), {'category': 'other', 'amount': '40', 'date': (today.replace(day=1) - timedelta(days=3)).isoformat()})
@@ -673,6 +678,7 @@ class ActivityLogTests(Base):
         self.client.post(reverse('orders:item_add', args=[o.pk]), {'kind': 'labor', 'description': 'Job', 'quantity': '1', 'unit_price': '100'})
         item = o.items.get()
         self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'quoted'})
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'approved'})
         self.client.post(reverse('invoices:create', args=[o.pk]))
         inv = Invoice.objects.get()
         self.client.post(reverse('invoices:pay', args=[inv.pk]), {'amount': '40', 'method': 'cash'})
@@ -863,6 +869,7 @@ class EnglishUiNewScreensTests(Base):
         html = re.sub(r'<(script|style)\b.*?</\1>', '', html, flags=re.S)
         html = re.sub(r'<svg\b.*?</svg>', '', html, flags=re.S)
         html = re.sub(r'<form class="langsw".*?</form>', '', html, flags=re.S)
+        html = re.sub(r'<a class="cust-lang".*?</a>', '', html, flags=re.S)   # the customer pages' switch names Arabic in Arabic
         for w in self.ALLOWED:
             html = html.replace(w, '')
         return re.findall(r'[^<>\n]{0,25}[؀-ۿ]+[^<>\n]{0,25}', html)
@@ -906,7 +913,8 @@ class EnglishUiNewScreensTests(Base):
         d = order(self.ws, self.c, self.v, status='delivered')
         req = RoadsideRequest.objects.create(workshop=self.ws, vehicle=self.v, symptoms=['overheat'], status='new')
         self.public()
-        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
+        self.c.language = 'en'
+        self.c.save()
         urls = [reverse('sos', args=[self.v.token]), reverse('sos_status', args=[self.v.token, req.token]),
                 reverse('track', args=[o.token]), reverse('track', args=[d.token]), reverse('passport', args=[self.v.token])]
         bad = []
@@ -917,7 +925,8 @@ class EnglishUiNewScreensTests(Base):
         self.assertEqual(bad, [])
 
     def test_whatsapp_texts_in_english(self):
-        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})
+        self.c.language = 'en'
+        self.c.save()
         o = order(self.ws, self.c, self.v, status='in_progress')
         self.client.post(reverse('orders:extra_add', args=[o.pk]), {'kind': 'labor', 'description': 'X', 'quantity': '1', 'unit_price': '5'})
         self.assertNotRegex(Notification.objects.get(kind='extra').text, r'[؀-ۿ]')
@@ -964,7 +973,7 @@ class NavGroupTests(Base):
         from apps.customers.models import BookingRequest
         BookingRequest.objects.create(workshop=self.ws, vehicle=self.v, preferred_date=timezone.localdate())
         o = order(self.ws, self.c, self.v)
-        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'ready'})  # queues one message
+        self.client.post(reverse('orders:set_status', args=[o.pk]), {'status': 'quoted'})  # queues one message
         ctx = self.client.get('/').context
         self.assertEqual(ctx['nav_group_cust'], 2)
         html = self.client.get('/').content.decode()
@@ -1321,3 +1330,80 @@ class RoadsideMapTests(Base):
         page = self.client.get(reverse('roadside:list'))
         self.assertEqual(page.context['board'], [])
         self.assertNotContains(page, 'boardMap')
+
+
+# ───────────────────────── the customer's language ─────────────────────────
+class CustomerLanguageTests(Base):
+    def test_customer_pages_are_arabic_by_default_whatever_the_phone_or_staff_language(self):
+        o = order(self.ws, self.c, self.v, status='quoted')
+        self.client.post(reverse('set_language'), {'language': 'en', 'next': '/'})   # staff in English
+        r = self.client.get(reverse('track', args=[o.token]), HTTP_ACCEPT_LANGUAGE='en-US,en')
+        self.assertContains(r, 'حالة سيارتك')
+        self.assertContains(r, 'class="cust-lang"')
+        self.assertEqual(r['Content-Language'], 'ar')
+
+    def test_switch_on_the_link_is_remembered_for_that_link(self):
+        o = order(self.ws, self.c, self.v, status='quoted')
+        url = reverse('track', args=[o.token])
+        r = self.client.get(url + '?lang=en')
+        self.assertRedirects(r, url, fetch_redirect_response=False)
+        self.assertEqual(self.client.get(url)['Content-Language'], 'en')
+        self.assertEqual(self.client.get(url + '?lang=ar', follow=True).context['request'].LANGUAGE_CODE, 'ar')
+
+    def test_saved_language_picks_the_page_and_the_whatsapp_text(self):
+        self.c.language = 'en'
+        self.c.save()
+        o = order(self.ws, self.c, self.v, status='received')
+        self.assertEqual(self.client.get(reverse('track', args=[o.token]))['Content-Language'], 'en')
+        r = self.client.get(reverse('orders:detail', args=[o.pk]))   # staff page stays Arabic, the prefilled message is English
+        self.assertNotRegex(r.context['wa_status_text'], r'[؀-ۿ]')
+        self.assertContains(r, 'العميل')
+
+    def test_customer_form_saves_the_language(self):
+        self.client.post(reverse('customers:customer_edit', args=[self.c.pk]), {'name': self.c.name, 'phone': self.c.phone, 'language': 'en'})
+        self.c.refresh_from_db()
+        self.assertEqual(self.c.language, 'en')
+
+
+# ───────────────────────── alerts (the bell) ─────────────────────────
+class AlertTests(Base):
+    def setUp(self):
+        super().setUp()
+        from apps.accounts.models import User
+        self.tech = User.objects.create_user('tech', password='pass123', workshop=self.ws, role='technician', first_name='Mustafa')
+        self.o = order(self.ws, self.c, self.v, status='approved')
+        self.o.technician = self.tech
+        self.o.save()
+
+    def test_technician_note_alerts_the_office_and_opening_the_order_reads_it(self):
+        from apps.core.models import Alert
+        self.client.login(username='tech', password='pass123')
+        self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'oil leak'})
+        self.assertFalse(Alert.objects.filter(user=self.tech).exists())
+        self.client.login(username=self.owner.username, password='pass123')
+        d = self.client.get(reverse('alerts_api')).json()
+        self.assertEqual(d['unread'], 1)
+        self.assertEqual(d['items'][0]['text'], 'oil leak')
+        self.assertIn('Mustafa', d['items'][0]['title'])
+        self.assertContains(self.client.get('/'), 'class="alm-n">1<')
+        r = self.client.get(reverse('alert_open', args=[d['items'][0]['id']]))
+        self.assertRedirects(r, reverse('orders:detail', args=[self.o.pk]) + '#notes', fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse('alerts_api')).json()['unread'], 0)
+
+    def test_office_note_alerts_the_technician_only(self):
+        from apps.core.models import Alert
+        self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'check brakes too'})
+        self.assertEqual(list(Alert.objects.values_list('user__username', flat=True)), ['tech'])
+        self.client.login(username='tech', password='pass123')
+        self.client.post(reverse('alerts_read_all'))
+        self.assertEqual(self.client.get(reverse('alerts_api')).json()['unread'], 0)
+        self.assertEqual(self.client.get(reverse('alerts')).status_code, 200)
+
+    def test_alerts_stay_in_their_workshop(self):
+        from apps.core.models import Alert
+        self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'x'})
+        a = Alert.objects.get()
+        shop('B')
+        self.client.login(username='o_B', password='pass123')
+        self.assertEqual(self.client.get(reverse('alert_open', args=[a.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('alerts_api')).json()['unread'], 0)

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "أكواد أعطال OBD" %}</h1><div class="sub">{% translate "اكتب الكود من جهاز الفحص ويشرحه لك الذكاء الاصطناعي" %}</div></div></div>
-<div class="card"><form method="post" class="inline">{% csrf_token %}
+<div class="card"><form method="post" class="inline wrapf">{% csrf_token %}
 <input name="code" value="{{ code }}" placeholder="{% translate "مثال: P0301" %}" required maxlength="10" style="font-weight:800;letter-spacing:.1em;max-width:200px;flex:0 0 200px">
 <select name="vehicle"><option value="">{% translate "السيارة (اختياري)" %}</option>{% for v in vehicles %}<option value="{{ v.pk }}">{{ v.plate }} — {{ v.make }} {{ v.model }}</option>{% endfor %}</select>
 {% if ai_enabled %}<button class="btn ai" style="flex:none;white-space:nowrap"><svg class="ico"><use href="#i-spark"/></svg>{% translate "اشرح الكود" %}</button>{% else %}<span class="muted">{% translate "الشرح الذكي غير متاح حالياً." %}</span>{% endif %}</form></div>

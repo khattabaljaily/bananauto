@@ -72,7 +72,7 @@ class Entry(WorkshopOwned):
              ('owner_in', _('إيداع من المالك')), ('owner_out', _('سحب المالك')),
              ('purchase_return', _('مرتجع مشتريات')), ('supplier_refund', _('استرداد من مورد')),
              ('advance', _('سلفة موظف')), ('salary', _('راتب')), ('bonus', _('حافز')), ('deduction', _('خصم')),
-             ('staff_payment', _('صرف لموظف'))]
+             ('staff_payment', _('صرف لموظف')), ('refund', _('رد مبلغ لعميل'))]
     date = models.DateField(db_index=True)
     kind = models.CharField(max_length=20, choices=KINDS)
     source = models.CharField(max_length=40, db_index=True)   # "payment:12" — the document this entry mirrors
@@ -114,6 +114,8 @@ class Entry(WorkshopOwned):
         ref = f'\u2066#{self.ref}\u2069'   # "#12" isolated left-to-right so it never flips to "12#" in Arabic
         if k == 'invoice':
             t = gettext('فاتورة %(n)s') % {'n': ref}
+        elif k == 'refund':
+            t = gettext('رد مبلغ لعميل — فاتورة %(n)s') % {'n': ref}
         elif k == 'payment':
             t = gettext('دفعة %(method)s — فاتورة %(n)s') % {'method': dict(Payment.METHODS).get(self.extra, ''), 'n': ref}
         elif k == 'expense':

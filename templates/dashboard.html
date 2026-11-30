@@ -54,7 +54,7 @@
     <div class="no"><span>{{ b.bay.name }}</span><span>{{ b.elapsed }}</span></div>
     <div class="floorv">{% if b.order %}{% include "_topcar.html" with k=b.k fill=b.car %}{% else %}<div class="free"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>{% translate "متاح" %}</div>{% endif %}</div>
     {% if b.order %}{% with o=b.order %}{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}
-    <div class="nm">{{ o.customer.name }}<small>{{ o.vehicle.make }} {{ o.vehicle.model }}</small></div><span class="chip" style="--c:{{ b.color }}">{{ o.get_status_display }}</span>{% endwith %}{% endif %}
+    <div class="nm">{% if user.role != 'technician' %}{{ o.customer.name }}{% endif %}<small>{{ o.vehicle.make }} {{ o.vehicle.model }}</small></div><span class="chip" style="--c:{{ b.color }}">{{ o.get_status_display }}</span>{% endwith %}{% endif %}
   </a>{% endfor %}</section>
 {% else %}<a class="card emptyfloor" href="{% url 'orders:bays' %}">{% include "_topcar.html" with k=0 fill="#3a4b63" %}<div><b>{% translate "جهّز أرضية ورشتك" %}</b><span>{% translate "أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد الوقت." %}</span></div><em>{% translate "إضافة منصات" %} ←</em></a>{% endif %}
 
@@ -62,7 +62,7 @@
 <div class="lanetabs" role="tablist">{% for code, label, n, orders in board %}<button type="button" role="tab" class="lt" data-lane="{{ forloop.counter0 }}" style="--lane:{% if code == 'received' %}#ffb81f{% elif code == 'quoted' %}#ff8a1a{% elif code == 'approved' %}#3b9bff{% elif code == 'in_progress' %}#8d6bff{% else %}#2ee08a{% endif %}"><i></i>{{ label }}<em>{{ n }}</em></button>{% endfor %}</div>
 <div class="board stagger" data-lanes>{% for code, label, n, orders in board %}
   <div class="col" data-lane="{{ forloop.counter0 }}" data-n="{{ n }}" style="--lane:{% if code == 'received' %}#ffb81f{% elif code == 'quoted' %}#ff8a1a{% elif code == 'approved' %}#3b9bff{% elif code == 'in_progress' %}#8d6bff{% else %}#2ee08a{% endif %}"><h3><span class="badge {{ code }}">{{ label }}</span><em>{{ n }}</em></h3>
-  {% for o in orders %}<a class="ocard" href="{% url 'orders:detail' o.pk %}">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="oc-tx"><span class="nm">{{ o.customer.name }}</span><span class="car">{{ o.vehicle.make }} {{ o.vehicle.model }}</span></span></a>
+  {% for o in orders %}<a class="ocard" href="{% url 'orders:detail' o.pk %}">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="oc-tx"><span class="nm">{% if user.role != 'technician' %}{{ o.customer.name }}{% endif %}</span><span class="car">{{ o.vehicle.make }} {{ o.vehicle.model }}</span></span></a>
   {% empty %}<div class="lane-empty">{% translate "لا توجد سيارات" %}</div>{% endfor %}
   {% if n > orders|length %}<a class="lane-more" href="{% url 'orders:list' %}?status={{ code }}">{% translate "عرض الكل" %} ({{ n }})</a>{% endif %}</div>{% endfor %}</div>
 <script>

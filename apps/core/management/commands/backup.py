@@ -7,12 +7,13 @@ Database-agnostic (uses dumpdata), so it works for SQLite and MySQL. Schedule it
 ``manage.py restore``. Backups hold customer data: keep the folder private and copy it off the machine.
 """
 import tarfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
 
 class Command(BaseCommand):
@@ -22,6 +23,14 @@ class Command(BaseCommand):
         parser.add_argument('--dir', default=str(settings.BASE_DIR / 'backups'), help='where to write backups')
         parser.add_argument('--keep', type=int, default=0, help='keep only the newest N sets (0 = keep all)')
         parser.add_argument('--no-media', action='store_true', help='skip the uploaded files')
+
+    def _tidy(self):
+        """Rows that only matter for a short while: carried-out form keys and wrong-password records."""
+        from apps.accounts.models import LoginFailure
+        from apps.core.models import FormToken
+        now = timezone.now()
+        FormToken.objects.filter(created_at__lt=now - timedelta(days=30)).delete()
+        LoginFailure.objects.filter(at__lt=now - timedelta(days=7)).delete()
 
     def handle(self, *args, **opts):
         out = Path(opts['dir'])
@@ -37,6 +46,7 @@ class Command(BaseCommand):
             with tarfile.open(media_file, 'w:gz') as tar:
                 tar.add(media, arcname='media')
             self.stdout.write(f'media:    {media_file} ({media_file.stat().st_size // 1024} KB)')
+        self._tidy()
         keep = opts['keep']
         if keep > 0:
             sets = sorted(out.glob('banan-*.json.gz'), reverse=True)

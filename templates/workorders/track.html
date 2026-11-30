@@ -1,5 +1,5 @@
 {% extends "base_public.html" %}{% load i18n %}{% load static %}{% block title %}{% translate "متابعة سيارتك" %} — {{ order.workshop.name }}{% endblock %}
-{% block bar %}<div class="pubbar">{% if order.workshop.logo %}<img class="wlogo" src="{{ order.workshop.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ order.workshop.name }}</b><small>{% translate "متابعة حالة السيارة" %}</small></div></div>{% endblock %}
+{% block bar %}<div class="pubbar">{% if order.workshop.logo %}<img class="wlogo" src="{{ order.workshop.logo.url }}" alt="">{% else %}<img src="{% static 'img/mark-white.png' %}" alt="">{% endif %}<div><b>{{ order.workshop.name }}</b><small>{% translate "متابعة حالة السيارة" %}</small></div>{% include "_customer_lang.html" %}</div>{% endblock %}
 {% block content %}<div class="track">
 <div class="trackhead">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
 <p class="muted" style="margin:8px 0 0">{{ order.vehicle.make }} {{ order.vehicle.model }} · {% translate "أمر" %} #{{ order.number }}</p></div>
@@ -9,8 +9,9 @@
 {% if items or extras %}<div class="card"><h2>{% translate "عرض السعر" %}</h2><table><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "الإجمالي" %}</th></tr>
 {% for i in items %}<tr><td>{{ i.description }}</td><td>{{ i.quantity|floatformat:"-2" }}</td><td>{{ i.total|money }}</td></tr>{% endfor %}
 <tr><td colspan="2"><b>{% translate "الإجمالي" %}</b></td><td class="total">{{ order.total|money }} {{ order.workshop.currency }}</td></tr></table>
-{% if order.status == 'quoted' %}<form method="post" style="margin-top:16px">{% csrf_token %}<input type="hidden" name="action" value="approve">
-<button class="btn approve"><svg class="ico"><use href="#i-check"/></svg>{% translate "أوافق على العرض" %}</button><p class="muted" style="text-align:center;margin:8px 0 0">{% translate "بالموافقة يُثبَّت السعر ولا يتغير." %}</p></form>{% endif %}</div>{% endif %}
+{% if order.status == 'quoted' %}<form method="post" style="margin-top:16px">{% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="total" value="{{ order.total|floatformat:"2u" }}">
+<button class="btn approve"><svg class="ico"><use href="#i-check"/></svg>{% translate "أوافق على العرض" %}</button><p class="muted" style="text-align:center;margin:8px 0 0">{% translate "بالموافقة يُثبَّت السعر ولا يتغير." %}</p></form>
+<details class="reject"><summary>{% translate "لا أوافق على العرض" %}</summary><form method="post" data-danger data-confirm-title="{% translate "رفض عرض السعر" as t %}{{ t|force_escape }}" data-confirm-ok="{% translate "رفض العرض" as t %}{{ t|force_escape }}" data-confirm="{% translate "ستبلَّغ الورشة بأنك لا توافق على هذا العرض." as t %}{{ t|force_escape }}">{% csrf_token %}<input type="hidden" name="action" value="reject"><input name="why" maxlength="300" placeholder="{% translate "السبب (اختياري)" %}"><button class="btn sec block" style="margin-top:8px">{% translate "رفض العرض" %}</button></form></details>{% endif %}</div>{% endif %}
 {% for x in extras %}<div class="card" style="border-color:rgba(251,165,26,.55)"><h2>{% translate "عمل إضافي يحتاج موافقتك" %}</h2>
 {% if x.photo %}<img src="{{ x.photo.image.url }}" alt="" style="width:100%;border-radius:14px;margin-bottom:10px">{% endif %}
 <p style="margin:0 0 4px"><b>{{ x.description }}</b></p><p class="muted" style="margin:0 0 12px">{{ x.quantity|floatformat:"-2" }} × {{ x.unit_price|money }} = <b style="color:var(--ink)">{{ x.total|money }} {{ order.workshop.currency }}</b>{% if x.warranty_days %} · {% translate "ضمان" %} {{ x.warranty_days }} {% translate "يوم" %}{% endif %}</p>

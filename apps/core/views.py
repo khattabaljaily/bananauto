@@ -40,6 +40,8 @@ def _smooth_path(points):
 def dashboard(request):
     ws = request.workshop
     orders = WorkOrder.objects.filter(workshop=ws)
+    if request.user.role == 'technician':
+        orders = orders.filter(technician=request.user)
     today = timezone.localdate()
     now = timezone.now()
     tech = request.user.role == 'technician'
@@ -168,9 +170,10 @@ def search(request):
         cond = Q(vehicle__plate__icontains=q) | Q(customer__name__icontains=q) | Q(customer__phone__icontains=q)
         if q.isdigit():
             cond |= Q(number=int(q))
-        orders = (_Order.objects.filter(workshop=ws).filter(cond).select_related('vehicle', 'customer')
+        mine = {'technician': request.user} if request.user.role == 'technician' else {}
+        orders = (_Order.objects.filter(workshop=ws, **mine).filter(cond).select_related('vehicle', 'customer')
                   .order_by('-created_at')[:6])
-        items = [{'title': f'#{o.number} · {o.vehicle.plate}', 'sub': f'{o.customer.name} · {o.get_status_display()}',
+        items = [{'title': f'#{o.number} · {o.vehicle.plate}', 'sub': o.get_status_display() if mine else f'{o.customer.name} · {o.get_status_display()}',
                   'url': reverse('orders:detail', args=[o.pk])} for o in orders]
         if items:
             groups.append({'label': _('أوامر الشغل'), 'items': items})

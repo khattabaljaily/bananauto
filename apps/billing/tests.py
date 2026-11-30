@@ -157,11 +157,15 @@ class EditAndStockTests(InvoiceCase):
         from apps.inventory.models import reserved_map
         self.assertEqual(reserved_map(self.ws)[self.part.pk], 1)
 
-    def test_negative_stock_after_an_edit_warns(self):
+    def test_an_edit_that_needs_more_than_the_shelf_is_refused_whole(self):
+        before = Part.objects.get(pk=self.part.pk).quantity if hasattr(self, 'part') else None
+        total = Invoice.objects.get().total
         r = self.client.post(self.url, {f'q_{self.labor.pk}': '1', f'p_{self.labor.pk}': '100', f'q_{self.pads.pk}': '20',
                                         f'p_{self.pads.pk}': '80', 'discount': '0', 'reason': 'more'}, follow=True)
-        self.assertContains(r, 'أصبح')
-
+        self.assertContains(r, 'المخزون لا يكفي')
+        self.assertEqual(Invoice.objects.get().total, total)
+        self.pads.refresh_from_db()
+        self.assertNotEqual(self.pads.quantity, 20)
 
 class EditAndLedgerTests(InvoiceCase):
     def test_one_edit_leaves_one_reversal_and_one_corrected_entry(self):

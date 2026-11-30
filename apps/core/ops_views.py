@@ -15,6 +15,7 @@ from django.utils.translation import get_language_bidi, gettext as _
 from django.views.decorators.http import require_GET, require_POST
 from django.views.decorators.cache import never_cache
 
+from apps.core.numbers import number
 from apps.finance.models import Cashbox
 from apps.finance.services import ensure_cashboxes
 
@@ -72,18 +73,21 @@ def expenses(request):
     qs = Expense.objects.filter(workshop=request.workshop, date__gte=start, date__lt=end).select_related('cashbox')
     if request.method == 'POST':
         try:
-            amount = float(request.POST.get('amount', ''))
             when = date.fromisoformat(request.POST.get('date', ''))
         except ValueError:
-            amount, when = 0, None
+            when = None
+        amount = number(request.POST.get('amount'), allow_zero=False)
         cat = request.POST.get('category')
         box = Cashbox.objects.filter(pk=request.POST.get('cashbox') or 0, workshop=request.workshop, is_active=True).first()
-        if amount > 0 and when and cat in dict(Expense.CATEGORIES):
+        if when and when > timezone.localdate():
+            messages.error(request, _('لا يُقبل تاريخ في المستقبل.'))
+        elif amount and when and cat in dict(Expense.CATEGORIES):
             e = Expense.objects.create(workshop=request.workshop, category=cat, amount=amount, date=when, cashbox=box,
                                        note=request.POST.get('note', '')[:200], created_by=request.user)
             audit(request, 'expense_add', e.get_category_display(), e.amount)
             return redirect(f"{reverse('expenses')}?month={when:%Y-%m}")
-        messages.error(request, _('اكتب مبلغاً صحيحاً وتاريخاً وبنداً.'))
+        else:
+            messages.error(request, _('اكتب مبلغاً صحيحاً وتاريخاً وبنداً.'))
     return render(request, 'core/expenses.html', {
         'items': qs, 'month': start, 'total': qs.aggregate(s=Sum('amount'))['s'] or 0,
         'categories': Expense.CATEGORIES, 'today': timezone.localdate(),

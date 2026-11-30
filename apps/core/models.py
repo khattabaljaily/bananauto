@@ -167,3 +167,36 @@ class PublicService(WorkshopOwned):
 
     class Meta:
         ordering = ['position', 'id']
+
+
+class FormToken(models.Model):
+    """One carried-out form submission (see apps/core/guard.py): the same one is never carried out twice."""
+    key = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class Alert(WorkshopOwned):
+    """An in-app alert for one staff member (the bell in the top bar). The title is built when shown, in the reader's language."""
+    KINDS = [('note', _('ملاحظة على أمر شغل'))]
+    user = models.ForeignKey('accounts.User', on_delete=models.CASCADE, related_name='alerts')
+    kind = models.CharField(max_length=20, choices=KINDS)
+    order = models.ForeignKey('workorders.WorkOrder', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
+    actor = models.CharField(max_length=150, blank=True)   # who caused it, as named at the time
+    text = models.CharField(max_length=300, blank=True)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['user', 'is_read', '-created_at'])]
+
+    @property
+    def title(self):
+        if self.kind == 'note' and self.order_id:
+            return gettext('ملاحظة من %(who)s على الأمر #%(n)s') % {'who': self.actor or '—', 'n': self.order.number}
+        return self.get_kind_display()
+
+    @property
+    def link(self):
+        from django.urls import reverse
+        return reverse('orders:detail', args=[self.order_id]) + '#notes' if self.order_id else reverse('alerts')

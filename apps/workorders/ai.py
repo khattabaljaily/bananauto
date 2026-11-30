@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import anthropic
 from django.conf import settings
 
+from apps.core import customer_lang
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
@@ -159,18 +160,18 @@ EN_RULE = ("\n\nIMPORTANT — OUTPUT LANGUAGE: the user's interface is English. 
            "English, using terms a garage technician knows. Keep the technical field values exactly as the schema defines them.")
 
 
-def _in_user_language(system):
+def _in_user_language(system, lang=None):
     """The prompts are Arabic; an English interface must not receive Arabic answers."""
-    if system is not PLATE_SYSTEM and (translation.get_language() or 'ar').startswith('en'):
+    if system is not PLATE_SYSTEM and (lang or translation.get_language() or 'ar').startswith('en'):
         return system + EN_RULE
     return system
 
 
-def _ask(content, system, schema=None, client=None, max_tokens=16000):
+def _ask(content, system, schema=None, client=None, max_tokens=16000, lang=None):
     """One AI call. Returns (text_or_dict, usage) where usage has input_tokens, output_tokens, provider and model.
     Text requests go to the chosen text provider; requests that carry an image (a list of blocks) go to Claude.
     Raises DiagnosisError with an Arabic message."""
-    system = _in_user_language(system)
+    system = _in_user_language(system, lang)
     vision = isinstance(content, list)
     if client is None:
         if vision and not vision_enabled():
@@ -335,7 +336,8 @@ def explain_for_customer(order, diagnosis_result, client=None):
     content = (f'اسم العميل: {order.customer.name}\nالورشة: {order.workshop.name}\n'
                f'السيارة: {order.vehicle.make} {order.vehicle.model}\nشكوى العميل: {order.complaint}\n\n'
                f'نتيجة التشخيص المبدئي (JSON):\n{json.dumps(diagnosis_result, ensure_ascii=False)}')
-    return _ask(content, EXPLAIN_SYSTEM, None, client, max_tokens=4000)
+    # the answer goes to the customer, so it is written in their language, not the staff member's
+    return _ask(content, EXPLAIN_SYSTEM, None, client, max_tokens=4000, lang=customer_lang.of(order.customer))
 
 
 # ── OBD codes ───────────────────────────────────────────────────────

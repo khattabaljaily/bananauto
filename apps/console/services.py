@@ -66,7 +66,8 @@ def record_payment(ws, user, amount, months, currency='QAR', method='bank', paid
     paid_on = paid_on or today
     p = SubscriptionPayment.objects.create(
         workshop=ws, workshop_name=ws.name, number=_next_number(paid_on.year), amount=amount, currency=currency, method=method, months=months,
-        period_start=start, period_end=end, paid_on=paid_on, reference=reference, note=note, created_by=user)
+        period_start=start, period_end=end, paid_on=paid_on, reference=reference, note=note, created_by=user,
+        ends_before=ws.subscription_ends, ends_before_known=True)
     ws.subscription_ends = end
     ws.save(update_fields=['subscription_ends'])
     return p
@@ -74,6 +75,19 @@ def record_payment(ws, user, amount, months, currency='QAR', method='bank', paid
 
 class CannotVoid(Exception):
     pass
+
+
+def end_without(payment, current):
+    """The end date a workshop has once ``payment`` is taken back: the one it had before it, plus any free days given
+    since. The paid months never survive the cancellation."""
+    before = payment.ends_before if payment.ends_before_known else payment.period_start - timedelta(days=1)
+    if current and current > payment.period_end:        # free days were added on top of the paid period
+        if before is None:
+            return None
+        return max(before, timezone.localdate()) + (current - payment.period_end)
+    if current == payment.period_end or before is None or current is None:
+        return before if current == payment.period_end else current
+    return min(current, before)                          # the end date was shortened by hand: never lengthen it
 
 
 @transaction.atomic
@@ -88,9 +102,8 @@ def void_payment(p, user, reason):
     if newer.exists():
         raise CannotVoid(_('ألغِ الدفعات الأحدث لهذه الورشة أولاً.'))
     ws = Workshop.objects.select_for_update().get(pk=p.workshop_id)
-    if ws.subscription_ends == p.period_end:
-        ws.subscription_ends = p.period_start - timedelta(days=1)
-        ws.save(update_fields=['subscription_ends'])
+    ws.subscription_ends = end_without(p, ws.subscription_ends)
+    ws.save(update_fields=['subscription_ends'])
     p.voided_at, p.voided_by, p.void_reason = timezone.now(), user, reason[:200]
     p.save(update_fields=['voided_at', 'voided_by', 'void_reason'])
     return p

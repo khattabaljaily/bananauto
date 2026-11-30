@@ -4,5 +4,5 @@
 {% for code, label, n in tabs %}<a class="tab {% if status == code %}on{% endif %}" href="?status={{ code }}">{{ label }}<em>{{ n }}</em></a>{% endfor %}</div>
 <div class="card"><table class="dt"><thead><tr><th>#</th><th>{% translate "السيارة" %}</th><th>{% translate "شركة التأمين" %}</th><th>{% translate "الأمر" %}</th><th>{% translate "المبلغ المعتمد" %}</th><th>{% translate "الحالة" %}</th></tr></thead><tbody>
 {% for c in items %}<tr><td><a href="{% url 'orders:claim' c.pk %}">{{ c.number }}</a></td><td>{{ c.order.vehicle.plate }} · {{ c.order.customer.name }}</td><td>{{ c.insurer }}</td><td><a href="{% url 'orders:detail' c.order.pk %}">#{{ c.order.number }}</a></td><td>{% if c.approved_amount is not None %}{{ c.approved_amount|money }} {{ request.workshop.currency }}{% else %}—{% endif %}</td><td><span class="badge {% if c.status == 'paid' or c.status == 'approved' %}ready{% elif c.status == 'rejected' %}cancelled{% else %}received{% endif %}">{{ c.get_status_display }}</span></td></tr>
-{% empty %}<tr><td colspan="6" class="muted">{% translate "لا توجد مطالبات بعد. افتح أمر شغل واضغط «ملف مطالبة تأمين»." %}</td></tr>{% endfor %}</tbody></table>
+{% empty %}<tr><td colspan="6" class="empty">{% translate "لا توجد مطالبات بعد. افتح أمر شغل واضغط «ملف مطالبة تأمين»." %}</td></tr>{% endfor %}</tbody></table>
 </div>{% endblock %}

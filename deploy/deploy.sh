@@ -5,12 +5,12 @@ set -euo pipefail
 cd /home/banan/projects/bananauto
 # The backup comes first, with the code that matches the current database: after `git pull` the new models can ask for
 # columns that the migrations have not created yet, and the backup would fail.
-.env/bin/python manage.py backup --keep 14        # a restorable copy BEFORE pulling and migrating
+.env312/bin/python manage.py backup --keep 14        # a restorable copy BEFORE pulling and migrating
 git pull --ff-only
-.env/bin/pip install -q -r requirements.txt
-.env/bin/python manage.py check --deploy --fail-level ERROR
-.env/bin/python manage.py migrate --noinput
-.env/bin/python manage.py collectstatic --noinput | tail -1
+.env312/bin/pip install -q -r requirements.txt
+.env312/bin/python manage.py check --deploy --fail-level ERROR
+.env312/bin/python manage.py migrate --noinput
+.env312/bin/python manage.py collectstatic --noinput | tail -1
 sudo -n systemctl restart bananauto
 sleep 3
 systemctl is-active bananauto

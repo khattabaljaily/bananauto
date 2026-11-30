@@ -5,7 +5,7 @@ each production command is shown to the owner first (rules in `LocalServer/CLAUD
 
 **Target:** the production server (`ssh Server`), a **new** project beside the others: `/home/banan/projects/bananauto`, run by
 `khattab:www-data`, gunicorn on `127.0.0.1:8120`, nginx, MySQL database `bananauto`, domain `bananauto.online` (+ `www`).
-Python on the server is 3.10; this code base was checked for 3.10 syntax (no 3.11+ syntax, no f-string quote reuse).
+**This project runs on Python 3.12** (`/usr/bin/python3.12`, virtualenv `.env312`): Pillow 13 needs 3.11 or later. The system default (3.10) and the other projects are untouched. The first virtualenv `.env` (3.10, Django 4.2) is kept only as the way back from the 2026-11-30 upgrade.
 
 ## What was verified on the PC (2026-11-29/30)
 
@@ -53,8 +53,8 @@ Changes: one new database and one user with rights on that database only.
 
 ```bash
 cd /home/banan/projects && git clone git@github.com:khattabaljaily/bananauto.git && cd bananauto   # branch main (after the merge)
-python3 -m venv .env
-.env/bin/pip install -r requirements.txt          # mysqlclient needs libmariadb-dev / default-libmysqlclient-dev (already there for the other projects)
+/usr/bin/python3.12 -m venv .env312
+.env312/bin/pip install -r requirements.txt          # mysqlclient needs libmariadb-dev / default-libmysqlclient-dev (already there for the other projects)
 mkdir -p media backups ~/logs
 ```
 
@@ -62,18 +62,18 @@ mkdir -p media backups ~/logs
 
 ```bash
 cp deploy/secrets.production.example.json secrets.json && chmod 600 secrets.json
-.env/bin/python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"   # paste into SECRET_KEY
+.env312/bin/python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"   # paste into SECRET_KEY
 nano secrets.json    # SECRET_KEY, DATABASE.PASSWORD, EMAIL.NOREPLY.PASSWORD, DEEPSEEK_API_KEY (or empty)
 ```
 
 ## Phase 4: check before anything is switched on
 
 ```bash
-.env/bin/python manage.py check --deploy          # only the HSTS and SSL-redirect warnings are expected
-.env/bin/python manage.py migrate --noinput       # empty database: every migration runs from zero
-.env/bin/python manage.py collectstatic --noinput
-.env/bin/python manage.py test apps.console apps.core.test_ops   # optional but recommended: Python 3.10 on this server (the tests build their own test database; the MySQL user needs CREATE rights on test_bananauto, or skip this line)
-.env/bin/python manage.py createsuperuser         # the platform owner: no workshop; this account opens /platform/
+.env312/bin/python manage.py check --deploy          # only the HSTS and SSL-redirect warnings are expected
+.env312/bin/python manage.py migrate --noinput       # empty database: every migration runs from zero
+.env312/bin/python manage.py collectstatic --noinput
+.env312/bin/python manage.py test apps.console apps.core.test_ops   # optional but recommended: Python 3.10 on this server (the tests build their own test database; the MySQL user needs CREATE rights on test_bananauto, or skip this line)
+.env312/bin/python manage.py createsuperuser         # the platform owner: no workshop; this account opens /platform/
 ```
 
 ## Phase 5: service and web server

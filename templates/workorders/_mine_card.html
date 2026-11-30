@@ -3,7 +3,7 @@
 <span><span class="badge {{ o.status }}">{{ o.get_status_display }}</span>{% if o.bay %} <span class="badge received">{{ o.bay.name }}</span>{% endif %}</span></div>
 <p class="mc">{{ o.vehicle.make }} {{ o.vehicle.model }} · #{{ o.number }}</p><p class="muted" style="margin:2px 0 0">{{ o.complaint|truncatechars:140 }}</p>
 {% if r.last_note %}<p class="lastnote"><b>{{ r.last_note.created_at|date:"H:i" }}</b> · {{ r.last_note.text|truncatechars:120 }}</p>{% endif %}
-{% if mode == 'free' %}<form method="post" action="{% url 'orders:take' o.pk %}" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="next" value="mine"><button class="btn amber block">{% translate "استلم هذا الأمر" %}</button></form>
+{% if mode == 'free' %}<form method="post" action="{% url 'orders:take' o.pk %}" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="next" value="mine"><button class="btn amber sm">{% translate "استلم هذا الأمر" %}</button></form>
 {% else %}
 <div class="macts">
 <form method="post" action="{% url 'orders:photo_add' o.pk %}" enctype="multipart/form-data" data-compress data-autosubmit>{% csrf_token %}<input type="hidden" name="next" value="mine"><input type="hidden" name="stage" value="other">

@@ -154,6 +154,7 @@ def account_delete(request, pk):
         if file:
             return _delete_person(request, file)
         name = u.display_name()
+        WorkOrder.objects.filter(technician=u).exclude(status__in=('delivered', 'cancelled')).update(technician=None)
         u.delete_account()
         audit(request, 'account_delete', name)
         messages.success(request, _('حُذف الفني «%(n)s».') % {'n': name})

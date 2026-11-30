@@ -4,4 +4,4 @@
 <div class="card"><table class="dt"><thead><tr><th>{% translate "الموعد" %}</th><th>{% translate "السيارة" %}</th><th>{% translate "العميل" %}</th><th>{% translate "النوع" %}</th><th>{% translate "العنوان" %}</th><th>{% translate "الحالة" %}</th></tr></thead><tbody>
 {% for r in items %}<tr><td data-order="{{ r.preferred_at|date:'Y-m-d H:i:s' }}"><a href="{% url 'roadside:valet_detail' r.pk %}">{{ r.preferred_at|date:"Y-m-d H:i" }}</a></td><td>{% include "_plate.html" with p=r.vehicle.plate s=r.vehicle.plate_style size="" %}</td><td>{{ r.vehicle.customer.name }}</td><td>{{ r.get_kind_display }}</td><td class="muted">{{ r.address|truncatechars:40 }}</td>
 <td><span class="badge {% if r.status == 'new' %}received{% elif r.status == 'cancelled' %}cancelled{% elif r.status == 'done' %}ready{% else %}in_progress{% endif %}">{{ r.get_status_display }}</span></td></tr>
-{% empty %}<tr><td colspan="6" class="muted">{% translate "لا توجد طلبات." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
+{% empty %}<tr><td colspan="6" class="empty">{% translate "لا توجد طلبات." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

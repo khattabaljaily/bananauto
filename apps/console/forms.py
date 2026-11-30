@@ -50,6 +50,10 @@ class PaymentForm(forms.ModelForm):
     workshop = forms.ModelChoiceField(label=_('الورشة'), queryset=Workshop.objects.order_by('name'))
     months = forms.IntegerField(label=_('عدد الأشهر'), min_value=1, max_value=36, initial=1)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['workshop'].empty_label = _('اختر الورشة')
+
     class Meta:
         model = SubscriptionPayment
         fields = ('workshop', 'amount', 'currency', 'months', 'method', 'paid_on', 'reference', 'note')
@@ -61,8 +65,8 @@ class PaymentForm(forms.ModelForm):
 
     def clean_amount(self):
         a = self.cleaned_data['amount']
-        if a < 0:
-            raise forms.ValidationError(_('المبلغ لا يكون سالباً.'))
+        if a <= 0:
+            raise forms.ValidationError(_('المبلغ يجب أن يكون أكبر من صفر. للتمديد المجاني استخدم «تمديد» من صفحة الورشة.'))
         return a
 
 

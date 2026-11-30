@@ -23,6 +23,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.workorders.models import WorkOrder
 from apps.accounts.models import User
 from apps.billing.models import Invoice, InvoiceRevision, Payment
 from apps.core.models import Expense
@@ -222,14 +223,16 @@ class Lifecycle(Base):
         inv3 = self.invoice(o3)
         self.pay(inv3, 50, 'cash')
         self.assertEqual((self.bal(self.cash), self.owed(self.c1)), (650, 30))
-        self.post('orders:set_status', [o3.pk], status='cancelled')
-        self.assertEqual(self.owed(self.c1), -50)   # his 50 is a credit now: the job no longer exists
+        self.post('orders:set_status', [o3.pk], status='cancelled', reason='changed his mind')   # refused while paid
+        self.assertEqual(self.owed(self.c1), 30)
+        self.post('invoices:payment_cancel', [inv3.pk, Payment.objects.get(invoice=inv3).pk])   # hand the 50 back first
+        self.assertEqual((self.bal(self.cash), self.owed(self.c1)), (600, 80))
+        self.post('orders:set_status', [o3.pk], status='cancelled', reason='changed his mind')
+        self.assertEqual(self.owed(self.c1), 0)
         r = self.report()
         self.assertEqual((r['revenue'], r['cost'], r['profit']), (340, D('89.80'), D('250.20')))   # the cancelled job is not revenue
         self.assertEqual(self.get('dashboard').context['receivable'], 150)                            # nor a receivable
         self.assertEqual(self.get('finance:home').context['receivable_total'], 150)
-        self.post('invoices:payment_cancel', [inv3.pk, Payment.objects.get(invoice=inv3).pk])   # hand the 50 back
-        self.assertEqual((self.bal(self.cash), self.owed(self.c1)), (600, 0))
         self.books(7)
 
     def phase8_package(self):
@@ -361,26 +364,30 @@ class AfterDeliveryAndAcrossMonths(Base):
         self.post('inventory:create', name='Brake pads', sku='BP', unit='pc', quantity=str(qty), min_quantity='2', cost=str(cost), price=str(price))
         return self.part('Brake pads')
 
-    def test_cancelling_a_delivered_order_puts_its_parts_back_and_uncancelling_takes_them_again(self):
+    def test_cancelling_a_delivered_order_needs_a_refund_and_is_final(self):
         pads = self.part_with_stock()
         o = self.sell(self.c1, self.v1, [('Fitting', 1, 100), ('brake pads', 2, 80)])
         inv = self.invoice(o)
         self.pay(inv, 100, 'cash')
         self.assertEqual((self.part('Brake pads').quantity, self.owed(self.c1)), (8, 160))
         self.books('delivered')
-        self.post('orders:set_status', [o.pk], status='cancelled')
+        self.post('orders:set_status', [o.pk], status='cancelled', reason='wrong car')     # refused: money is on it
+        self.assertEqual((self.part('Brake pads').quantity, WorkOrder.objects.get(pk=o.pk).status), (8, 'delivered'))
+        self.post('invoices:refund', [inv.pk], amount='100', cashbox=str(self.cash.pk))
+        self.assertEqual(self.owed(self.c1), 260)
+        self.post('orders:set_status', [o.pk], status='cancelled')                         # refused: no reason
+        self.assertEqual(WorkOrder.objects.get(pk=o.pk).status, 'delivered')
+        self.post('orders:set_status', [o.pk], status='cancelled', reason='wrong car')
         self.assertEqual(self.part('Brake pads').quantity, 10, 'the parts must go back on the shelf')
         self.assertEqual([(m.reason, m.delta) for m in StockMovement.objects.filter(order=o).order_by('id')], [('order', -2), ('return_in', 2)])
-        self.assertEqual(self.owed(self.c1), -100)   # the invoice is reversed; his 100 is a credit until refunded
+        self.assertEqual(self.owed(self.c1), 0)
         r = self.report()
         self.assertEqual((r['revenue'], r['cost']), (0, 0))
         self.books('cancelled')
-        self.post('orders:set_status', [o.pk], status='delivered')   # the cancellation was a mistake
-        self.assertEqual(self.part('Brake pads').quantity, 8)
-        self.assertEqual((self.owed(self.c1), self.report()['revenue']), (160, 260))   # 260 invoiced - 100 paid
-        self.post('orders:set_status', [o.pk], status='delivered')   # delivering twice takes nothing twice
-        self.assertEqual(self.part('Brake pads').quantity, 8)
-        self.books('re-delivered')
+        for status in ('received', 'delivered'):                                          # final
+            self.post('orders:set_status', [o.pk], status=status)
+        self.assertEqual((WorkOrder.objects.get(pk=o.pk).status, self.part('Brake pads').quantity), ('cancelled', 10))
+        self.books('stays cancelled')
 
     def test_an_edit_after_a_cancel_and_redeliver_still_balances_stock(self):
         self.part_with_stock()
@@ -393,16 +400,19 @@ class AfterDeliveryAndAcrossMonths(Base):
         self.assertEqual(self.part('Brake pads').quantity, 9)
         self.books('edited')
 
-    def test_deleting_a_line_from_an_invoiced_quote_reposts_the_invoice_once(self):
+    def test_an_invoiced_order_takes_no_line_changes_from_the_order_page(self):
         o = order(self.ws, self.c1, self.v1, status='received')
         for desc, price in (('Diagnosis', 50), ('Wash', 30)):
             self.post('orders:item_add', [o.pk], kind='labor', description=desc, quantity='1', unit_price=str(price))
+        self.post('orders:set_status', [o.pk], status='approved')
         inv = self.invoice(o)
         self.assertEqual(self.owed(self.c1), 80)
         self.post('orders:item_delete', [o.pk, o.items.get(description='Wash').pk])
-        self.assertEqual((Invoice.objects.get(pk=inv.pk).total, self.owed(self.c1)), (50, 50))
-        self.assertEqual(list(Entry.objects.filter(invoice=inv, kind='invoice').order_by('id').values_list('customer_amount', flat=True)), [80, -80, 50])
-        self.books('line deleted')
+        self.post('orders:item_add', [o.pk], kind='labor', description='Extra', quantity='1', unit_price='500')
+        self.post('orders:set_status', [o.pk], status='received')               # no way back either
+        o.refresh_from_db()
+        self.assertEqual((Invoice.objects.get(pk=inv.pk).total, self.owed(self.c1), o.status), (80, 80, 'approved'))
+        self.books('refused')
 
     def test_money_in_another_month_lands_in_that_month(self):
         today = timezone.localdate()
@@ -462,7 +472,8 @@ class CustomerFacingPages(Base):
 
     def test_a_cancelled_jobs_invoice_is_void_for_the_customer_and_closed_to_payments(self):
         self.staff()
-        self.post('orders:set_status', [self.o.pk], status='cancelled')
+        self.post('invoices:refund', [self.inv.pk], amount='50', cashbox=str(self.cash.pk))
+        self.post('orders:set_status', [self.o.pk], status='cancelled', reason='wrong invoice')
         self.client.logout()
         html = self.page('verify_invoice', [self.inv.token])
         self.assertIn('فاتورة ملغاة', html)

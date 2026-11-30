@@ -212,12 +212,13 @@ class EnglishInterfaceTests(TestCase):
         html = re.sub(r'<(script|style)\b.*?</\1>', '', html, flags=re.S)
         html = re.sub(r'<svg\b.*?</svg>', '', html, flags=re.S)
         html = re.sub(r'<form class="langsw".*?</form>', '', html, flags=re.S)
+        html = re.sub(r'<a class="cust-lang".*?</a>', '', html, flags=re.S)   # the customer pages' switch names Arabic in Arabic
         html = html.replace('قطر', '').replace('قطـر', '')
         return re.findall(r'[^<>\n]{0,25}[؀-ۿ]+[^<>\n]{0,25}', html)
 
     def test_new_pages_in_english(self):
         ws, owner, c, v = make_shop('A')
-        c.name = 'Sam'
+        c.name, c.language = 'Sam', 'en'   # the customer pages follow the customer's language
         c.save()
         ws.valet_enabled, ws.valet_fee, ws.slug, ws.public_enabled = True, Decimal('10'), 'en-shop', True
         ws.save()
@@ -233,12 +234,13 @@ class EnglishInterfaceTests(TestCase):
         urls = [reverse('orders:inspect', args=[o.pk, 'in']), reverse('orders:sign', args=[o.pk, 'out']), reverse('orders:detail', args=[o.pk]),
                 reverse('orders:claims'), reverse('orders:claim', args=[claim.pk]), reverse('orders:claim_print', args=[claim.pk]),
                 reverse('orders:claim_new', args=[o.pk]), reverse('roadside:valet_list'), reverse('roadside:valet_detail', args=[req.pk]),
-                reverse('public_settings'), reverse('workshop_settings'), reverse('dashboard'), reverse('orders:mine'),
+                reverse('public_settings'), reverse('workshop_settings'), reverse('dashboard'),
                 reverse('payroll:technicians'), reverse('payroll:employee_new'), reverse('payroll:home'),
                 f'/t/{o.token}/', f'/v/{v.token}/', f'/v/{v.token}/valet/', f'/v/{v.token}/valet/{req.token}/', '/w/en-shop/', f'/c/{claim.token}/']
         bad = []
         for u in urls:
-            r = self.client.get(u)
+            # the workshop's page has no customer behind it: the visitor picks English with the switch
+            r = self.client.get(u + '?lang=en', follow=True) if u.startswith('/w/') else self.client.get(u)
             self.assertEqual(r.status_code, 200, u)
             bad += [(u, m) for m in self.leaks(r.content.decode())]
         self.assertEqual(bad, [], msg='\n'.join(map(str, bad)))
@@ -293,6 +295,29 @@ class TechnicianTests(TestCase):
         self.assertEqual(self.o.status, 'in_progress')
         self.assertContains(self.client.get(reverse('orders:mine')), 'الإصلاح مكتمل')
 
+    def test_my_orders_belongs_to_technicians_and_the_manager_assigns(self):
+        from apps.accounts.models import User
+        desk = User.objects.create_user('desk', password='pass123', workshop=self.ws, role='advisor')
+        for username in ('u_A', 'desk'):
+            self.client.login(username=username, password='pass123')
+            self.assertEqual(self.client.get(reverse('orders:mine')).status_code, 403)
+            self.assertEqual(self.client.post(reverse('orders:take', args=[self.o.pk])).status_code, 403)
+            self.assertNotContains(self.client.get(reverse('dashboard')), 'href="%s"' % reverse('orders:mine'))
+        url = reverse('orders:assign', args=[self.o.pk])
+        page = self.client.get(reverse('orders:detail', args=[self.o.pk]))
+        self.assertEqual(list(page.context['technicians']), [self.tech])
+        self.client.post(url, {'technician': self.tech.pk})
+        self.o.refresh_from_db()
+        self.assertEqual(self.o.technician, self.tech)
+        self.client.post(url, {'technician': desk.pk})          # only technicians can be assigned
+        self.o.refresh_from_db()
+        self.assertEqual(self.o.technician, self.tech)
+        self.client.post(url, {'technician': ''})
+        self.o.refresh_from_db()
+        self.assertIsNone(self.o.technician)
+        self.client.login(username='tech', password='pass123')
+        self.assertEqual(self.client.post(url, {'technician': self.tech.pk}).status_code, 403)
+
     def test_empty_note_rejected_and_take_does_not_steal(self):
         self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': '   '})
         self.assertEqual(self.o.notes.count(), 0)
@@ -304,6 +329,7 @@ class TechnicianTests(TestCase):
 
     def test_photo_from_mine_returns_to_mine(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
+        WorkOrder.objects.filter(pk=self.o.pk).update(technician=self.tech)
         b = io.BytesIO()
         Image.new('RGB', (8, 8), 'white').save(b, 'PNG')
         r = self.client.post(reverse('orders:photo_add', args=[self.o.pk]), {'image': SimpleUploadedFile('a.png', b.getvalue(), 'image/png'), 'stage': 'other', 'next': 'mine'})
@@ -314,6 +340,9 @@ class TechnicianTests(TestCase):
         make_shop('B')
         self.client.login(username='u_B', password='pass123')
         self.assertEqual(self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'x'}).status_code, 404)
+        from apps.accounts.models import User
+        User.objects.create_user('tech_b', password='pass123', workshop=User.objects.get(username='u_B').workshop, role='technician')
+        self.client.login(username='tech_b', password='pass123')
         self.assertNotContains(self.client.get(reverse('orders:mine')), '#%d' % self.o.number + '<')
 
 
@@ -356,3 +385,24 @@ class HealthScoreTests(TestCase):
         self.assertEqual(self.health(self.v)[0], 75)
         self.v.next_service_date = timezone.localdate() - timedelta(days=1)       # both overdue: deducted once
         self.assertEqual(self.health(self.v)[0], 75)
+
+
+class QuoteFromInspectionTests(TestCase):
+    def test_a_fault_is_quoted_once_and_the_row_says_so(self):
+        from apps.workorders.models import Inspection
+        ws, owner, c, v = make_shop('A')
+        self.client.login(username='u_A', password='pass123')
+        o = WorkOrder.objects.create(workshop=ws, customer=c, vehicle=v, complaint='x')
+        Inspection.objects.create(order=o, stage='in', results={'battery': 'warn', 'brake_pads': 'bad'})
+        page = reverse('orders:detail', args=[o.pk])
+        self.assertContains(self.client.get(page), 'name="finding"', count=2)
+        data = {'finding': 'battery', 'kind': 'labor', 'quantity': '1', 'description': 'البطارية', 'unit_price': '150'}
+        r = self.client.post(reverse('orders:item_add', args=[o.pk]), data)
+        self.assertRedirects(r, page + '#checks', fetch_redirect_response=False)
+        self.client.post(reverse('orders:item_add', args=[o.pk]), data)          # a second press adds nothing
+        self.assertEqual(o.items.count(), 1)
+        r = self.client.get(page)
+        self.assertContains(r, 'name="finding"', count=1)
+        self.assertContains(r, 'مضاف للعرض')
+        self.client.post(reverse('orders:item_delete', args=[o.pk, o.items.get().pk]))
+        self.assertContains(self.client.get(page), 'name="finding"', count=2)    # removed from the quote: can be added again

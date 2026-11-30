@@ -1,4 +1,4 @@
-{% load i18n l10n %}<span class="itemf">{{ form.kind }}
-<span class="itemf-desc">{{ form.description }}<small class="itemf-chip" data-stock="{% translate "من المخزن · المتوفر %q" %}" data-free="{% translate "بند حر (غير مرتبط بالمخزن)" %}"></small></span>
+{% load i18n l10n %}<span class="itemf"><label class="ifl ifl-kind"><span>{% translate "النوع" %}</span>{{ form.kind }}</label>
+<span class="ifl itemf-desc"><span>{% translate "البند" %}</span>{{ form.description }}<small class="itemf-chip" data-stock="{% translate "من المخزن · المتوفر %q" %}" data-free="{% translate "بند حر (غير مرتبط بالمخزن)" %}"></small></span>
 {{ form.part }}<datalist id="parts-{{ uid }}">{% for p in form.fields.part.queryset %}<option value="{{ p.name }}" data-pk="{{ p.pk }}" data-price="{{ p.price|unlocalize }}" data-qty="{{ p.quantity|floatformat:'-2' }}" data-unit="{{ p.get_unit_display }}" data-low="{% if p.is_low %}1{% else %}0{% endif %}">{% endfor %}</datalist>
-{{ form.quantity }}{{ form.unit_price }}{{ form.warranty_days }}</span>
+<label class="ifl ifl-qty"><span>{% translate "الكمية" %}</span>{{ form.quantity }}</label><label class="ifl ifl-price"><span>{% translate "سعر الوحدة" %}</span>{{ form.unit_price }}</label><label class="ifl ifl-war"><span>{% translate "الضمان (أيام)" %}</span>{{ form.warranty_days }}</label></span>

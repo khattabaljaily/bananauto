@@ -7751,3 +7751,547 @@ msgstr "The employee and any sign-in account will be deleted and leave the lists
 
 msgid "يُحذف حساب الدخول فقط ويبقى الموظف في القائمة. لحذف الموظف نفسه استخدم زر «حذف الموظف»."
 msgstr "Only the sign-in account is deleted; the employee stays in the list. To delete the employee use “Delete employee”."
+
+msgid "الضمان (أيام)"
+msgstr "Warranty (days)"
+
+msgid "فارغ"
+msgstr "Empty"
+
+msgid "ممتلئ"
+msgstr "Full"
+
+msgid "لا يمكن تغيير الفني لهذا الأمر."
+msgstr "The technician of this order cannot be changed."
+
+#, python-format
+msgid "أُسند الأمر إلى «%(n)s»."
+msgstr "Order assigned to “%(n)s”."
+
+msgid "أُزيل الفني من الأمر."
+msgstr "Technician removed from the order."
+
+msgid "الفني المسؤول"
+msgstr "Assigned technician"
+
+msgid "إسناد"
+msgstr "Assign"
+
+msgid "لا يوجد فنيون بعد."
+msgstr "No technicians yet."
+
+msgid "هذا العطل مضاف للعرض من قبل."
+msgstr "This fault is already on the quote."
+
+#, python-format
+msgid "أُضيف «%(d)s» إلى بنود العرض."
+msgstr "“%(d)s” added to the quote lines."
+
+msgid "الأعطال التي سجّلها فحص الاستلام. اكتب سعر الإصلاح ثم أضفه إلى «بنود العرض / الأعمال» ليوافق عليه العميل."
+msgstr "Faults recorded at check-in. Enter the repair price and add it to the quote lines for the customer to approve."
+
+msgid "مضاف للعرض"
+msgstr "On the quote"
+
+msgid "عرض البنود"
+msgstr "Show quote lines"
+
+msgid "سعر الإصلاح"
+msgstr "Repair price"
+
+msgid "لم يُضف للعرض"
+msgstr "Not quoted"
+
+#, python-format
+msgid "محاولات خاطئة كثيرة. انتظر %(m)s دقيقة ثم حاول، أو استعد كلمة المرور."
+msgstr "Too many wrong attempts. Wait %(m)s minutes and try again, or reset your password."
+
+msgid "لا تصدر الفاتورة قبل موافقة العميل. حوّل الأمر إلى «تمت الموافقة» عند موافقته."
+msgstr "No invoice before the customer approves. Move the order to “Approved” once they agree."
+
+#, python-format
+msgid "المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المدفوع (%(p)s)."
+msgstr "The amount must be above zero and not more than what was paid (%(p)s)."
+
+msgid "اختر الخزينة التي يخرج منها المبلغ."
+msgstr "Choose the cash box the money comes out of."
+
+#, python-format
+msgid "سُجّل رد %(a)s للعميل من «%(box)s»."
+msgstr "Refund of %(a)s to the customer recorded from “%(box)s”."
+
+msgid "ألغِ «رد المبلغ» أولاً: لا يمكن أن يكون المردود أكبر من المدفوع."
+msgstr "Cancel the refund first: refunds cannot exceed payments."
+
+msgid "الأمر ملغي: لا يمكن إلغاء رد المبلغ."
+msgstr "The order is cancelled: the refund cannot be undone."
+
+msgid "هذه العملية نُفّذت من قبل، ولم تتكرر."
+msgstr "This was already done, and was not repeated."
+
+msgid "تم تأكيد موعد استلام سيارتك {plate} من {shop}: {when}.\n{url}"
+msgstr "Pick-up of your car {plate} is confirmed by {shop}: {when}.\n{url}"
+
+msgid "تم تأكيد موعد توصيل سيارتك {plate} من {shop}: {when}.\n{url}"
+msgstr "Delivery of your car {plate} is confirmed by {shop}: {when}.\n{url}"
+
+msgid "السائق {driver} في الطريق لاستلام سيارتك {plate}.\n{url}"
+msgstr "Driver {driver} is on the way to pick up your car {plate}.\n{url}"
+
+msgid "السائق {driver} في الطريق لتوصيل سيارتك {plate}.\n{url}"
+msgstr "Driver {driver} is on the way to deliver your car {plate}.\n{url}"
+
+msgid "اكتب مبلغاً صحيحاً."
+msgstr "Enter a valid amount."
+
+msgid "رد مبلغ لعميل"
+msgstr "Customer refund"
+
+#, python-format
+msgid "رد مبلغ لعميل — فاتورة %(n)s"
+msgstr "Customer refund — invoice %(n)s"
+
+#, python-format
+msgid "رصيد «%(box)s» لا يكفي: المتاح %(have)s والمطلوب %(need)s. سجّل الإيداع أو التحصيل أولاً."
+msgstr "“%(box)s” does not hold enough: available %(have)s, needed %(need)s. Record the deposit or collection first."
+
+#, python-format
+msgid "المبلغ أكبر من المستحق للمورّد (المستحق %(owed)s)."
+msgstr "The amount is more than the supplier is owed (%(owed)s)."
+
+#, python-format
+msgid "المخزون لا يكفي: «%(name)s» المتوفر %(have)s والمطلوب %(need)s. سجّل الشراء أو الاستلام أولاً."
+msgstr "Not enough stock: “%(name)s” has %(have)s, %(need)s needed. Record the purchase or receipt first."
+
+msgid "الأمر مفوتر أو مسلَّم فلا يرجع لحالة سابقة. للتصحيح استخدم «تعديل الفاتورة»، وإلغاؤه للمدير."
+msgstr "An invoiced or delivered order cannot go back. Use “Edit invoice” to correct it; only the owner can cancel it."
+
+msgid "لا يمكن الانتقال إلى هذه الحالة من حالة الأمر الحالية. يلزم موافقة العميل قبل بدء العمل أو التسليم."
+msgstr "This status cannot follow the current one. The customer must approve before work or delivery."
+
+#, python-format
+msgid "على فاتورة هذا الأمر مبلغ مدفوع (%(p)s). رُدّه للعميل من صفحة الفاتورة أولاً ثم ألغِ الأمر."
+msgstr "This invoice has %(p)s paid. Refund it from the invoice page first, then cancel the order."
+
+msgid "اكتب سبب إلغاء الأمر."
+msgstr "Write why the order is cancelled."
+
+msgid "تغيّر عرض السعر أثناء فتحك للصفحة. راجعه ثم وافق."
+msgstr "The quote changed while the page was open. Review it, then approve."
+
+#, python-format
+msgid "العميل رفض عرض السعر (%(t)s). %(why)s"
+msgstr "The customer rejected the quote (%(t)s). %(why)s"
+
+#, python-format
+msgid "ملف مطالبة التأمين لسيارة %(plate)s من %(shop)s:\n%(url)s"
+msgstr "Insurance claim file for car %(plate)s from %(shop)s:\n%(url)s"
+
+#, python-format
+msgid "أقل قيمة مسموحة: %%s"
+msgstr "Minimum value: %%s"
+
+#, python-format
+msgid "أعلى قيمة مسموحة: %%s"
+msgstr "Maximum value: %%s"
+
+#, python-format
+msgid "أقل عدد أحرف: %%s"
+msgstr "Minimum length: %%s"
+
+msgid "رد للعميل"
+msgstr "Refund"
+
+msgid "رد مبلغ للعميل"
+msgstr "Refund the customer"
+
+msgid "رد المبلغ"
+msgstr "Refund"
+
+msgid "سيخرج المبلغ من الخزينة المختارة ويعود ديناً على الفاتورة."
+msgstr "The money leaves the chosen cash box and becomes owed on the invoice again."
+
+msgid "المبلغ المردود"
+msgstr "Refund amount"
+
+msgid "يخرج من"
+msgstr "Paid out of"
+
+msgid "تُباع بسعر الباقة. تغيير السعر للمدير."
+msgstr "Sold at the package price. Only the owner can change it."
+
+msgid "%% عن الأسبوع الماضي"
+msgstr "%% vs last week"
+
+msgid "المراحل المتاحة قابلة للضغط."
+msgstr "The available stages can be clicked."
+
+msgid "لا تتغير حالة هذا الأمر."
+msgstr "This order’s status no longer changes."
+
+msgid "إعادة فتح الأمر"
+msgstr "Reopen order"
+
+msgid "سيُلغى هذا الأمر. إن كانت قطعه قد خرجت من المخزن تعود إليه، وتُعكس فاتورته إن وجدت."
+msgstr "This order will be cancelled. Parts that left stock go back, and its invoice is reversed."
+
+msgid "وافق العميل من رابط المتابعة"
+msgstr "Approved by the customer from the tracking link"
+
+msgid "سجّل الموافقة"
+msgstr "Approval recorded by"
+
+msgid "على مبلغ"
+msgstr "for"
+
+msgid "بانتظار موافقة العميل. يبدأ الإصلاح بعدها."
+msgstr "Waiting for the customer’s approval; the repair starts after it."
+
+msgid "الفحص"
+msgstr "Inspection"
+
+msgid "لا أوافق على العرض"
+msgstr "I do not accept the quote"
+
+msgid "رفض عرض السعر"
+msgstr "Reject the quote"
+
+msgid "رفض العرض"
+msgstr "Reject"
+
+msgid "ستبلَّغ الورشة بأنك لا توافق على هذا العرض."
+msgstr "The workshop will be told you do not accept this quote."
+
+msgid "السبب (اختياري)"
+msgstr "Reason (optional)"
+
+msgid "اختر المورّد واحفظ أمر الشراء أولاً. (الشراء النقدي بلا مورّد يسجَّل من «حركة مخزون».)"
+msgstr "Choose the supplier and save the purchase order first. (A cash purchase without a supplier is recorded from “Stock movement”.)"
+
+msgid "القيمة لا تكون سالبة."
+msgstr "The value cannot be negative."
+
+msgid "توجد قطعة بهذا الاسم."
+msgstr "A part with this name already exists."
+
+msgid "الكمية يجب أن تكون أكبر من صفر."
+msgstr "The quantity must be above zero."
+
+msgid "السعر لا يكون سالباً."
+msgstr "The price cannot be negative."
+
+msgid "الدفعة النقدية تدخل خزينة نقدية، والبطاقة والتحويل يدخلان حساباً بنكياً."
+msgstr "Cash goes into a cash box; card and transfer go into a bank account."
+
+msgid "لا يُقبل تاريخ في المستقبل."
+msgstr "A date in the future is not accepted."
+
+msgid "اكتب اسم الخزينة ورصيداً افتتاحياً صحيحاً (غير سالب)."
+msgstr "Enter the cash box name and a valid opening balance (not negative)."
+
+msgid "توجد خزينة بهذا الاسم."
+msgstr "A cash box with this name already exists."
+
+msgid "لا يتغير نوع خزينة عليها حركات."
+msgstr "The type of a cash box with movements cannot change."
+
+msgid "الرصيد الافتتاحي لا يُعدَّل بعد تسجيل حركات. استخدم سند إيداع أو سحب."
+msgstr "The opening balance cannot change once there are movements. Use a deposit or withdrawal voucher."
+
+#, python-format
+msgid "لا تُعطَّل خزينة فيها رصيد (%(b)s). حوّله أولاً."
+msgstr "A cash box holding money (%(b)s) cannot be disabled. Transfer it first."
+
+msgid "هذا الشخص محذوف: لا تتغير سجلاته."
+msgstr "This person is deleted: their records no longer change."
+
+#, python-format
+msgid "الراتب الأساسي لهذه الفترة محسوب في الكشف #%(n)s. لصرف حوافز أو خصم سلف اجعل الأساسي صفراً."
+msgstr "Basic pay for this period is already on slip #%(n)s. To pay bonuses or recover advances, set the basic pay to zero."
+
+msgid "المبلغ يجب أن يكون أكبر من صفر. للتمديد المجاني استخدم «تمديد» من صفحة الورشة."
+msgstr "The amount must be above zero. For a free extension use “Extend” on the workshop page."
+
+msgid "تالف وفروقات الجرد"
+msgstr "Damaged stock and count differences"
+
+msgid "مبيعات الباقات (تُحسب يوم البيع)"
+msgstr "Package sales (counted on the day sold)"
+
+msgid "حذف حساب دخول"
+msgstr "Sign-in account deleted"
+
+msgid "تسجيل سلفة"
+msgstr "Advance recorded"
+
+msgid "إلغاء سلفة"
+msgstr "Advance cancelled"
+
+msgid "حفظ خزينة"
+msgstr "Cash box saved"
+
+msgid "حذف مطالبة تأمين"
+msgstr "Insurance claim deleted"
+
+msgid "تعديل مطالبة تأمين"
+msgstr "Insurance claim edited"
+
+msgid "تعديل عميل"
+msgstr "Customer edited"
+
+msgid "موافقة العميل"
+msgstr "Customer approval"
+
+msgid "رفض العميل للعرض"
+msgstr "Customer rejected the quote"
+
+msgid "رفض العميل لعمل إضافي"
+msgstr "Customer declined extra work"
+
+msgid "حذف عميل"
+msgstr "Customer deleted"
+
+msgid "حذف سيارة"
+msgstr "Car deleted"
+
+msgid "حذف قطعة"
+msgstr "Part deleted"
+
+msgid "حذف مورّد"
+msgstr "Supplier deleted"
+
+msgid "حذف موظف أو فني"
+msgstr "Employee or technician deleted"
+
+msgid "حفظ موظف أو فني"
+msgstr "Employee or technician saved"
+
+msgid "حذف مصروف"
+msgstr "Expense deleted"
+
+msgid "تنزيل بيانات الورشة"
+msgstr "Workshop data downloaded"
+
+msgid "عمل إضافي للعميل"
+msgstr "Extra work for the customer"
+
+msgid "حافز أو خصم"
+msgstr "Bonus or deduction"
+
+msgid "إلغاء حافز أو خصم"
+msgstr "Bonus or deduction cancelled"
+
+msgid "فحص سيارة"
+msgstr "Car inspection"
+
+msgid "تعديل فاتورة"
+msgstr "Invoice edited"
+
+msgid "حذف بند"
+msgstr "Line deleted"
+
+msgid "إسناد فني"
+msgstr "Technician assigned"
+
+msgid "ملاحظة على أمر"
+msgstr "Order note"
+
+msgid "تغيير حالة أمر"
+msgstr "Order status changed"
+
+msgid "استلام الفني لأمر"
+msgstr "Technician took an order"
+
+msgid "إلغاء بيع باقة"
+msgstr "Package sale cancelled"
+
+msgid "إنشاء باقة"
+msgstr "Package created"
+
+msgid "استخدام زيارة من باقة"
+msgstr "Package visit used"
+
+msgid "صرف راتب"
+msgstr "Salary paid"
+
+msgid "إلغاء كشف راتب"
+msgstr "Pay slip cancelled"
+
+msgid "حذف مسودة راتب"
+msgstr "Draft pay slip deleted"
+
+msgid "أوامر شراء للنواقص"
+msgstr "Purchase orders for low stock"
+
+msgid "استلام أمر شراء"
+msgstr "Purchase order received"
+
+msgid "أمر شغل من طلب طوارئ"
+msgstr "Order from an emergency request"
+
+msgid "حالة طلب طوارئ"
+msgstr "Emergency request status"
+
+msgid "حذف توقيع"
+msgstr "Signature deleted"
+
+msgid "الإعدادات"
+msgstr "Settings"
+
+msgid "رصيد افتتاحي للمخزون"
+msgstr "Opening stock"
+
+msgid "عكس حركة مخزون"
+msgstr "Stock movement reversed"
+
+msgid "إنشاء حساب دخول"
+msgstr "Sign-in account created"
+
+msgid "إيقاف أو تفعيل حساب"
+msgstr "Account suspended or activated"
+
+msgid "تعديل سيارة"
+msgstr "Car edited"
+
+msgid "سند مالي"
+msgstr "Voucher"
+
+msgid "إلغاء سند"
+msgstr "Voucher cancelled"
+
+msgid "أمر من طلب استلام وتوصيل"
+msgstr "Order from a pick-up request"
+
+msgid "حالة طلب استلام وتوصيل"
+msgstr "Pick-up request status"
+
+msgid "تذكرة دعم"
+msgstr "Support ticket"
+
+msgid "إرسال رسالة لعميل"
+msgstr "Message sent to a customer"
+
+msgid "دخول من فريق بنان"
+msgstr "Sign-in by the Banan team"
+
+msgid "موافقة على عمل إضافي"
+msgstr "Extra work approval"
+
+msgid "استلام وتوصيل"
+msgstr "Pick-up and delivery"
+
+msgid "حجز"
+msgstr "Booking"
+
+msgid "تذكير صيانة"
+msgstr "Service reminder"
+
+msgid "لا يمكن الحذف: له سجلات (أوامر أو حركات أو حسابات) يجب أن تبقى."
+msgstr "Cannot delete: it has records (orders, movements or accounts) that must stay."
+
+msgid "حذف نهائي"
+msgstr "Delete permanently"
+
+msgid "يُحذف نهائياً إن لم تكن له أي سجلات. لا يمكن التراجع."
+msgstr "It is deleted for good if it has no records. This cannot be undone."
+
+msgid "هذه اللوحة مسجلة لأكثر من سيارة. افتح الأمر من صفحة العميل الصحيح."
+msgstr "This plate belongs to more than one car. Open the order from the right customer’s page."
+
+#, python-format
+msgid "%(stage)s: %(n)s نقاط"
+msgstr "%(stage)s: %(n)s points"
+
+#, python-format
+msgid "هذا الرقم مسجل للعميل «%(n)s»."
+msgstr "This number belongs to customer “%(n)s”."
+
+#, python-format
+msgid "هذه اللوحة مسجلة لسيارة العميل «%(n)s»."
+msgstr "This plate belongs to customer “%(n)s”."
+
+#, python-format
+msgid "حُذف «%(n)s»."
+msgstr "“%(n)s” deleted."
+
+msgid "اختر الورشة"
+msgstr "Choose a workshop"
+
+msgid "اختر السيارة"
+msgstr "Choose a car"
+
+msgid "بعد تسجيل حركات على الخزينة لا يتغير نوعها ولا رصيدها الافتتاحي، ولتصحيح الرصيد استخدم سند إيداع أو سحب."
+msgstr "Once a cash box has movements, its type and opening balance cannot change. To correct the balance, use a deposit or withdrawal voucher."
+
+msgid "بحث برقم الأمر أو اللوحة"
+msgstr "Search by order number or plate"
+
+msgid "بحث برقم الأمر أو اللوحة أو العميل"
+msgstr "Search by order number, plate or customer"
+
+msgid "لا توجد نتائج لهذا البحث."
+msgstr "No results for this search."
+
+msgid "وصل ردك إلى الورشة، وستتواصل معك."
+msgstr "Your answer reached the workshop; they will contact you."
+
+msgid "حذف المصروف"
+msgstr "Delete expense"
+
+msgid "سيُحذف المصروف ويعود مبلغه إلى الخزينة بقيد عكسي بتاريخ اليوم."
+msgstr "The expense will be deleted and its amount returned to the cash box by a reversal entry dated today."
+
+#, python-format
+msgid "أمر شغل #%(n)s"
+msgstr "Work order #%(n)s"
+
+#, python-format
+msgid "بنود مستلمة: %(n)s · %(s)s"
+msgstr "Lines received: %(n)s · %(s)s"
+
+msgid "شراء بسعر صفر"
+msgstr "Purchase at zero price"
+
+msgid "تسجيل كبضاعة مجانية"
+msgstr "Record as free goods"
+
+msgid "ستُسجَّل الكمية كبضاعة مجانية: لا يُسجَّل مبلغ، وينخفض متوسط تكلفة القطعة. تأكد أن السعر صفر فعلاً."
+msgstr "The quantity will be recorded as free goods: no amount is booked, and the part’s average cost goes down. Make sure the price really is zero."
+
+msgid "رقم من حجز يختلف عن رقم صاحب السيارة. تأكد قبل التأكيد: زر واتساب يراسل صاحب السيارة المسجل."
+msgstr "The number used to book is not the car owner’s. Check before confirming: the WhatsApp button messages the registered owner."
+
+#, python-format
+msgid "لا يمكن إلغاء رد المبلغ: يصير المدفوع أكبر من قيمة الفاتورة (%(t)s). عدّل الفاتورة أولاً إن كانت قيمتها خطأ."
+msgstr "The refund cannot be cancelled: the paid amount would exceed the invoice total (%(t)s). Edit the invoice first if its total is wrong."
+
+msgid "لغة العميل"
+msgstr "Customer language"
+
+msgid "لغة رسائل الواتساب وصفحات العميل."
+msgstr "Language of the WhatsApp messages and the customer pages."
+
+msgid "التنبيهات"
+msgstr "Alerts"
+
+msgid "تعليم الكل كمقروء"
+msgstr "Mark all as read"
+
+msgid "عرض جميع التنبيهات"
+msgstr "View all alerts"
+
+msgid "لا تنبيهات جديدة"
+msgstr "No new alerts"
+
+msgid "لا توجد تنبيهات."
+msgstr "No alerts."
+
+msgid "ملاحظات الفنيين والمكتب على أوامر الشغل."
+msgstr "Notes from technicians and the office on work orders."
+
+msgid "ملاحظة على أمر شغل"
+msgstr "Note on a work order"
+
+#, python-format
+msgid "ملاحظة من %(who)s على الأمر #%(n)s"
+msgstr "Note from %(who)s on order #%(n)s"

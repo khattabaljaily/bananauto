@@ -11,6 +11,8 @@ from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
 from apps.core.decorators import OWNER, workshop_required
+from apps.core.guard import safe_next
+from apps.core.numbers import number
 from apps.core.models import Expense
 from apps.customers.models import Customer, Vehicle
 from apps.inventory.models import Supplier
@@ -20,7 +22,7 @@ from .services import ensure_cashboxes
 
 ZERO = Value(Decimal('0'), output_field=DecimalField(max_digits=12, decimal_places=2))
 CASH_IN = ('payment', 'package', 'income', 'owner_in', 'supplier_refund')
-CASH_OUT = ('expense', 'supplier_payment', 'owner_out', 'purchase', 'advance', 'staff_payment')
+CASH_OUT = ('expense', 'supplier_payment', 'owner_out', 'purchase', 'advance', 'staff_payment', 'refund')
 
 
 def _month(request):
@@ -166,11 +168,7 @@ def employee_statement(request, pk):
 
 
 def _amount(raw):
-    try:
-        a = Decimal(raw or '')
-    except InvalidOperation:
-        return None
-    return a.quantize(Decimal('0.01')) if a > 0 else None
+    return number(raw, allow_zero=False)
 
 
 @workshop_required(roles=OWNER)
@@ -190,6 +188,8 @@ def voucher_add(request):
     error = None
     if kind not in dict(Voucher.KINDS) or not amount or not box or not when:
         error = _('اختر النوع والخزينة واكتب مبلغاً وتاريخاً صحيحين.')
+    elif when > timezone.localdate():
+        error = _('لا يُقبل تاريخ في المستقبل.')
     elif kind == 'transfer' and (not to_box or to_box == box):
         error = _('اختر خزينة استلام مختلفة للتحويل.')
     elif kind == 'supplier_payment' and not sup:
@@ -203,7 +203,7 @@ def voucher_add(request):
                                    note=p.get('note', '')[:200], created_by=request.user)
         audit(request, 'voucher_add', f'#{v.number} {v.get_kind_display()}', v.amount)
         messages.success(request, _('تم تسجيل السند #%(n)s.') % {'n': v.number})
-    return redirect(p.get('next') or 'finance:home')
+    return redirect(safe_next(request, 'finance:home'))
 
 
 @workshop_required(roles=OWNER)
@@ -215,7 +215,7 @@ def voucher_cancel(request, pk):
         v.save(update_fields=['cancelled_at', 'cancelled_by'])
         audit(request, 'voucher_cancel', f'#{v.number} {v.get_kind_display()}', v.amount)
         messages.success(request, _('أُلغي السند #%(n)s وسُجّل قيد عكسي.') % {'n': v.number})
-    return redirect(request.POST.get('next') or 'finance:entries')
+    return redirect(safe_next(request, 'finance:entries'))
 
 
 @workshop_required(roles=OWNER)
@@ -226,20 +226,33 @@ def cashboxes(request):
         box = Cashbox.objects.filter(pk=request.POST.get('pk') or 0, workshop=ws).first() or Cashbox(workshop=ws)
         name = request.POST.get('name', '').strip()[:60]
         kind = request.POST.get('kind')
-        opening = request.POST.get('opening_balance') or '0'
-        try:
-            opening = Decimal(opening).quantize(Decimal('0.01'))
-        except InvalidOperation:
-            opening = None
-        if (box.pk or name) and kind in dict(Cashbox.KINDS) and opening is not None:
-            box.name, box.kind, box.opening_balance = name, kind, opening
-            box.is_active = request.POST.get('is_active', 'on') == 'on' if box.pk else True
-            box.save()   # an edited opening balance is reversed and re-posted by the ledger, never overwritten
-            audit(request, 'cashbox_save', str(box), opening)
-            messages.success(request, _('تم حفظ الخزينة.'))
+        opening = number(request.POST.get('opening_balance') or '0')
+        active = request.POST.get('is_active', 'on') == 'on' if box.pk else True
+        error = None
+        if not ((box.pk or name) and kind in dict(Cashbox.KINDS) and opening is not None):
+            error = _('اكتب اسم الخزينة ورصيداً افتتاحياً صحيحاً (غير سالب).')
+        elif name and Cashbox.objects.filter(workshop=ws, name__iexact=name).exclude(pk=box.pk).exists():
+            error = _('توجد خزينة بهذا الاسم.')
+        elif box.pk:
+            used = box.entries.exclude(kind='opening').exists()
+            old = Cashbox.objects.get(pk=box.pk)
+            if used and kind != old.kind:
+                error = _('لا يتغير نوع خزينة عليها حركات.')
+            elif used and opening != old.opening_balance:
+                error = _('الرصيد الافتتاحي لا يُعدَّل بعد تسجيل حركات. استخدم سند إيداع أو سحب.')
+            elif not active and old.is_active and old.balance:
+                error = _('لا تُعطَّل خزينة فيها رصيد (%(b)s). حوّله أولاً.') % {'b': old.balance}
+        if error:
+            messages.error(request, error)
             return redirect('finance:cashboxes')
-        messages.error(request, _('اكتب اسم الخزينة ورصيداً افتتاحياً صحيحاً.'))
+        box.name, box.kind, box.opening_balance, box.is_active = name, kind, opening, active
+        box.save()   # an edited opening balance is reversed and re-posted by the ledger, never overwritten
+        audit(request, 'cashbox_save', str(box), opening)
+        messages.success(request, _('تم حفظ الخزينة.'))
+        return redirect('finance:cashboxes')
     return render(request, 'finance/cashboxes.html', {
-        'boxes': Cashbox.objects.filter(workshop=ws).annotate(bal=Coalesce(Sum('entries__cash'), ZERO)),
+        'boxes': Cashbox.objects.filter(workshop=ws).annotate(
+            bal=Coalesce(Sum('entries__cash'), ZERO),
+            used=Exists(Entry.objects.filter(cashbox=OuterRef('pk')).exclude(kind='opening'))),
         'kinds': Cashbox.KINDS})
 

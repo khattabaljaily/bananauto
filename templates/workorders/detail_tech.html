@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "أمر" %} #{{ order.number }}{% endblock %}{% block content %}
+<div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
+<div class="ohead-t"><h1>{% translate "أمر شغل" %} #{{ order.number }}</h1><div class="sub">{{ order.vehicle.make }} {{ order.vehicle.model }} {{ order.vehicle.year|default:"" }} · <span class="badge {{ order.status }}">{{ order.get_status_display }}</span></div></div></div>
+<a class="btn sec" href="{% url 'orders:mine' %}">{% translate "أوامري" %}</a></div>
+<div class="card"><h2>{% translate "الشكوى" %}</h2><p style="margin:0">{{ order.complaint }}</p>
+{% if selected_zones %}<div class="zonechips">{% for z in selected_zones %}<span class="zonechip high">{{ z }}</span>{% endfor %}</div>{% endif %}
+{% if order.odometer %}<p class="muted" style="margin:8px 0 0">{% translate "العداد" %}: {{ order.odometer }} {% translate "كم" %}</p>{% endif %}
+{% if next_step and next_step.0 in moves %}<form method="post" action="{% url 'orders:set_status' order.pk %}" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="status" value="{{ next_step.0 }}"><button class="btn amber block" style="padding:14px">{{ next_step.1 }}</button></form>
+{% elif order.status == 'received' or order.status == 'quoted' %}<p class="muted" style="margin:12px 0 0">{% translate "بانتظار موافقة العميل. يبدأ الإصلاح بعدها." %}</p>{% endif %}</div>
+<div class="card"><h2><svg class="ico"><use href="#i-shieldok"/></svg> {% translate "الفحص" %}</h2>
+<div class="inline" style="margin-bottom:8px"><a class="btn sec" href="{% url 'orders:inspect' order.pk 'in' %}">{% translate "فحص الاستلام" %}</a><a class="btn sec" href="{% url 'orders:inspect' order.pk 'out' %}">{% translate "فحص التسليم" %}</a></div>
+{% for i in inspections %}<div style="padding:8px 0;border-top:1px solid var(--line)"><b>{{ i.label }}</b> <span class="muted">· {{ i.obj.updated_at|date:"Y-m-d H:i" }}</span>
+<div style="margin-top:4px">{% for code, label, level in i.findings %}<span class="badge {% if level == 'bad' %}cancelled{% else %}quoted{% endif %}">{{ label }}</span> {% endfor %}</div></div>{% endfor %}</div>
+<div class="card" id="notes"><h2><svg class="ico"><use href="#i-send"/></svg> {% translate "ملاحظات ومتابعة" %}</h2>
+<form method="post" action="{% url 'orders:note_add' order.pk %}">{% csrf_token %}<textarea name="text" rows="2" maxlength="1000" placeholder="{% translate "اكتب ما وجدته أو ما أنجزته…" %}" data-voice required></textarea><button class="btn sm block" style="margin-top:8px">{% translate "إضافة الملاحظة" %}</button></form>
+{% for n in order_notes %}<div style="padding:9px 0;border-top:1px solid var(--line)"><div class="muted" style="font-size:.78rem">{% if n.user %}{{ n.user.display_name }}{% else %}—{% endif %} · {{ n.created_at|date:"Y-m-d H:i" }}</div>{{ n.text|linebreaksbr }}</div>{% empty %}<p class="muted" style="margin-top:10px">{% translate "لا توجد ملاحظات بعد." %}</p>{% endfor %}</div>
+<div class="card"><h2><svg class="ico"><use href="#i-camera"/></svg> {% translate "صور العطل" %}</h2>
+<form method="post" action="{% url 'orders:photo_add' order.pk %}" enctype="multipart/form-data" class="inline photoform" data-compress>{% csrf_token %}{{ photo_form.image }}{{ photo_form.note }}{{ photo_form.stage }}<button class="btn sec">{% translate "رفع" %}</button></form>
+<div class="photos">{% for ph in photos %}<div class="photo"><img src="{{ ph.image.url }}" alt=""><div class="muted">{{ ph.note }} <span class="badge received">{{ ph.get_stage_display }}</span></div></div>{% empty %}<p class="muted" style="margin-top:10px">{% translate "لا توجد صور." %}</p>{% endfor %}</div></div>
+{% endblock %}

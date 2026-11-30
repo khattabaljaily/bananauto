@@ -60,6 +60,10 @@ class SubscriptionPayment(models.Model):
     voided_at = models.DateTimeField(null=True, blank=True)
     voided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     void_reason = models.CharField(_('سبب الإلغاء'), max_length=200, blank=True)
+    # the workshop's end date as it stood before this payment (empty = it had none), so cancelling can put it back;
+    # ``known`` is False on payments saved before this was recorded
+    ends_before = models.DateField(null=True, blank=True, editable=False)
+    ends_before_known = models.BooleanField(default=False, editable=False)
 
     class Meta:
         ordering = ['-paid_on', '-id']

@@ -1,0 +1,7 @@
+{% load i18n static %}<div class="alm" id="alm" data-api="{% url 'alerts_api' %}" data-readall="{% url 'alerts_read_all' %}" data-open="{% url 'alert_open' 0 %}" data-empty="{% translate "لا تنبيهات جديدة" as t %}{{ t|force_escape }}">
+<button class="ib" type="button" id="almBtn" aria-haspopup="true" aria-expanded="false" title="{% translate "التنبيهات" %}" aria-label="{% translate "التنبيهات" %}"><svg class="ico"><use href="#i-bell"/></svg><span class="alm-n"{% if not alerts_unread %} hidden{% endif %}>{% if alerts_unread > 99 %}99+{% else %}{{ alerts_unread }}{% endif %}</span></button>
+<div class="alm-menu" id="almMenu" hidden>
+<div class="alm-head"><b>{% translate "التنبيهات" %}</b><button type="button" class="alm-all" id="almAll">{% translate "تعليم الكل كمقروء" %}</button></div>
+<div class="alm-list" id="almList"><div class="alm-empty">{% translate "جارٍ التحميل…" %}</div></div>
+<a class="alm-foot" href="{% url 'alerts' %}">{% translate "عرض جميع التنبيهات" %}</a>
+</div></div><script src="{% static 'js/alerts.js' %}" defer></script>

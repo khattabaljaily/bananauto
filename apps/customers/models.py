@@ -3,11 +3,15 @@ from apps.core.models import WorkshopOwned
 from apps.workorders.models import new_token
 from django.utils.translation import gettext_lazy as _
 
+from apps.core import customer_lang
+
 
 class Customer(WorkshopOwned):
     name = models.CharField(_('الاسم'), max_length=200)
     phone = models.CharField(_('الهاتف / واتساب'), max_length=30)
     notes = models.TextField(_('ملاحظات'), blank=True)
+    language = models.CharField(_('لغة العميل'), max_length=2, choices=customer_lang.CHOICES, default=customer_lang.DEFAULT,
+                                help_text=_('لغة رسائل الواتساب وصفحات العميل.'))
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -44,6 +48,8 @@ class BookingRequest(WorkshopOwned):
     preferred_date = models.DateField(_('التاريخ المفضل'))
     note = models.CharField(_('ملاحظة'), max_length=300, blank=True)
     handled = models.BooleanField(default=False)
+    # asked from the public page for a registered plate, with a number that is not its owner's: staff check before confirming
+    phone_differs = models.BooleanField(default=False, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

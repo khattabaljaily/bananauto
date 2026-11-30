@@ -12,12 +12,15 @@ import qrcode.image.svg
 
 from apps.core.audit import log as audit
 from apps.core.decorators import OWNER, STAFF, workshop_required
+from apps.core.numbers import number, whole
+from apps.finance.models import Cashbox
 from apps.finance import services as ledger
 from apps.inventory.models import Part, apply_stock_delta, order_parts
 from apps.workorders.forms import ItemForm
 from apps.workorders.models import WorkOrder, WorkOrderItem
 from .forms import PaymentForm
 from .models import Invoice, InvoiceRevision, Payment
+from apps.core.customer_lang import customer_page
 from django.utils import translation
 from django.utils.html import format_html
 from django.utils.translation import gettext as _, gettext_noop
@@ -55,7 +58,8 @@ def _labels(mode):
 
 @workshop_required(roles=STAFF)
 def invoice_list(request):
-    invoices = Invoice.objects.filter(workshop=request.workshop).select_related('order__vehicle', 'order__customer')
+    invoices = (Invoice.objects.filter(workshop=request.workshop).select_related('order__vehicle__plate_style', 'order__customer')
+                .prefetch_related('order__items', 'payments'))
     return render(request, 'billing/list.html', {'invoices': invoices[:200]})
 
 
@@ -65,6 +69,9 @@ def invoice_create(request, order_pk):
     o = get_object_or_404(WorkOrder, pk=order_pk, workshop=request.workshop)
     if hasattr(o, 'invoice'):
         return redirect('invoices:detail', pk=o.invoice.pk)
+    if o.status not in ('approved', 'in_progress', 'ready', 'delivered'):
+        messages.error(request, _('لا تصدر الفاتورة قبل موافقة العميل. حوّل الأمر إلى «تمت الموافقة» عند موافقته.'))
+        return redirect('orders:detail', pk=o.pk)
     if not o.items.filter(approval='approved').exists():
         messages.error(request, _('أضف بنوداً للأمر قبل إصدار الفاتورة.'))
         return redirect('orders:detail', pk=o.pk)
@@ -82,6 +89,7 @@ def invoice_detail(request, pk):
     qrcode.make(verify_url, image_factory=qrcode.image.svg.SvgPathImage, box_size=8).save(buf)
     return render(request, 'billing/detail.html', {
         'invoice': inv, 'qr_svg': buf.getvalue().decode(), 'verify_url': verify_url, 'items': inv.order.items.filter(approval='approved'),
+        'boxes': Cashbox.objects.filter(workshop=request.workshop, is_active=True),
         'revisions': inv.revisions.select_related('user'), 'payments': inv.payments.select_related('cashbox'), 'form': PaymentForm(initial={'amount': inv.balance.quantize(Decimal('0.01'))}, workshop=request.workshop),
         'print': request.GET.get('print') == '1'})
 
@@ -116,13 +124,10 @@ def invoice_print(request, pk):
 
 
 def _money(raw):
-    try:
-        return Decimal(str(raw).strip())
-    except ArithmeticError:
-        return None
+    return number(raw)
 
 
-@workshop_required(roles=STAFF)   # who may edit invoices is decided later with the permissions work
+@workshop_required(roles=OWNER)   # owner's decision: changing a billed invoice (price, discount, lines) is theirs
 def invoice_edit(request, pk):
     """Correct an invoice at any stage: change lines, add stock parts or free items, set the discount.
 
@@ -229,7 +234,9 @@ def payment_add(request, pk):
         messages.error(request, _('أمر الشغل ملغي: لا تُقبل دفعات على فاتورته.'))
         return redirect('invoices:detail', pk=inv.pk)
     form = PaymentForm(request.POST, workshop=request.workshop)
-    if form.is_valid():
+    if not form.is_valid():
+        messages.error(request, ' '.join(e for errs in form.errors.values() for e in errs) or _('اكتب مبلغاً صحيحاً.'))
+    else:
         amount = form.cleaned_data['amount']
         if amount <= 0 or amount > inv.balance:
             messages.error(request, _('المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المتبقي.'))
@@ -243,16 +250,44 @@ def payment_add(request, pk):
 
 @workshop_required(roles=OWNER)
 @require_POST
+def refund_add(request, pk):
+    """Money given back to the customer from a cash box (before cancelling a paid order, or an agreed return)."""
+    inv = get_object_or_404(Invoice.objects.select_related('order'), pk=pk, workshop=request.workshop)
+    amount = number(request.POST.get('amount'), allow_zero=False)
+    box = Cashbox.objects.filter(pk=whole(request.POST.get('cashbox')) or 0, workshop=request.workshop, is_active=True).first()
+    if amount is None or amount > inv.paid:
+        messages.error(request, _('المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المدفوع (%(p)s).') % {'p': inv.paid})
+    elif box is None:
+        messages.error(request, _('اختر الخزينة التي يخرج منها المبلغ.'))
+    else:
+        Payment.objects.create(invoice=inv, amount=-amount, method='cash' if box.kind == 'cash' else 'transfer', cashbox=box)
+        audit(request, 'refund_add', f'#{inv.number}', f'{amount} · {box}')
+        messages.success(request, _('سُجّل رد %(a)s للعميل من «%(box)s».') % {'a': amount, 'box': box})
+    return redirect('invoices:detail', pk=inv.pk)
+
+
+@workshop_required(roles=OWNER)
+@require_POST
 def payment_cancel(request, pk, payment_pk):
     """Undo a wrongly recorded payment. The ledger keeps the original and posts a reversal dated today."""
     inv = get_object_or_404(Invoice, pk=pk, workshop=request.workshop)
     p = get_object_or_404(Payment, pk=payment_pk, invoice=inv)
+    if inv.paid - p.amount < 0:
+        messages.error(request, _('ألغِ «رد المبلغ» أولاً: لا يمكن أن يكون المردود أكبر من المدفوع.'))
+        return redirect('invoices:detail', pk=inv.pk)
+    if p.amount < 0 and inv.paid - p.amount > inv.total:
+        messages.error(request, _('لا يمكن إلغاء رد المبلغ: يصير المدفوع أكبر من قيمة الفاتورة (%(t)s). عدّل الفاتورة أولاً إن كانت قيمتها خطأ.') % {'t': f'{inv.total:.2f}'})
+        return redirect('invoices:detail', pk=inv.pk)
+    if p.amount < 0 and inv.order.status == 'cancelled':
+        messages.error(request, _('الأمر ملغي: لا يمكن إلغاء رد المبلغ.'))
+        return redirect('invoices:detail', pk=inv.pk)
     audit(request, 'payment_cancel', f'#{inv.number}', f'{p.amount} ({p.method})')
     p.delete()
     messages.success(request, _('أُلغيت الدفعة وسُجّل قيد عكسي في الحسابات.'))
     return redirect('invoices:detail', pk=inv.pk)
 
 
+@customer_page(lambda token: Invoice.objects.filter(token=token).values_list('order__customer__language', flat=True).first())
 def verify(request, token):
     """Public invoice verification page opened from the QR code."""
     inv = get_object_or_404(Invoice.objects.select_related('workshop', 'order__vehicle'), token=token)

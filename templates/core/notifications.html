@@ -1,10 +1,10 @@
-{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "صندوق الرسائل" %}{% endblock %}{% block content %}
+{% extends "base.html" %}{% load i18n words %}{% block title %}{% translate "صندوق الرسائل" %}{% endblock %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "صندوق الرسائل" %}</h1><div class="sub">{% translate "رسائل العملاء المجهّزة تلقائياً عند تغيّر الحالة — أرسلها على واتساب بنقرة" %} · {{ pending }} {% translate "بانتظار الإرسال" %}</div></div></div>
 <div class="card"><table class="dt"><thead><tr><th data-m="top">{% translate "الوقت" %}</th><th data-m="title">{% translate "الرسالة" %}</th><th>{% translate "الهاتف" %}</th><th>{% translate "النوع" %}</th><th>{% translate "الحالة" %}</th><th></th></tr></thead><tbody>
 {% for n in items %}<tr><td data-order="{{ n.created_at|date:'Y-m-d H:i:s' }}">{{ n.created_at|date:"Y-m-d H:i" }}</td>
-<td style="max-width:420px;white-space:pre-line">{{ n.text|truncatechars:160 }}{% if n.order %} <a class="muted" href="{% url 'orders:detail' n.order.pk %}">#{{ n.order.number }}</a>{% endif %}</td>
-<td><bdi dir="ltr">{{ n.phone }}</bdi></td><td class="muted">{{ n.kind }}</td>
+<td style="max-width:420px;white-space:pre-line;overflow-wrap:anywhere">{{ n.text|truncatechars:160 }}{% if n.order %} <a class="muted" href="{% url 'orders:detail' n.order.pk %}">#{{ n.order.number }}</a>{% endif %}</td>
+<td><bdi dir="ltr">{{ n.phone }}</bdi></td><td class="muted">{{ n.kind|message_kind }}</td>
 <td><span class="badge {% if n.status == 'pending' %}received{% elif n.status == 'sent' %}ready{% else %}cancelled{% endif %}">{{ n.get_status_display }}</span></td>
-<td style="white-space:nowrap">{% if n.status == 'pending' %}<form method="post" action="{% url 'notification_send' n.pk %}" target="_blank" style="display:inline">{% csrf_token %}<button class="btn wa sm"><svg class="ico"><use href="#i-send"/></svg>{% translate "إرسال" %}</button></form>
+<td>{% if n.status == 'pending' %}<form method="post" action="{% url 'notification_send' n.pk %}" target="_blank" style="display:inline">{% csrf_token %}<button class="btn wa sm"><svg class="ico"><use href="#i-send"/></svg>{% translate "إرسال" %}</button></form>
 <form method="post" action="{% url 'notification_skip' n.pk %}" style="display:inline">{% csrf_token %}<button class="btn sm sec">{% translate "تجاهل" %}</button></form>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="6" class="empty"><svg class="ico"><use href="#i-send"/></svg>{% translate "لا توجد رسائل." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
