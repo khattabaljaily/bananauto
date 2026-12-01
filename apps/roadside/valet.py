@@ -12,7 +12,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
-from apps.core.decorators import STAFF, workshop_required
+from apps.core.decorators import workshop_required
 from apps.core.outbox import enqueue
 from apps.core.templatetags.wa import wa_url
 from apps.core.wamsg import valet_text
@@ -74,7 +74,7 @@ def valet_status(request, token, req_token):
 
 
 # ── staff ───────────────────────────────────────────────────────────
-@workshop_required(roles=STAFF)
+@workshop_required
 def valet_list(request):
     items = list(ValetRequest.objects.filter(workshop=request.workshop).select_related('vehicle__customer', 'vehicle__plate_style')[:200])
     return render(request, 'roadside/valet_list.html', {'items': items, 'open_count': sum(1 for r in items if r.is_open)})
@@ -85,7 +85,7 @@ def _get(request, pk):
                              pk=pk, workshop=request.workshop)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def valet_detail(request, pk):
     r = _get(request, pk)
     ws = request.workshop
@@ -103,7 +103,7 @@ def valet_detail(request, pk):
         'fee_label': fee_label(r.kind)})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def valet_update(request, pk):
     r = _get(request, pk)
@@ -137,7 +137,7 @@ def valet_update(request, pk):
     return redirect('roadside:valet_detail', pk=r.pk)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def valet_to_order(request, pk):
     """Open (pickup) or reuse (delivery) the car's work order and add the valet fee exactly as the customer saw it."""

@@ -8,12 +8,11 @@ from django.views.decorators.http import require_POST
 from apps.core import alerts
 from apps.core.audit import log as audit
 from apps.accounts.models import User
-from apps.core.decorators import STAFF, workshop_required
+from apps.core.decorators import workshop_required
 from .forms import PhotoForm
 from .models import OrderNote, OrderTechnician, WorkOrder, WorkOrderItem
 
 MAX_NOTE = 1000
-TECH = ('technician',)   # «my orders» is the technician's own screen; managers assign from the order page
 # the one forward step a technician takes from the floor
 NEXT_STEP = {'approved': ('in_progress', _l('ابدأ الإصلاح')), 'in_progress': ('ready', _l('الإصلاح مكتمل'))}
 
@@ -49,7 +48,7 @@ def note_add(request, pk):
     return back(request, o)
 
 
-@workshop_required(roles=TECH)
+@workshop_required
 @require_POST
 def take(request, pk):
     """The technician picks up an unassigned job."""
@@ -61,7 +60,7 @@ def take(request, pk):
     return back(request, o)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def assign(request, pk):
     """The manager / front desk adds a technician to an open order, with the part of the job that is theirs.
@@ -85,7 +84,7 @@ def assign(request, pk):
     return redirect(reverse('orders:detail', args=[o.pk]) + '#team')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def unassign(request, pk, user_pk):
     """Take one technician off an open order; the labour lines that named them become shared again."""
@@ -118,7 +117,7 @@ def team_context(order, user):
             'waiting_others': bool(order.status == 'in_progress' and me and me.done_at and waiting)}
 
 
-@workshop_required(roles=TECH)
+@workshop_required
 def mine(request):
     base = (WorkOrder.objects.filter(workshop=request.workshop).exclude(status__in=('delivered', 'cancelled'))
             .select_related('customer', 'vehicle', 'vehicle__plate_style', 'bay').prefetch_related('notes', 'assignments__user'))

@@ -20,13 +20,14 @@ from apps.finance.models import Cashbox
 from apps.finance.services import ensure_cashboxes
 
 from .audit import log as audit
-from .decorators import OWNER, STAFF, workshop_required
+from apps.accounts.perms import require
+from .decorators import workshop_required
 from .models import ActivityLog, Expense, Notification
 from .templatetags.wa import wa_url
 
 
 # ── outbox ──────────────────────────────────────────────────────────
-@workshop_required(roles=STAFF)
+@workshop_required
 def notifications(request):
     items = list(Notification.objects.filter(workshop=request.workshop).select_related('order')[:300])
     cc = request.workshop.phone_country_code
@@ -35,7 +36,7 @@ def notifications(request):
     return render(request, 'core/notifications.html', {'items': items, 'pending': sum(1 for n in items if n.status == 'pending')})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def notification_send(request, pk):
     """Mark as sent and hand over to WhatsApp with the text prefilled."""
@@ -46,7 +47,7 @@ def notification_send(request, pk):
     return redirect(wa_url(n.phone, n.text, request.workshop.phone_country_code))
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def notification_skip(request, pk):
     n = get_object_or_404(Notification, pk=pk, workshop=request.workshop)
@@ -65,13 +66,14 @@ def month_start(request):
         return date(t.year, t.month, 1)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def expenses(request):
     start = month_start(request)
     end = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
     ensure_cashboxes(request.workshop.pk)
     qs = Expense.objects.filter(workshop=request.workshop, date__gte=start, date__lt=end).select_related('cashbox')
     if request.method == 'POST':
+        require(request.user, 'expenses.add')
         try:
             when = date.fromisoformat(request.POST.get('date', ''))
         except ValueError:
@@ -94,7 +96,7 @@ def expenses(request):
         'boxes': Cashbox.objects.filter(workshop=request.workshop, is_active=True)})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def expense_delete(request, pk):
     e = get_object_or_404(Expense, pk=pk, workshop=request.workshop)
@@ -105,7 +107,7 @@ def expense_delete(request, pk):
 
 
 # ── activity log ────────────────────────────────────────────────────
-@workshop_required(roles=OWNER)
+@workshop_required
 def activity(request):
     return render(request, 'core/activity.html', {'items': ActivityLog.objects.filter(workshop=request.workshop).select_related('user')[:500]})
 
@@ -119,7 +121,7 @@ def _csv(rows, header):
     return buf.getvalue().encode('utf-8-sig')  # BOM so Excel reads Arabic correctly
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def export_data(request):
     ws = request.workshop
     data = build_export(ws)

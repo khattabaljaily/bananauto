@@ -403,7 +403,7 @@ class EmployeeWithLoginTests(TestCase):
         self.assertEqual(self.client.get(reverse('payroll:technician_edit', args=[office.pk])).status_code, 404)
         page = self.client.get(reverse('payroll:technician_new'))
         self.assertNotContains(page, 'name="access"')
-        self.assertEqual([v for v, _l in self.client.get(self.url).context['form'].fields['access'].choices], ['none', 'advisor'])
+        self.assertEqual([v for v, _l in self.client.get(self.url).context['form'].fields['access'].choices], ['none', 'advisor', 'admin'])
         r = self.client.post(reverse('payroll:account_toggle', args=[tech.user.pk]))
         self.assertRedirects(r, reverse('payroll:technician_edit', args=[tech.pk]))
 

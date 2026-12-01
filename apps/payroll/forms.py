@@ -4,10 +4,11 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
+from apps.accounts.perms import can_manage, has
 
 from .models import Employee
 
-ACCESS = [('none', _('بدون دخول للنظام')), ('advisor', _('يدخل بحساب موظف مكتب'))]
+ACCESS = [('none', _('بدون دخول للنظام')), ('advisor', _('موظف')), ('admin', _('إداري'))]
 
 
 class EmployeeForm(forms.ModelForm):
@@ -23,8 +24,11 @@ class EmployeeForm(forms.ModelForm):
         fields = ('name', 'job_title', 'phone', 'pay_type', 'rate', 'hire_date', 'is_active', 'notes')
         widgets = {'hire_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
 
-    def __init__(self, *args, account=None, **kwargs):
+    def __init__(self, *args, account=None, actor=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if actor is not None and not has(actor, 'staff.salary'):
+            for name in ('pay_type', 'rate'):
+                del self.fields[name]       # a new file keeps the defaults, a saved one keeps what it has
         # `account`: an existing sign-in account that has no file yet
         self.account = self.instance.user if self.instance.pk and self.instance.user_id else account
         self.fixed_owner = bool(self.account and self.account.role == 'owner')
@@ -34,9 +38,17 @@ class EmployeeForm(forms.ModelForm):
             self.fields['username'].initial = self.account.username
             self.fields['username'].disabled = True
             self.fields['password'].label = _('كلمة مرور جديدة (اتركها فارغة للإبقاء على الحالية)')
+        # sign-in details are only for whoever manages accounts, and never for an account above their own
+        self.no_sign_in = actor is not None and not (
+            can_manage(actor, self.account) if self.account else has(actor, 'users.manage'))
+        if self.no_sign_in:
+            for name in ('access', 'username', 'password'):
+                self.fields.pop(name, None)
 
     def wants_account(self, data):
-        return bool(self.account) or data.get('access') == self.role
+        if self.no_sign_in:
+            return False
+        return bool(self.account) or data.get('access') in User.OFFICE_ROLES
 
     def clean(self):
         d = super().clean()
@@ -65,7 +77,9 @@ class EmployeeForm(forms.ModelForm):
         if self.fixed_owner or not self.wants_account(d):
             return user
         if user is None:
-            user = User(workshop=employee.workshop, username=d['username'], role=self.role)
+            # an office account starts with nothing ticked; its permissions are chosen on the permissions page
+            user = User(workshop=employee.workshop, username=d['username'], role=d.get('access') or self.role,
+                        workshop_perms=[])
             user.first_name = employee.name[:150]
             user.phone = employee.phone
             user.set_password(d['password'])
@@ -88,4 +102,4 @@ class TechnicianForm(EmployeeForm):
         self.fields.pop('access', None)
 
     def wants_account(self, data):
-        return True
+        return not self.no_sign_in

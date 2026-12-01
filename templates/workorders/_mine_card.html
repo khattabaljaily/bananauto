@@ -6,10 +6,10 @@
 {% if mode == 'free' %}<form method="post" action="{% url 'orders:take' o.pk %}" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="next" value="mine"><button class="btn amber sm">{% translate "استلم هذا الأمر" %}</button></form>
 {% else %}
 <div class="macts">
-<form method="post" action="{% url 'orders:photo_add' o.pk %}" enctype="multipart/form-data" data-compress data-autosubmit>{% csrf_token %}<input type="hidden" name="next" value="mine"><input type="hidden" name="stage" value="other">
-<label class="camlbl"><svg class="ico"><use href="#i-camera"/></svg>{% translate "صورة" %}<input type="file" name="image" accept="image/*" capture="environment"></label></form>
-<a class="btn sec" style="min-height:50px;justify-content:center" href="{% url 'orders:inspect' o.pk 'in' %}">{% translate "فحص" %}</a>
-<form method="post" action="{% url 'orders:note_add' o.pk %}" class="wide">{% csrf_token %}<input type="hidden" name="next" value="mine"><textarea name="text" rows="2" maxlength="1000" placeholder="{% translate "اكتب ما وجدته أو ما أنجزته…" %}" data-voice required></textarea><button class="btn block" style="margin-top:8px">{% translate "إضافة الملاحظة" %}</button></form>
+{% if can.orders_follow %}<form method="post" action="{% url 'orders:photo_add' o.pk %}" enctype="multipart/form-data" data-compress data-autosubmit>{% csrf_token %}<input type="hidden" name="next" value="mine"><input type="hidden" name="stage" value="other">
+<label class="camlbl"><svg class="ico"><use href="#i-camera"/></svg>{% translate "صورة" %}<input type="file" name="image" accept="image/*" capture="environment"></label></form>{% endif %}
+{% if can.orders_follow %}<a class="btn sec" style="min-height:50px;justify-content:center" href="{% url 'orders:inspect' o.pk 'in' %}">{% translate "فحص" %}</a>{% endif %}
+{% if can.orders_follow %}<form method="post" action="{% url 'orders:note_add' o.pk %}" class="wide">{% csrf_token %}<input type="hidden" name="next" value="mine"><textarea name="text" rows="2" maxlength="1000" placeholder="{% translate "اكتب ما وجدته أو ما أنجزته…" %}" data-voice required></textarea><button class="btn block" style="margin-top:8px">{% translate "إضافة الملاحظة" %}</button></form>{% endif %}
 {% if r.waiting_others %}<p class="muted wide" style="margin:0;text-align:center">✓ {% translate "أنهيت جزئك. بانتظار بقية الفنيين." %}</p>
 {% elif r.next %}<form method="post" action="{% url 'orders:set_status' o.pk %}" class="wide">{% csrf_token %}<input type="hidden" name="next" value="mine"><input type="hidden" name="status" value="{{ r.next.0 }}"><button class="btn amber block" style="padding:14px">{% if r.shared and r.next.0 == 'ready' %}{% translate "أنهيت جزئي" %}{% else %}{{ r.next.1 }}{% endif %}</button></form>{% endif %}
 </div>{% endif %}</article>{% endwith %}

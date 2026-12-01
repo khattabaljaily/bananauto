@@ -11,7 +11,7 @@ import qrcode
 import qrcode.image.svg
 
 from apps.core.audit import log as audit
-from apps.core.decorators import OWNER, STAFF, workshop_required
+from apps.core.decorators import workshop_required
 from apps.core.numbers import number, whole
 from apps.finance.models import Cashbox
 from apps.finance import services as ledger
@@ -56,14 +56,14 @@ def _labels(mode):
     return out
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def invoice_list(request):
     invoices = (Invoice.objects.filter(workshop=request.workshop).select_related('order__vehicle__plate_style', 'order__customer')
                 .prefetch_related('order__items', 'payments'))
     return render(request, 'billing/list.html', {'invoices': invoices[:200]})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def invoice_create(request, order_pk):
     o = get_object_or_404(WorkOrder, pk=order_pk, workshop=request.workshop)
@@ -80,7 +80,7 @@ def invoice_create(request, order_pk):
     return redirect('invoices:detail', pk=inv.pk)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def invoice_detail(request, pk):
     inv = get_object_or_404(Invoice.objects.select_related('order__customer', 'order__vehicle'),
                             pk=pk, workshop=request.workshop)
@@ -94,7 +94,7 @@ def invoice_detail(request, pk):
         'print': request.GET.get('print') == '1'})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def invoice_print(request, pk):
     """A4 print / save-as-PDF copy in Arabic, English or both, independent of the staff member's UI language."""
     inv = get_object_or_404(Invoice.objects.select_related('order__customer', 'order__vehicle', 'workshop'),
@@ -127,7 +127,7 @@ def _money(raw):
     return number(raw)
 
 
-@workshop_required(roles=OWNER)   # owner's decision: changing a billed invoice (price, discount, lines) is theirs
+@workshop_required   # owner's decision: changing a billed invoice (price, discount, lines) is theirs
 def invoice_edit(request, pk):
     """Correct an invoice at any stage: change lines, add stock parts or free items, set the discount.
 
@@ -226,7 +226,7 @@ def invoice_edit(request, pk):
                                                  'paid': inv.paid, 'delivered': o.stock_deducted})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def payment_add(request, pk):
     inv = get_object_or_404(Invoice.objects.select_related('order'), pk=pk, workshop=request.workshop)
@@ -248,7 +248,7 @@ def payment_add(request, pk):
     return redirect('invoices:detail', pk=inv.pk)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def refund_add(request, pk):
     """Money given back to the customer from a cash box (before cancelling a paid order, or an agreed return)."""
@@ -266,7 +266,7 @@ def refund_add(request, pk):
     return redirect('invoices:detail', pk=inv.pk)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def payment_cancel(request, pk, payment_pk):
     """Undo a wrongly recorded payment. The ledger keeps the original and posts a reversal dated today."""

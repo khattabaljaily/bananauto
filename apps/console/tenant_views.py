@@ -7,7 +7,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
-from apps.core.decorators import OWNER, workshop_required
+from apps.core.decorators import workshop_required
 from .forms import QuoteForm, ReplyForm, TicketForm
 from .models import Broadcast, BroadcastRead, PlatformSettings, SubscriptionPayment, Ticket, TicketMessage
 from . import services
@@ -31,7 +31,7 @@ def subscription(request):
     return render(request, 'console/subscription.html', ctx)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def my_receipt(request, pk):
     p = get_object_or_404(SubscriptionPayment.objects.select_related('workshop'), pk=pk, workshop=request.workshop)
     return render(request, 'console/receipt.html', {'p': p, 'console': False})

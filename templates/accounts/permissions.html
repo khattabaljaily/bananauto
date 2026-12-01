@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load i18n %}{% block title %}{% translate "الصلاحيات" %}{% endblock %}{% block content %}
+<div class="pagehead"><div><h1>{% translate "إدارة الصلاحيات" %}</h1><div class="sub">{% translate "حدّد ما يستطيع كل إداري وموظف فعله. المالك له كل شيء، وصلاحيات الفني ثابتة." %}</div></div></div>
+<div class="pm">
+<aside class="card pm-people">
+<input type="search" id="pmWho" placeholder="{% translate "ابحث عن شخص…" %}" aria-label="{% translate "ابحث عن شخص…" %}">
+{% for u in people %}<a class="pm-who{% if person.pk == u.pk %} on{% endif %}" href="?u={{ u.pk }}"><span><b>{{ u.display_name }}</b><small>{{ u.get_role_display }}{% if not u.is_active %} · {% translate "الحساب موقوف" %}{% endif %}</small></span><em>{{ u.count }}</em></a>
+{% empty %}<p class="muted">{% translate "لا يوجد إداريون أو موظفون بحساب دخول. أضفهم من صفحة الموظفين." %}</p>{% endfor %}
+</aside>
+<div>
+{% if not person %}<div class="card empty">{% translate "اختر شخصاً من القائمة لعرض صلاحياته." %}</div>
+{% else %}<form method="post" id="pmForm">{% csrf_token %}<input type="hidden" name="u" value="{{ person.pk }}">
+<div class="card"><div class="pm-head"><div><h2 style="margin:0">{{ person.display_name }}</h2><span class="muted" dir="ltr">@{{ person.username }}</span></div>
+<label class="pm-level">{% translate "المستوى" %}<select name="level"{% if not person.editable %} disabled{% endif %}>{% for code, label in levels %}<option value="{{ code }}"{% if person.role == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<span class="pm-count"><b id="pmOn">0</b> / {{ total }}<small>{% translate "صلاحية مفعّلة" %}</small></span></div>
+{% if not person.editable %}<p class="msg info">{% translate "للعرض فقط: لا تعدّل صلاحياتك، ولا صلاحيات من يملك ما لا تملكه." %}</p>{% endif %}
+<div class="pm-tools"><input type="search" id="pmFind" placeholder="{% translate "ابحث في الصلاحيات…" %}" aria-label="{% translate "ابحث في الصلاحيات…" %}">
+{% if person.editable %}<button type="button" class="btn sm sec" data-pm-all="1">{% translate "تحديد الكل" %}</button><button type="button" class="btn sm sec" data-pm-all="0">{% translate "مسح الكل" %}</button>{% endif %}</div></div>
+{% for s in sections %}<fieldset class="card pm-sec"><legend class="pm-sechead"><b>{{ s.name }}</b><span class="muted" data-pm-badge></span>{% if person.editable %}<button type="button" class="btn sm sec" data-pm-sec>{% translate "تحديد القسم" %}</button>{% endif %}</legend>
+<div class="pm-grid">{% for r in s.rows %}<label class="pm-perm"><input type="checkbox" name="perm" value="{{ r.key }}"{% if r.on %} checked{% endif %}{% if r.locked %} disabled{% endif %}><span>{{ r.label }}</span></label>{% endfor %}</div></fieldset>{% endfor %}
+{% if person.editable %}<div class="pm-save"><button class="btn amber"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ الصلاحيات" %}</button></div>{% endif %}
+</form>{% endif %}
+</div></div>
+<style>.pm{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}@media(max-width:860px){.pm{grid-template-columns:1fr}}
+.pm-people{display:flex;flex-direction:column;gap:8px}.pm-who{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1.5px solid var(--line2);border-radius:12px;color:inherit;text-decoration:none}.pm-who span{display:flex;flex-direction:column;min-width:0}.pm-who small{color:var(--mute,#8a93a6)}.pm-who em{font-style:normal;font-weight:700}.pm-who.on{border-color:var(--amber);background:rgba(251,165,26,.1)}
+.pm-head{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between}.pm-level{margin:0;display:flex;gap:8px;align-items:center}.pm-level select{width:auto}.pm-count{text-align:center}.pm-count small{display:block;color:var(--mute,#8a93a6)}
+.pm-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.pm-tools input{flex:1 1 200px}.pm-sec{margin:12px 0 0;border:0;min-width:0}.pm-sechead{float:inline-start;width:100%;display:flex;gap:10px;align-items:center;padding:0;margin-bottom:10px}.pm-sechead button{margin-inline-start:auto;flex:0 0 auto;width:auto}
+.pm-grid{clear:both;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.pm-perm{display:flex;gap:10px;align-items:center;margin:0;padding:10px 12px;border:1.5px solid var(--line2);border-radius:12px;cursor:pointer}.pm-perm input{width:18px;height:18px;flex:0 0 auto}.pm-perm:has(input:checked){border-color:var(--amber);background:rgba(251,165,26,.08)}.pm-perm:has(input:disabled){opacity:.55;cursor:default}
+.pm-save{position:sticky;bottom:12px;margin-top:14px;display:flex;justify-content:flex-end}</style>
+<script>(function(){
+var who=document.getElementById('pmWho');if(who)who.addEventListener('input',function(){var q=this.value.trim().toLowerCase();document.querySelectorAll('.pm-who').forEach(function(a){a.style.display=a.textContent.toLowerCase().indexOf(q)<0?'none':''})});
+var f=document.getElementById('pmForm');if(!f)return;
+var all=function(root){return Array.prototype.slice.call(root.querySelectorAll('input[name=perm]'))};
+function count(){document.getElementById('pmOn').textContent=all(f).filter(function(i){return i.checked}).length;
+f.querySelectorAll('.pm-sec').forEach(function(s){var a=all(s);s.querySelector('[data-pm-badge]').textContent=a.filter(function(i){return i.checked}).length+'/'+a.length})}
+function set(list,on){list.forEach(function(i){if(!i.disabled)i.checked=on});count()}
+f.addEventListener('click',function(e){var b=e.target.closest('[data-pm-all]');if(b)return set(all(f),b.dataset.pmAll==='1');
+b=e.target.closest('[data-pm-sec]');if(b){var a=all(b.closest('.pm-sec'));set(a,a.some(function(i){return !i.disabled&&!i.checked}))}});
+f.addEventListener('change',function(e){var i=e.target;if(i.name!=='perm')return;var view=i.value.split('.')[0]+'.view',v=f.querySelector('input[value="'+view+'"]');
+if(i.checked&&v&&!v.disabled)v.checked=true;if(!i.checked&&i.value===view)set(all(i.closest('.pm-sec')).filter(function(x){return x.value.indexOf(view.split('.')[0]+'.')===0}),false);count()});
+document.getElementById('pmFind').addEventListener('input',function(){var q=this.value.trim().toLowerCase();f.querySelectorAll('.pm-sec').forEach(function(s){var hit=s.querySelector('legend b').textContent.toLowerCase().indexOf(q)>=0,any=false;
+s.querySelectorAll('.pm-perm').forEach(function(l){var show=hit||l.textContent.toLowerCase().indexOf(q)>=0;l.style.display=show?'':'none';any=any||show});s.style.display=any?'':'none'})});
+count()})();</script>{% endblock %}

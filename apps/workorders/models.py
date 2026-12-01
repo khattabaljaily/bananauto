@@ -4,6 +4,7 @@ from decimal import ROUND_DOWN, Decimal
 from django.conf import settings
 from django.db import models
 
+from apps.core.uploads import order_photo_path, private_storage, signature_path
 from apps.core.models import WorkshopOwned, next_number
 from django.utils.translation import gettext_lazy as _
 
@@ -186,7 +187,7 @@ class Diagnosis(models.Model):
 
 class OrderPhoto(models.Model):
     order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='photos')
-    image = models.ImageField(upload_to='orders/%Y/%m')
+    image = models.ImageField(upload_to=order_photo_path)
     note = models.CharField(_('ملاحظة'), max_length=200, blank=True)
     STAGES = [('other', _('عامة')), ('before', _('قبل الإصلاح')), ('after', _('بعد الإصلاح'))]
     stage = models.CharField(_('المرحلة'), max_length=6, choices=STAGES, default='other')
@@ -246,7 +247,7 @@ class Signature(models.Model):
     """The customer's drawn signature on the device at the counter: accepts the car's recorded condition (in) or receipt (out)."""
     order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='signatures')
     stage = models.CharField(max_length=3, choices=[('in', _('إقرار الاستلام')), ('out', _('إقرار التسليم'))])
-    image = models.ImageField(upload_to='signatures/%Y/%m')
+    image = models.ImageField(upload_to=signature_path, storage=private_storage)
     signer_name = models.CharField(_('اسم الموقّع'), max_length=120, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

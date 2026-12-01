@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 staticfiles/
 media/
+media_private/
 .env
 backups/
 .env*/

@@ -117,6 +117,7 @@ TEMPLATES = [{
         'apps.core.context.plates',
         'apps.core.context.nav_counts',
         'apps.core.context.alerts_unread',
+        'apps.core.context.workshop_perms',
         'apps.console.context.console',
     ]},
 }]

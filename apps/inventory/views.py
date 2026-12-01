@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Exists, F, Max, OuterRef, Q, Sum
 from django.urls import reverse
@@ -12,7 +13,8 @@ from django.views.decorators.http import require_POST
 from apps.core.audit import log as audit
 from apps.core.removal import remove
 from apps.core.dates import day_range
-from apps.core.decorators import OWNER, STAFF, workshop_required
+from apps.accounts.perms import has, require
+from apps.core.decorators import workshop_required
 from apps.core.guard import safe_next
 from apps.core.numbers import MAX_QTY, number
 from apps.core.templatetags.wa import wa_url
@@ -24,7 +26,7 @@ from .models import (Part, PurchaseLine, PurchaseOrder, StockCount, StockMovemen
 from django.utils.translation import gettext as _
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def part_list(request):
     q = request.GET.get('q', '').strip()
     parts = Part.objects.filter(workshop=request.workshop)
@@ -37,10 +39,13 @@ def part_list(request):
     return render(request, 'inventory/list.html', {'rows': rows, 'q': q, 'low': request.GET.get('low')})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def part_save(request, pk=None):
     part = get_object_or_404(Part, pk=pk, workshop=request.workshop) if pk else None
     form = PartForm(request.POST or None, instance=part, workshop=request.workshop)
+    for field, key in (('cost', 'parts.cost'), ('price', 'parts.price'), ('quantity', 'parts.opening')):
+        if field in form.fields and not has(request.user, key):
+            del form.fields[field]          # the saved value stays as it is
     if request.method == 'POST' and form.is_valid():
         p = form.save(commit=False)
         p.workshop = request.workshop
@@ -53,7 +58,7 @@ def part_save(request, pk=None):
             audit(request, 'stock_opening', p.name, opening)
         return redirect('inventory:list')
     return render(request, 'form.html', {'form': form, 'title': _('تعديل قطعة') if part else _('قطعة جديدة'),
-                                         'delete_url': reverse('inventory:delete', args=[part.pk]) if part and request.user.role == 'owner' else ''})
+                                         'delete_url': reverse('inventory:delete', args=[part.pk]) if part and has(request.user, 'parts.delete') else ''})
 
 
 def _decimal(raw, maximum=MAX_QTY):
@@ -61,23 +66,29 @@ def _decimal(raw, maximum=MAX_QTY):
     return number(raw, maximum=maximum)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def stock_move(request):
     """One form for the manual movements that have no job behind them: direct purchase, return to supplier, damaged / lost."""
     ws = request.workshop
     ensure_cashboxes(ws.pk)
     # customer returns are not here on purpose: a part sold on an invoice comes back by editing that invoice, which
     # returns it to stock and corrects the invoice together
-    kinds = [('purchase', _('شراء مباشر')), ('return_out', _('مرتجع لمورّد')), ('damage', _('تالف / فاقد'))]
+    kinds = [(code, label) for code, label, key in (
+        ('purchase', _('شراء مباشر'), 'stock.purchase'), ('return_out', _('مرتجع لمورّد'), 'stock.return'),
+        ('damage', _('تالف / فاقد'), 'stock.damage')) if has(request.user, key)]
     parts = Part.objects.filter(workshop=ws)
     boxes = Cashbox.objects.filter(workshop=ws, is_active=True)
     suppliers = Supplier.objects.filter(workshop=ws)
     if request.method == 'POST':
         p = request.POST
         kind = p.get('kind')
+        if kind in ('purchase', 'return_out', 'damage') and kind not in dict(kinds):
+            raise PermissionDenied
         part = parts.filter(pk=p.get('part') or 0).first()
         qty = _decimal(p.get('quantity', ''))
-        cost = _decimal(p.get('unit_cost', '')) if p.get('unit_cost', '') != '' else (part.cost if part else None)
+        # an empty price falls back to the part's cost only for someone who may see it
+        known = part.cost if part and (kind == 'damage' or has(request.user, 'parts.cost')) else None
+        cost = _decimal(p.get('unit_cost', '')) if p.get('unit_cost', '') != '' else known
         sup = suppliers.filter(pk=p.get('supplier') or 0).first()
         box = boxes.filter(pk=p.get('cashbox') or 0).first()
         error = None
@@ -107,7 +118,7 @@ def stock_move(request):
             return redirect('inventory:movements')
     return render(request, 'inventory/move.html', {
         'kinds': kinds, 'parts': parts, 'boxes': boxes, 'suppliers': suppliers, 'preset': request.GET.get('part', ''),
-        'kind': request.GET.get('kind', 'purchase')})
+        'kind': request.GET.get('kind') if request.GET.get('kind') in dict(kinds) else (kinds[0][0] if kinds else '')})
 
 
 def _period(request, days=30):
@@ -129,7 +140,7 @@ def _moves(ws):
             .select_related('part', 'order', 'supplier', 'po', 'user', 'count', 'cashbox'))
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def movements(request):
     ws = request.workshop
     start, end = _period(request)
@@ -150,7 +161,7 @@ def movements(request):
         'value_out': sum((m.value for m in items if m.delta < 0 and not m.is_reversal), Decimal('0'))})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def movement_reverse(request, pk):
     m = get_object_or_404(StockMovement.objects.select_related('part'), pk=pk, part__workshop=request.workshop)
@@ -164,7 +175,7 @@ def movement_reverse(request, pk):
     return redirect(safe_next(request, 'inventory:movements'))
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def part_history(request, pk):
     """Item card: opening balance, every movement in the period, closing balance."""
     part = get_object_or_404(Part, pk=pk, workshop=request.workshop)
@@ -180,7 +191,7 @@ def part_history(request, pk):
         'closing': opening + inflow - outflow, 'reserved': reserved_map(request.workshop).get(part.pk, Decimal('0'))})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def stock_count(request):
     """Count the shelf: type what is really there; only the differences become movements."""
     ws = request.workshop
@@ -217,7 +228,7 @@ def stock_count(request):
         'parts': parts, 'counts': StockCount.objects.filter(workshop=ws).annotate(n=Count('moves'))[:10]})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def stock_report(request):
     ws = request.workshop
     cutoff = timezone.now() - timedelta(days=90)
@@ -234,12 +245,12 @@ def stock_report(request):
 
 
 # ── suppliers ───────────────────────────────────────────────────────
-@workshop_required(roles=STAFF)
+@workshop_required
 def supplier_list(request):
     return render(request, 'inventory/suppliers.html', {'suppliers': Supplier.objects.filter(workshop=request.workshop)})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def supplier_save(request, pk=None):
     sup = get_object_or_404(Supplier, pk=pk, workshop=request.workshop) if pk else None
     form = SupplierForm(request.POST or None, instance=sup)
@@ -249,18 +260,18 @@ def supplier_save(request, pk=None):
         x.save()
         return redirect('inventory:suppliers')
     return render(request, 'form.html', {'form': form, 'title': _('تعديل مورّد') if sup else _('مورّد جديد'),
-                                         'delete_url': reverse('inventory:supplier_delete', args=[sup.pk]) if sup and request.user.role == 'owner' else ''})
+                                         'delete_url': reverse('inventory:supplier_delete', args=[sup.pk]) if sup and has(request.user, 'suppliers.delete') else ''})
 
 
 # ── purchase orders ─────────────────────────────────────────────────
-@workshop_required(roles=STAFF)
+@workshop_required
 def po_list(request):
     pos = PurchaseOrder.objects.filter(workshop=request.workshop).select_related('supplier').prefetch_related('lines')
     low = Part.objects.filter(workshop=request.workshop, quantity__lte=F('min_quantity')).count()
     return render(request, 'inventory/po_list.html', {'pos': pos, 'low': low})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def po_from_low(request):
     """One draft order per supplier for every low part that is not already on an open order."""
@@ -284,7 +295,7 @@ def po_from_low(request):
     return redirect('inventory:po_list')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def po_detail(request, pk):
     po = get_object_or_404(PurchaseOrder.objects.select_related('supplier').prefetch_related('lines__part'), pk=pk, workshop=request.workshop)
     ws = request.workshop
@@ -293,15 +304,16 @@ def po_detail(request, pk):
         lines = '\n'.join(f'- {l.part.name} × {l.quantity.normalize()}' for l in po.lines.all())
         wa = wa_url(po.supplier.phone, _('طلب شراء رقم {n} من {shop}:\n{lines}').format(n=po.number, shop=ws.name, lines=lines), ws.phone_country_code)
     return render(request, 'inventory/po_detail.html', {
-        'po': po, 'wa': wa, 'parts': Part.objects.filter(workshop=ws), 'editable': po.status == 'draft',
+        'po': po, 'wa': wa, 'parts': Part.objects.filter(workshop=ws), 'editable': po.status == 'draft' and has(request.user, 'po.manage'),
         'suppliers': Supplier.objects.filter(workshop=ws)})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def po_update(request, pk):
     po = get_object_or_404(PurchaseOrder, pk=pk, workshop=request.workshop)
     action = request.POST.get('action')
+    require(request.user, 'po.receive' if action == 'receive' else 'po.manage')
     if action in ('send', 'receive') and po.supplier_id is None:   # goods without a supplier would enter stock owed to nobody
         messages.error(request, _('اختر المورّد واحفظ أمر الشراء أولاً. (الشراء النقدي بلا مورّد يسجَّل من «حركة مخزون».)'))
     elif action == 'save' and po.status == 'draft':
@@ -310,7 +322,8 @@ def po_update(request, pk):
                 l.delete()
                 continue
             try:
-                q, c = _decimal(request.POST.get(f'qty_{l.pk}', l.quantity)), _decimal(request.POST.get(f'cost_{l.pk}', l.unit_cost))
+                typed = request.POST.get(f'cost_{l.pk}', l.unit_cost) if has(request.user, 'parts.cost') else l.unit_cost
+                q, c = _decimal(request.POST.get(f'qty_{l.pk}', l.quantity)), _decimal(typed)
             except InvalidOperation:
                 continue
             if q is None or c is None:
@@ -360,7 +373,7 @@ def po_update(request, pk):
     return redirect('inventory:po_detail', pk=po.pk)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def part_delete(request, pk):
     obj = get_object_or_404(Part, pk=pk, workshop=request.workshop)
@@ -371,7 +384,7 @@ def part_delete(request, pk):
     return redirect('inventory:list')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def supplier_delete(request, pk):
     obj = get_object_or_404(Supplier, pk=pk, workshop=request.workshop)

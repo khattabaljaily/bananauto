@@ -10,6 +10,7 @@ Owner's rules (2026-11-30):
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.accounts.perms import has
 from apps.core.errors import BusinessError
 
 MOVES = {
@@ -43,9 +44,18 @@ def allowed(order, user):
         targets -= set(BEFORE_APPROVAL)
         if order.status == 'cancelled':
             return set()                                    # cancelled after money or goods moved: final
-        if user.role != 'owner':
-            targets.discard('cancelled')
-    return targets
+    return {t for t in targets if has(user, key_for(order, t, invoiced or delivered))}
+
+
+def key_for(order, new, billed):
+    """The permission one move asks for."""
+    if new == 'cancelled':
+        return 'orders.cancel_billed' if billed else 'orders.cancel'
+    if new == 'approved' and order.status in BEFORE_APPROVAL:
+        return 'orders.approve'                  # recording the customer's yes on their behalf
+    if new == 'delivered':
+        return 'orders.deliver'
+    return 'orders.status'
 
 
 def check(order, new, user, reason=''):
@@ -53,6 +63,10 @@ def check(order, new, user, reason=''):
     if new == order.status:
         return
     if new not in allowed(order, user):
+        billed = bool(invoice_of(order) or order.delivered_at)
+        if user.role != 'technician' and new in MOVES.get(order.status, ()) and not has(user, key_for(order, new, billed)) \
+                and not (billed and (new in BEFORE_APPROVAL or new == 'cancelled')):
+            raise BusinessError(_('ليست لديك صلاحية هذا التغيير.'))
         if invoice_of(order) or order.delivered_at:
             raise BusinessError(_('الأمر مفوتر أو مسلَّم فلا يرجع لحالة سابقة. للتصحيح استخدم «تعديل الفاتورة»، وإلغاؤه للمدير.'))
         raise BusinessError(_('لا يمكن الانتقال إلى هذه الحالة من حالة الأمر الحالية. يلزم موافقة العميل قبل بدء العمل أو التسليم.'))

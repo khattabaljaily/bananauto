@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load i18n %}{% load l10n %}{% block title %}{% translate "الخزائن" %}{% endblock %}{% block content %}
-<div class="pagehead"><div><h1>{% translate "الخزائن" %}</h1><div class="sub">{% translate "النقدية والحسابات البنكية التي تدخل وتخرج منها الأموال" %}</div></div><a class="btn sec noprint" href="{% url 'finance:home' %}">{% translate "الحسابات" %}</a></div>
+<div class="pagehead"><div><h1>{% translate "الخزائن" %}</h1><div class="sub">{% translate "النقدية والحسابات البنكية التي تدخل وتخرج منها الأموال" %}</div></div>{% if can.finance_view %}<a class="btn sec noprint" href="{% url 'finance:home' %}">{% translate "الحسابات" %}</a>{% endif %}</div>
 <div class="card"><h2>{% translate "خزينة جديدة" %}</h2><form method="post" class="inline wrapf">{% csrf_token %}
 <input name="name" maxlength="60" placeholder="{% translate "الاسم (مثال: خزينة الفرع)" %}" required><select name="kind">{% for code, label in kinds %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
 <input name="opening_balance" type="number" step="0.01" placeholder="{% translate "الرصيد الافتتاحي" %}"><button class="btn" style="flex:0"><svg class="ico"><use href="#i-plus"/></svg>{% translate "إضافة" %}</button></form></div>
@@ -10,5 +10,5 @@
 <td data-label="{% translate "الرصيد الافتتاحي" %}"><input form="cb{{ b.pk }}" name="opening_balance" type="number" step="0.01" value="{{ b.opening_balance|unlocalize }}"{% if b.used %} readonly{% endif %} style="max-width:140px"></td>
 <td data-label="{% translate "نشطة" %}"><select form="cb{{ b.pk }}" name="is_active"><option value="on"{% if b.is_active %} selected{% endif %}>{% translate "نعم" %}</option><option value="off"{% if not b.is_active %} selected{% endif %}>{% translate "لا" %}</option></select></td>
 <td><button form="cb{{ b.pk }}" class="btn sec sm">{% translate "حفظ" %}</button></td>
-<td class="n" data-label="{% translate "الرصيد الحالي" %}"><b>{{ b.bal|money }}</b></td><td><a class="btn sec sm" href="{% url 'finance:cashbox' b.pk %}">{% translate "كشف" %}</a></td></tr>{% endfor %}
+<td class="n" data-label="{% translate "الرصيد الحالي" %}"><b>{{ b.bal|money }}</b></td><td>{% if can.finance_view %}<a class="btn sec sm" href="{% url 'finance:cashbox' b.pk %}">{% translate "كشف" %}</a>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div><p class="muted" style="font-size:.82rem">{% translate "بعد تسجيل حركات على الخزينة لا يتغير نوعها ولا رصيدها الافتتاحي، ولتصحيح الرصيد استخدم سند إيداع أو سحب." %}</p></div>{% endblock %}

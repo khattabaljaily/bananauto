@@ -3,5 +3,5 @@
 <div class="card"><table class="dt"><thead><tr><th data-m="aside">#</th><th data-m="title">{% translate "العميل" %}</th><th data-m="title">{% translate "السيارة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "المتبقي" %}</th><th></th></tr></thead><tbody>
 {% for i in invoices %}<tr><td><b>{{ i.number }}</b></td><td>{{ i.order.customer.name }}</td><td>{% include "_plate.html" with p=i.order.vehicle.plate s=i.order.vehicle.plate_style size="" %}</td>
 <td>{{ i.total|money }}</td><td data-order="{{ i.balance|unlocalize }}">{% if i.order.status == 'cancelled' %}<span class="badge cancelled">{% translate "ملغاة" %}</span>{% elif i.balance <= 0 %}<span class="badge ready">{% translate "مدفوعة" %}</span>{% else %}<span class="badge received">{{ i.balance|money }}</span>{% endif %}</td>
-<td style="text-align:end"><a class="btn sm sec" href="{% url 'invoices:detail' i.pk %}">{% translate "فتح" %}</a></td></tr>
+<td style="text-align:end">{% if can.invoices_view %}<a class="btn sm sec" href="{% url 'invoices:detail' i.pk %}">{% translate "فتح" %}</a>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="6" class="empty"><svg class="ico"><use href="#i-file"/></svg>{% translate "لا توجد فواتير." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

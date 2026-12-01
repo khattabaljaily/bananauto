@@ -10,5 +10,5 @@
 <td class="muted">{% for s in r.symptom_labels %}{{ s }}{% if not forloop.last %} · {% endif %}{% empty %}{{ r.note|truncatechars:50 }}{% endfor %}</td>
 <td><span class="badge {% if r.status == 'new' %}received{% elif r.status == 'dispatched' %}in_progress{% elif r.status == 'cancelled' %}cancelled{% else %}ready{% endif %}">{{ r.get_status_display }}</span></td>
 <td>{% if r.has_location %}<a href="{{ r.maps_url }}" target="_blank" rel="noopener">{% translate "خريطة" %}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
-<td><a class="btn sm {% if r.status == 'new' %}danger{% else %}sec{% endif %}" href="{% url 'roadside:detail' r.pk %}">{% translate "فتح" %}</a></td></tr>
+<td>{% if can.sos_view %}<a class="btn sm {% if r.status == 'new' %}danger{% else %}sec{% endif %}" href="{% url 'roadside:detail' r.pk %}">{% translate "فتح" %}</a>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="7" class="empty"><svg class="ico"><use href="#i-shieldok"/></svg>{% translate "لا توجد طلبات طوارئ." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

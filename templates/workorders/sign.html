@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{% translate "توقيع العميل" %} #{{ order.number }}{% endblock %}{% block content %}
 <div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
 <div class="ohead-t"><h1>{% translate "توقيع العميل" %}</h1><div class="sub">{% translate "أمر شغل" %} #{{ order.number }}</div></div></div>
-<a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a></div>
+{% if can.orders_view %}<a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a>{% endif %}</div>
 <div class="card" style="max-width:640px"><h2>{{ stage_label }}</h2>
 <p class="muted" style="margin:0 0 12px">{% if stage == 'in' %}{% translate "أقرّ أنني سلّمت السيارة للورشة بالحالة المسجلة في فحص الاستلام، وبأن الأغراض الشخصية الظاهرة هي المذكورة." %}{% else %}{% translate "أقرّ أنني استلمت السيارة بعد الإصلاح وفحصتها بحضور مندوب الورشة." %}{% endif %}</p>
 {% if existing %}<p class="msg info">{% translate "يوجد توقيع محفوظ، حفظ توقيع جديد يستبدله." %}</p>{% endif %}

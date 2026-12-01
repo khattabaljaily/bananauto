@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{{ stage_label }} #{{ order.number }}{% endblock %}{% block content %}
 <div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
 <div class="ohead-t"><h1>{{ stage_label }}</h1><div class="sub">{% translate "أمر شغل" %} #{{ order.number }} · {{ order.vehicle.make }} {{ order.vehicle.model }}</div></div></div>
-<a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a></div>
+{% if can.orders_view %}<a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a>{% endif %}</div>
 <form method="post" class="inspform">{% csrf_token %}
 {% for title, points in groups %}<div class="card"><h2>{{ title }}</h2>
 {% for code, label, level in points %}<div class="ipoint"><span class="il">{{ label }}</span><span class="seg" role="radiogroup" aria-label="{{ label }}">

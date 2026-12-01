@@ -10,7 +10,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
-from apps.core.decorators import OWNER, workshop_required
+from apps.core.decorators import workshop_required
 from apps.core.guard import safe_next
 from apps.core.numbers import number
 from apps.core.models import Expense
@@ -60,7 +60,7 @@ def _balances(qs, key, field):
     return qs.exclude(**{key: None}).values(key).annotate(b=Sum(field)).exclude(b=0)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def home(request):
     ws = request.workshop
     ensure_cashboxes(ws.pk)
@@ -94,7 +94,7 @@ def home(request):
         'suppliers': Supplier.objects.filter(workshop=ws), 'today': timezone.localdate()})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def entries(request):
     ws = request.workshop
     start, end = _period(request)
@@ -127,14 +127,14 @@ def _statement(request, qs, field, ctx):
     return render(request, 'finance/statement.html', ctx)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def cashbox_statement(request, pk):
     box = get_object_or_404(Cashbox, pk=pk, workshop=request.workshop)
     return _statement(request, _entries(request.workshop).filter(cashbox=box), 'cash', {
         'title': _('كشف خزينة'), 'subject': str(box), 'dr_label': _('داخل'), 'cr_label': _('خارج'), 'box': box})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def customer_statement(request, pk):
     ws = request.workshop
     cust = get_object_or_404(Customer, pk=pk, workshop=ws)
@@ -149,7 +149,7 @@ def customer_statement(request, pk):
         'balance_hint': _('موجب = على العميل')})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def supplier_statement(request, pk):
     sup = get_object_or_404(Supplier, pk=pk, workshop=request.workshop)
     return _statement(request, _entries(request.workshop).filter(supplier=sup), 'supplier_amount', {
@@ -157,7 +157,7 @@ def supplier_statement(request, pk):
         'dr_label': _('مشتريات (علينا)'), 'cr_label': _('مدفوعات (دفعنا)'), 'balance_hint': _('موجب = مستحق للمورّد')})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def employee_statement(request, pk):
     from apps.payroll.models import Employee
     emp = get_object_or_404(Employee, pk=pk, workshop=request.workshop)
@@ -171,7 +171,7 @@ def _amount(raw):
     return number(raw, allow_zero=False)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def voucher_add(request):
     ws = request.workshop
@@ -206,7 +206,7 @@ def voucher_add(request):
     return redirect(safe_next(request, 'finance:home'))
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def voucher_cancel(request, pk):
     v = get_object_or_404(Voucher, pk=pk, workshop=request.workshop)
@@ -218,7 +218,7 @@ def voucher_cancel(request, pk):
     return redirect(safe_next(request, 'finance:entries'))
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def cashboxes(request):
     ws = request.workshop
     ensure_cashboxes(ws.pk)

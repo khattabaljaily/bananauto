@@ -1,41 +1,41 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{% translate "الرئيسية" %}{% endblock %}{% block content %}
-{% if sos_new %}<a class="card" href="{% url 'roadside:list' %}" style="display:flex;align-items:center;gap:14px;margin-bottom:16px;border-color:rgba(255,106,94,.6);background:var(--bad-bg);text-decoration:none"><svg class="ico" style="width:28px;height:28px;color:var(--bad)"><use href="#i-alert"/></svg><div style="flex:1"><b style="color:var(--ink);font-size:1.05rem">{{ sos_new }} {% translate "طلب طوارئ جديد على الطريق" %}</b><div class="muted">{% translate "عميل ينتظر المساعدة الآن — افتح الطلب" %}</div></div><em style="font-style:normal;font-weight:800;color:var(--bad)">←</em></a>{% endif %}
+{% if sos_new %}<a class="card" {% if can.sos_view %}href="{% url 'roadside:list' %}"{% endif %} style="display:flex;align-items:center;gap:14px;margin-bottom:16px;border-color:rgba(255,106,94,.6);background:var(--bad-bg);text-decoration:none"><svg class="ico" style="width:28px;height:28px;color:var(--bad)"><use href="#i-alert"/></svg><div style="flex:1"><b style="color:var(--ink);font-size:1.05rem">{{ sos_new }} {% translate "طلب طوارئ جديد على الطريق" %}</b><div class="muted">{% translate "عميل ينتظر المساعدة الآن — افتح الطلب" %}</div></div><em style="font-style:normal;font-weight:800;color:var(--bad)">←</em></a>{% endif %}
 <section class="hello">
   <div>
     <h1>{% translate "أهلاً" %} <span>{{ user.display_name }}</span></h1>
     <p class="brief">{% if LANGUAGE_CODE == 'en' %}{% if active_count %}<b>{{ active_count }}</b> car{{ active_count|pluralize }} in the workshop now{% if n_in_progress %}, <b>{{ n_in_progress }}</b> in progress{% endif %}{% if n_ready %}, and <b>{{ n_ready }}</b> ready for pickup{% endif %}.{% else %}The workshop is empty right now, ready for the first car.{% endif %}{% else %}{% if active_count %}<b>{{ active_count }}</b> {% if active_count == 1 %}{% translate "سيارة" %}{% elif active_count == 2 %}{% translate "سيارتان" %}{% elif active_count <= 10 %}{% translate "سيارات" %}{% else %}{% translate "سيارة" %}{% endif %} {% translate "داخل الورشة الآن" %}{% if n_in_progress %}{% translate "،" %} <b>{{ n_in_progress }}</b> {% translate "قيد الإصلاح" %}{% endif %}{% if n_ready %}{% translate "، و" %}<b>{{ n_ready }}</b> {% translate "جاهزة للتسليم" %}{% endif %}.{% else %}{% translate "الورشة فاضية الآن، جاهزين لاستقبال أول سيارة." %}{% endif %}{% endif %}</p>
   </div>
   <nav class="quick">
-    {% if user.role != 'technician' %}<a href="{% url 'orders:quick' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "استقبال سيارة" %}</a>{% endif %}
-    <a href="{% url 'orders:bays' %}"><svg class="ico"><use href="#i-chart"/></svg>{% translate "لوحة الورشة" %}</a>
-    <a href="{% url 'orders:list' %}"><svg class="ico"><use href="#i-tool"/></svg>{% translate "أوامر الشغل" %}</a>
-    {% if user.role != 'technician' %}<a href="{% url 'customers:list' %}"><svg class="ico"><use href="#i-users"/></svg>{% translate "العملاء" %}</a>{% endif %}
+    {% if can.orders_create %}<a href="{% url 'orders:quick' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "استقبال سيارة" %}</a>{% endif %}
+    {% if can.bays_view %}<a href="{% url 'orders:bays' %}"><svg class="ico"><use href="#i-chart"/></svg>{% translate "لوحة الورشة" %}</a>{% endif %}
+    {% if can.orders_view %}<a href="{% url 'orders:list' %}"><svg class="ico"><use href="#i-tool"/></svg>{% translate "أوامر الشغل" %}</a>{% endif %}
+    {% if can.customers_view %}<a href="{% url 'customers:list' %}"><svg class="ico"><use href="#i-users"/></svg>{% translate "العملاء" %}</a>{% endif %}
   </nav>
 </section>
 
 <section class="tiles">
-  {% if paid_today is not None %}<a class="card tile in" style="--d:.05;--c:#2ee08a" href="{% url 'invoices:list' %}"><i class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 1.8-1.3 1.6-3 2.2-3 1.2-3 2.2 1.3 1.8 3 1.8 3-.8 3-1.8"/></svg></i><b>{{ paid_today|money }}<u>{{ request.workshop.currency }}</u></b><span>{% translate "المحصّل اليوم" %}</span>
-    {% if chart %}<svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="{{ chart.spark }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>{% endif %}</a>{% endif %}
-  <a class="card tile in" style="--d:.1;--c:#8d6bff" href="{% url 'orders:list' %}?status=in_progress"><i class="ti"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></i><b data-count="{{ n_in_progress }}">{{ n_in_progress }}</b><span>{% translate "قيد الإصلاح" %}</span></a>
-  <a class="card tile in" style="--d:.15;--c:#2ee08a" href="{% url 'orders:list' %}?status=ready"><i class="ti"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><b data-count="{{ n_ready }}">{{ n_ready }}</b><span>{% translate "جاهزة للتسليم" %}</span></a>
-  <a class="card tile {% if late %}warn{% endif %} in" style="--d:.12;--c:#ff8a1a" href="{% url 'orders:bays' %}"><i class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/></svg></i><b data-count="{{ late }}">{{ late }}</b><span>{% translate "تجاوزت الوقت المقدّر" %}</span></a>
-  {% if receivable is not None %}<a class="card tile {% if receivable %}warn{% endif %} in" style="--d:.18;--c:#ffb81f" href="{% url 'invoices:list' %}"><i class="ti"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg></i><b>{{ receivable|money }}<u>{{ request.workshop.currency }}</u></b><span>{% translate "مستحقات غير محصّلة" %}</span></a>{% endif %}
-  {% if rating_avg %}<a class="card tile in" style="--d:.2;--c:#ffb81f" href="{% url 'reports:overview' %}"><i class="ti"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></i><b>{{ rating_avg }}<u>/5</u></b><span>{% translate "تقييم العملاء" %} ({{ rating_n }})</span></a>{% endif %}
+  {% if paid_today is not None %}{% if can.invoices_view %}<a class="card tile in" style="--d:.05;--c:#2ee08a" href="{% url 'invoices:list' %}"><i class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 1.8-1.3 1.6-3 2.2-3 1.2-3 2.2 1.3 1.8 3 1.8 3-.8 3-1.8"/></svg></i><b>{{ paid_today|money }}<u>{{ request.workshop.currency }}</u></b><span>{% translate "المحصّل اليوم" %}</span>
+    {% if chart %}<svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="{{ chart.spark }}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>{% endif %}</a>{% endif %}{% endif %}
+  {% if can.orders_view %}<a class="card tile in" style="--d:.1;--c:#8d6bff" href="{% url 'orders:list' %}?status=in_progress"><i class="ti"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></i><b data-count="{{ n_in_progress }}">{{ n_in_progress }}</b><span>{% translate "قيد الإصلاح" %}</span></a>{% endif %}
+  {% if can.orders_view %}<a class="card tile in" style="--d:.15;--c:#2ee08a" href="{% url 'orders:list' %}?status=ready"><i class="ti"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></i><b data-count="{{ n_ready }}">{{ n_ready }}</b><span>{% translate "جاهزة للتسليم" %}</span></a>{% endif %}
+  {% if can.bays_view %}<a class="card tile {% if late %}warn{% endif %} in" style="--d:.12;--c:#ff8a1a" href="{% url 'orders:bays' %}"><i class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/></svg></i><b data-count="{{ late }}">{{ late }}</b><span>{% translate "تجاوزت الوقت المقدّر" %}</span></a>{% endif %}
+  {% if receivable is not None %}{% if can.invoices_view %}<a class="card tile {% if receivable %}warn{% endif %} in" style="--d:.18;--c:#ffb81f" href="{% url 'invoices:list' %}"><i class="ti"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg></i><b>{{ receivable|money }}<u>{{ request.workshop.currency }}</u></b><span>{% translate "مستحقات غير محصّلة" %}</span></a>{% endif %}{% endif %}
+  {% if rating_avg %}{% if can.reports_view %}<a class="card tile in" style="--d:.2;--c:#ffb81f" href="{% url 'reports:overview' %}"><i class="ti"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></i><b>{{ rating_avg }}<u>/5</u></b><span>{% translate "تقييم العملاء" %} ({{ rating_n }})</span></a>{% endif %}{% endif %}
   {% if low_stock is not None %}
-  <a class="card tile {% if low_stock %}warn{% endif %} in" style="--d:.2;--c:#ff5a4d" href="{% url 'inventory:list' %}?low=1"><i class="ti"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></i><b data-count="{{ low_stock }}">{{ low_stock }}</b><span>{% translate "قطع منخفضة بالمخزن" %}</span></a>
-  <a class="card tile in" style="--d:.25;--c:#3b9bff" href="{% url 'customers:reminders' %}"><i class="ti"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0"/></svg></i><b data-count="{{ due_service }}">{{ due_service }}</b><span>{% translate "صيانة مستحقة" %}</span></a>
-  <a class="card tile in" style="--d:.3;--c:#ffb81f" href="{% url 'customers:bookings' %}"><i class="ti"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg></i><b data-count="{{ new_bookings }}">{{ new_bookings }}</b><span>{% translate "طلبات حجز جديدة" %}</span></a>
+  {% if can.parts_view %}<a class="card tile {% if low_stock %}warn{% endif %} in" style="--d:.2;--c:#ff5a4d" href="{% url 'inventory:list' %}?low=1"><i class="ti"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></i><b data-count="{{ low_stock }}">{{ low_stock }}</b><span>{% translate "قطع منخفضة بالمخزن" %}</span></a>{% endif %}
+  {% if can.messages_view %}<a class="card tile in" style="--d:.25;--c:#3b9bff" href="{% url 'customers:reminders' %}"><i class="ti"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0"/></svg></i><b data-count="{{ due_service }}">{{ due_service }}</b><span>{% translate "صيانة مستحقة" %}</span></a>{% endif %}
+  {% if can.bookings_view %}<a class="card tile in" style="--d:.3;--c:#ffb81f" href="{% url 'customers:bookings' %}"><i class="ti"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg></i><b data-count="{{ new_bookings }}">{{ new_bookings }}</b><span>{% translate "طلبات حجز جديدة" %}</span></a>{% endif %}
   {% endif %}
 </section>
 
 <section class="duo {% if not chart %}solo{% endif %}">
   <div class="card ringc in" style="--d:.35">
-    <div class="ch"><h2>{% translate "حالة السيارات" %}</h2><a href="{% url 'orders:list' %}">{% translate "عرض الكل" %}</a></div>
+    <div class="ch"><h2>{% translate "حالة السيارات" %}</h2><a {% if can.orders_view %}href="{% url 'orders:list' %}"{% endif %}>{% translate "عرض الكل" %}</a></div>
     <div class="rbody">
       <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="13"/>
         {% for r in ring %}<circle class="seg" style="--s:{{ r.s }};--l:{{ r.l }};--c:{{ r.c }}" cx="60" cy="60" r="52" pathLength="100" stroke="{{ r.c }}" stroke-dashoffset="{{ r.o }}"/>{% endfor %}</svg>
         <div class="ctr"><b data-count="{{ active_count }}">{{ active_count }}</b><small>{% translate "داخل الورشة" %}</small></div></div>
-      <div class="legend">{% for l in legend %}<a href="{% url 'orders:list' %}?status={{ l.code }}" style="--c:{{ l.c }}"><i></i>{{ l.label }}<em>{{ l.n }}</em></a>{% endfor %}</div>
+      <div class="legend">{% for l in legend %}<a {% if can.orders_view %}href="{% url 'orders:list' %}?status={{ l.code }}"{% endif %} style="--c:{{ l.c }}"><i></i>{{ l.label }}<em>{{ l.n }}</em></a>{% endfor %}</div>
     </div>
   </div>
   {% if chart %}<div class="card rev in" style="--d:.4">
@@ -48,23 +48,23 @@
   </div>{% endif %}
 </section>
 
-<div class="sech"><h2>{% translate "أرضية الورشة الحية" %}</h2><span>{% if bays %}{{ bays_busy }} {% translate "من" %} {{ bays|length }} {% translate "منصات مشغولة" %} · <a href="{% url 'orders:bays' %}">{% translate "فتح اللوحة" %}</a>{% else %}{% translate "لم تُضف منصات بعد" %}{% endif %}</span></div>
+<div class="sech"><h2>{% translate "أرضية الورشة الحية" %}</h2><span>{% if bays %}{{ bays_busy }} {% translate "من" %} {{ bays|length }} {% translate "منصات مشغولة" %} · <a {% if can.bays_view %}href="{% url 'orders:bays' %}"{% endif %}>{% translate "فتح اللوحة" %}</a>{% else %}{% translate "لم تُضف منصات بعد" %}{% endif %}</span></div>
 {% if bays %}<section class="baysrow">{% for b in bays %}
-  <a class="card bayc in" style="--d:{{ b.d }};--c:{{ b.color }}" href="{% if b.order %}{% url 'orders:detail' b.order.pk %}{% else %}{% url 'orders:bays' %}{% endif %}">
+  <a class="card bayc in" style="--d:{{ b.d }};--c:{{ b.color }}" {% if b.order %}{% if can.orders_view %}href="{% url 'orders:detail' b.order.pk %}"{% endif %}{% elif can.bays_view %}href="{% url 'orders:bays' %}"{% endif %}>
     <div class="no"><span>{{ b.bay.name }}</span><span>{{ b.elapsed }}</span></div>
     <div class="floorv">{% if b.order %}{% include "_topcar.html" with k=b.k fill=b.car %}{% else %}<div class="free"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>{% translate "متاح" %}</div>{% endif %}</div>
     {% if b.order %}{% with o=b.order %}{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}
     <div class="nm">{% if user.role != 'technician' %}{{ o.customer.name }}{% endif %}<small>{{ o.vehicle.make }} {{ o.vehicle.model }}</small></div><span class="chip" style="--c:{{ b.color }}">{{ o.get_status_display }}</span>{% endwith %}{% endif %}
   </a>{% endfor %}</section>
-{% else %}<a class="card emptyfloor" href="{% url 'orders:bays' %}">{% include "_topcar.html" with k=0 fill="#3a4b63" %}<div><b>{% translate "جهّز أرضية ورشتك" %}</b><span>{% translate "أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد الوقت." %}</span></div><em>{% translate "إضافة منصات" %} ←</em></a>{% endif %}
+{% else %}<a class="card emptyfloor" {% if can.bays_view %}href="{% url 'orders:bays' %}"{% endif %}>{% include "_topcar.html" with k=0 fill="#3a4b63" %}<div><b>{% translate "جهّز أرضية ورشتك" %}</b><span>{% translate "أضف المنصات (الروافع) من لوحة الورشة، وتابع كل سيارة في مكانها مع عدّاد الوقت." %}</span></div><em>{% translate "إضافة منصات" %} ←</em></a>{% endif %}
 
 <div class="sech"><h2>{% translate "مسار السيارات" %}</h2><span>{% translate "أحدث 6 في كل مرحلة" %}</span></div>
 <div class="lanetabs" role="tablist">{% for code, label, n, orders in board %}<button type="button" role="tab" class="lt" data-lane="{{ forloop.counter0 }}" style="--lane:{% if code == 'received' %}#ffb81f{% elif code == 'quoted' %}#ff8a1a{% elif code == 'approved' %}#3b9bff{% elif code == 'in_progress' %}#8d6bff{% else %}#2ee08a{% endif %}"><i></i>{{ label }}<em>{{ n }}</em></button>{% endfor %}</div>
 <div class="board stagger" data-lanes>{% for code, label, n, orders in board %}
   <div class="col" data-lane="{{ forloop.counter0 }}" data-n="{{ n }}" style="--lane:{% if code == 'received' %}#ffb81f{% elif code == 'quoted' %}#ff8a1a{% elif code == 'approved' %}#3b9bff{% elif code == 'in_progress' %}#8d6bff{% else %}#2ee08a{% endif %}"><h3><span class="badge {{ code }}">{{ label }}</span><em>{{ n }}</em></h3>
-  {% for o in orders %}<a class="ocard" href="{% url 'orders:detail' o.pk %}">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="oc-tx"><span class="nm">{% if user.role != 'technician' %}{{ o.customer.name }}{% endif %}</span><span class="car">{{ o.vehicle.make }} {{ o.vehicle.model }}</span></span></a>
+  {% for o in orders %}<a class="ocard" {% if can.orders_view %}href="{% url 'orders:detail' o.pk %}"{% endif %}>{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="oc-tx"><span class="nm">{% if user.role != 'technician' %}{{ o.customer.name }}{% endif %}</span><span class="car">{{ o.vehicle.make }} {{ o.vehicle.model }}</span></span></a>
   {% empty %}<div class="lane-empty">{% translate "لا توجد سيارات" %}</div>{% endfor %}
-  {% if n > orders|length %}<a class="lane-more" href="{% url 'orders:list' %}?status={{ code }}">{% translate "عرض الكل" %} ({{ n }})</a>{% endif %}</div>{% endfor %}</div>
+  {% if n > orders|length %}<a class="lane-more" {% if can.orders_view %}href="{% url 'orders:list' %}?status={{ code }}"{% endif %}>{% translate "عرض الكل" %} ({{ n }})</a>{% endif %}</div>{% endfor %}</div>
 <script>
 (function(){var tabs=document.querySelectorAll('.lanetabs .lt'),cols=document.querySelectorAll('[data-lanes] .col');if(!tabs.length)return;
 function pick(i){tabs.forEach(function(t){var on=t.dataset.lane==i;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});cols.forEach(function(c){c.classList.toggle('on',c.dataset.lane==i)})}

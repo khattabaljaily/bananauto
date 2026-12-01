@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,7 +13,8 @@ from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
 from apps.core.dates import day_range
-from apps.core.decorators import OWNER, workshop_required
+from apps.accounts.perms import can_manage, require
+from apps.core.decorators import workshop_required
 from apps.finance.models import Cashbox, Entry
 from apps.finance.services import ensure_cashboxes
 from apps.accounts.models import User
@@ -74,7 +76,7 @@ def _fail(request, exc):
 
 # ── employees ────────────────────────────────────────────────────────────────
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def home(request):
     ws = request.workshop
     start, end = _month(request)
@@ -86,7 +88,7 @@ def home(request):
     rows = [(e, bal.get(e.pk, ZERO), adv.get(e.pk, ZERO)) for e in emps]
     return render(request, 'payroll/employees.html', {
         'rows': rows, 'month': start, 'cost': _cost(ws, start, end, exclude=tech_files),
-        'no_file': _accounts(ws).filter(role='advisor', employee_file__isnull=True), 'advances_total': sum(adv.values(), ZERO),
+        'no_file': _accounts(ws).filter(role__in=User.OFFICE_ROLES, employee_file__isnull=True), 'advances_total': sum(adv.values(), ZERO),
         'owed': sum((b for _e, b, _a in rows if b > 0), ZERO),
         'active': sum(1 for e in emps if e.is_active)})
 
@@ -100,9 +102,12 @@ def _save_person(request, form_class, pk, back, templates_ctx):
         if bool(emp.user and emp.user.role == 'technician') != (role == 'technician'):
             raise Http404
     elif (request.GET.get('account') or '').isdigit():
-        account = get_object_or_404(_accounts(ws), pk=request.GET['account'], role=role, employee_file__isnull=True)
+        roles = (role,) if role == 'technician' else User.OFFICE_ROLES
+        account = get_object_or_404(_accounts(ws), pk=request.GET['account'], role__in=roles, employee_file__isnull=True)
     initial = {'name': account.display_name(), 'phone': account.phone} if account else {}
-    form = form_class(request.POST or None, instance=emp, account=account, initial=initial)
+    if role == 'technician' and not (emp or account):
+        require(request.user, 'users.manage')      # a new technician is a new sign-in account
+    form = form_class(request.POST or None, instance=emp, account=account, initial=initial, actor=request.user)
     if request.method == 'POST' and form.is_valid():
         e = form.save(commit=False)
         e.workshop = ws
@@ -113,26 +118,37 @@ def _save_person(request, form_class, pk, back, templates_ctx):
         if user and not had:
             audit(request, 'team_add', user.display_name(), user.role)
             messages.success(request, _('أُنشئ حساب الدخول «%(u)s». سلّمه اسم المستخدم وكلمة المرور.') % {'u': user.username})
+            if user.role in User.OFFICE_ROLES:
+                messages.info(request, _('الحساب بلا صلاحيات حتى الآن: حددها ثم احفظ.'))
+                return redirect(f"{reverse('permissions')}?u={user.pk}")
         return redirect(back)
     return render(request, 'payroll/employee_form.html', dict(templates_ctx, form=form, emp=emp, back=reverse(back),
                                                              is_tech=role == 'technician'))
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def employee_save(request, pk=None):
     return _save_person(request, EmployeeForm, pk, 'payroll:home', {'title': _('تعديل موظف') if pk else _('موظف جديد')})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def technician_save(request, pk=None):
     return _save_person(request, TechnicianForm, pk, 'payroll:technicians', {'title': _('تعديل فني') if pk else _('فني جديد')})
 
 
-@workshop_required(roles=OWNER)
+def _managed_account(request, pk):
+    """A sign-in account of this workshop that the person asking may change (never the owner's or their own)."""
+    u = get_object_or_404(_accounts(request.workshop), pk=pk, role__in=User.OFFICE_ROLES + ('technician',))
+    if not can_manage(request.user, u):
+        raise PermissionDenied
+    return u
+
+
+@workshop_required
 @require_POST
 def account_toggle(request, pk):
     """Suspend / re-activate a staff sign-in account. Owner accounts are never touched."""
-    u = get_object_or_404(_accounts(request.workshop), pk=pk, role__in=('advisor', 'technician'))
+    u = _managed_account(request, pk)
     u.is_active = not u.is_active
     u.save(update_fields=['is_active'])
     audit(request, 'team_toggle', u.display_name(), 'active' if u.is_active else 'suspended')
@@ -143,12 +159,12 @@ def account_toggle(request, pk):
     return redirect('payroll:technicians' if u.role == 'technician' else 'payroll:home')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def account_delete(request, pk):
     """Delete a staff sign-in account (never an owner's). An office employee stays, now without sign-in.
     A technician *is* the account, so for them this deletes the technician."""
-    u = get_object_or_404(_accounts(request.workshop), pk=pk, role__in=('advisor', 'technician'))
+    u = _managed_account(request, pk)
     file = Employee.objects.filter(user=u).first()
     if u.role == 'technician':
         if file:
@@ -181,19 +197,24 @@ def _delete_person(request, emp):
     return redirect('payroll:technicians' if technician else 'payroll:home')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def employee_delete(request, pk):
-    return _delete_person(request, _emp(request, pk))
+    emp = _emp(request, pk)
+    # deleting a person deletes their sign-in account, so it needs the same right as deleting the account
+    if emp.user and request.user.role != 'owner' and not can_manage(request.user, emp.user):
+        raise PermissionDenied
+    return _delete_person(request, emp)
 
 
 # ── advances ─────────────────────────────────────────────────────────────────
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def advances(request):
     ws = request.workshop
     boxes = _boxes(ws)
     if request.method == 'POST':
+        require(request.user, 'advances.add')
         emp = _people(ws).filter(pk=request.POST.get('employee') or 0).first()
         box = boxes.filter(pk=request.POST.get('cashbox') or 0).first()
         when = _date(request.POST.get('date'))
@@ -212,7 +233,7 @@ def advances(request):
         'pending': qs.filter(status='pending').aggregate(s=Sum('amount'))['s'] or ZERO, 'today': timezone.localdate()})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def advance_cancel(request, pk):
     adv = get_object_or_404(Advance, pk=pk, workshop=request.workshop)
@@ -227,11 +248,12 @@ def advance_cancel(request, pk):
 
 # ── bonuses and deductions ───────────────────────────────────────────────────
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def incentives(request):
     ws = request.workshop
     boxes = _boxes(ws)
     if request.method == 'POST':
+        require(request.user, 'incentives.add')
         emp = _people(ws).filter(pk=request.POST.get('employee') or 0).first()
         when = _date(request.POST.get('date'))
         kind = request.POST.get('kind')
@@ -251,7 +273,7 @@ def incentives(request):
         'employees': _people(ws).filter(is_active=True), 'boxes': boxes, 'today': timezone.localdate()})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def incentive_cancel(request, pk):
     inc = get_object_or_404(Incentive, pk=pk, workshop=request.workshop)
@@ -266,13 +288,13 @@ def incentive_cancel(request, pk):
 
 # ── pay slips ────────────────────────────────────────────────────────────────
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def payslips(request):
     return render(request, 'payroll/payslips.html', {
         'items': Payslip.objects.filter(workshop=request.workshop).select_related('employee')})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def payslip_new(request):
     ws = request.workshop
     boxes = _boxes(ws)
@@ -307,7 +329,7 @@ def payslip_new(request):
     return render(request, 'payroll/payslip_new.html', ctx)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def payslip_detail(request, pk):
     slip = get_object_or_404(Payslip.objects.select_related('employee', 'cashbox'), pk=pk, workshop=request.workshop)
     return render(request, 'payroll/payslip.html', {
@@ -325,21 +347,21 @@ def _slip_action(request, pk, fn, done):
     return slip
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def payslip_pay(request, pk):
     _slip_action(request, pk, services.pay_payslip, _('تم صرف الراتب وسُجّل في الحسابات.'))
     return redirect('payroll:payslip', pk=pk)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def payslip_cancel(request, pk):
     _slip_action(request, pk, services.cancel_payslip, _('أُلغي الكشف وسُجّل قيد عكسي، وعادت السلف والحوافز قائمة.'))
     return redirect('payroll:payslip', pk=pk)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def payslip_delete(request, pk):
     slip = get_object_or_404(Payslip, pk=pk, workshop=request.workshop)
@@ -354,7 +376,7 @@ def payslip_delete(request, pk):
 
 # ── report ───────────────────────────────────────────────────────────────────
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def report(request):
     """Staff cost: the last six months against what was invoiced, and the chosen month employee by employee."""
     ws = request.workshop
@@ -388,7 +410,7 @@ def report(request):
 
 # ── technicians ──────────────────────────────────────────────────────────────
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def technicians(request):
     """How each technician did in a month: cars delivered, the labour they billed, repair time against their own
     estimate, and the customers' ratings. Pure reporting; what they are paid lives with the pay slips."""

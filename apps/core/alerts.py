@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
+from apps.accounts.perms import has
 from .decorators import workshop_required
 from .models import Alert
 
@@ -18,7 +19,8 @@ def on_note(note):
     if author is None:
         return
     if author.role == 'technician':
-        to = User.objects.filter(workshop=order.workshop, is_active=True, role__in=('owner', 'advisor'))
+        office = User.objects.filter(workshop=order.workshop, is_active=True, role__in=('owner',) + User.OFFICE_ROLES)
+        to = User.objects.filter(pk__in=[u.pk for u in office if has(u, 'orders.view')])
     else:
         to = User.objects.filter(assignments__order=order, is_active=True)
     Alert.objects.bulk_create(

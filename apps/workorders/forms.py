@@ -31,16 +31,18 @@ class WorkOrderForm(forms.ModelForm):
         return order
 
     def save_team(self, order):
-        for user in self.cleaned_data['technicians']:
+        for user in self.cleaned_data.get('technicians', ()):
             OrderTechnician.objects.get_or_create(order=order, user=user)
 
-    def __init__(self, *args, workshop, **kwargs):
+    def __init__(self, *args, workshop, can_assign=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['vehicle'].queryset = Vehicle.objects.filter(workshop=workshop).select_related('customer')
         self.fields['vehicle'].label_from_instance = lambda v: f'{v.plate} — {v.customer.name}'
         self.fields['technicians'].queryset = User.objects.filter(workshop=workshop, role='technician', is_active=True).order_by('first_name', 'username')
         self.fields['technicians'].label_from_instance = lambda u: u.display_name()
         self.fields['vehicle'].empty_label = _('اختر السيارة')
+        if not can_assign:
+            del self.fields['technicians']
 
 
 class ItemForm(forms.ModelForm):
@@ -53,8 +55,9 @@ class ItemForm(forms.ModelForm):
         model = WorkOrderItem
         fields = ('kind', 'part', 'description', 'quantity', 'unit_price', 'warranty_days')
 
-    def __init__(self, *args, workshop=None, **kwargs):
+    def __init__(self, *args, workshop=None, priced=True, **kwargs):
         super().__init__(*args, **kwargs)
+        self.priced = priced     # False: no typed prices, only stock parts at their stock price
         if workshop:
             self.fields['part'].queryset = Part.objects.filter(workshop=workshop)
         self.fields['description'].required = False
@@ -68,6 +71,8 @@ class ItemForm(forms.ModelForm):
         self.fields['kind'].widget.attrs['data-if'] = 'kind'
         self.fields['part'].widget.attrs['data-if'] = 'part'
         self.fields['warranty_days'].widget.attrs.update({'placeholder': '0', 'min': 0})
+        if not priced:      # shown (it fills from the stock part) but not typed
+            self.fields['unit_price'].widget.attrs['readonly'] = True
 
     def clean_quantity(self):
         q = self.cleaned_data.get('quantity')
@@ -92,9 +97,11 @@ class ItemForm(forms.ModelForm):
             part = data['part'] = Part.objects.filter(workshop=self.workshop, name__iexact=typed).first()
         if part:
             data['description'] = data.get('description') or part.name
-            if data.get('unit_price') in (None, ''):
+            if data.get('unit_price') in (None, '') or not self.priced:
                 data['unit_price'] = part.price
             data['kind'] = 'part'
+        elif not self.priced:
+            raise forms.ValidationError(_('تحديد الأسعار ليس من صلاحيتك: اختر قطعة من المخزن.'))
         elif not data.get('description') or data.get('unit_price') in (None, ''):
             raise forms.ValidationError(_('اكتب البند والسعر أو اختر قطعة من المخزن.'))
         return data

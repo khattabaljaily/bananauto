@@ -2,15 +2,20 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from .perms import default_perms
+
 
 class User(AbstractUser):
-    ROLES = [('owner', _('مالك')), ('advisor', _('مستقبِل')), ('technician', _('فني'))]
+    ROLES = [('owner', _('مالك')), ('admin', _('إداري')), ('advisor', _('موظف')), ('technician', _('فني'))]
+    OFFICE_ROLES = ('admin', 'advisor')   # what they may do is ticked per person (apps/accounts/perms.py)
     workshop = models.ForeignKey('core.Workshop', null=True, blank=True,
                                  on_delete=models.CASCADE, related_name='users')
     role = models.CharField(_('الدور'), max_length=12, choices=ROLES, default='owner')
     phone = models.CharField(_('الهاتف'), max_length=30, blank=True)
     # Platform staff: no workshop, not a superuser, and the console sections they may open (see apps/console/perms.py).
     platform_perms = models.JSONField(_('صلاحيات المنصة'), default=list, blank=True)
+
+    workshop_perms = models.JSONField(_('صلاحيات الورشة'), default=default_perms, blank=True)
 
     # '#' is not allowed in a typed username, so this prefix can only come from delete_account()
     DELETED_PREFIX = '#deleted-'

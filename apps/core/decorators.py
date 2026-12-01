@@ -4,26 +4,22 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 
-ALL = ('owner', 'advisor', 'technician')
-STAFF = ('owner', 'advisor')   # front desk: customers, invoices, stock
-OWNER = ('owner',)
+from apps.accounts.perms import may_open
 
-
-def workshop_required(view=None, roles=ALL):
-    """Login + workshop membership + role check. Usable as @workshop_required or @workshop_required(roles=STAFF)."""
-    def decorate(fn):
-        @wraps(fn)
-        @login_required
-        def wrapper(request, *args, **kwargs):
-            if request.workshop is None:
-                return redirect('platform:home' if request.user.is_platform_staff else '/admin/')
-            if not request.workshop.is_active and not request.user.is_superuser:
-                return render(request, 'suspended.html', status=403)
-            if request.user.role not in roles:
-                raise PermissionDenied
-            return fn(request, *args, **kwargs)
-        return wrapper
-    return decorate(view) if view else decorate
+def workshop_required(view):
+    """Login + workshop membership + the permission this route asks for in apps/accounts/perms.py (closed by default)."""
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if request.workshop is None:
+            return redirect('platform:home' if request.user.is_platform_staff else '/admin/')
+        if not request.workshop.is_active and not request.user.is_superuser:
+            return render(request, 'suspended.html', status=403)
+        if not may_open(request.user, request.resolver_match.view_name):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    wrapper.workshop_view = True
+    return wrapper
 
 
 def platform_required(view=None, perm=None):

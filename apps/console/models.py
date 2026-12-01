@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.core.uploads import support_path
 from apps.core.models import CURRENCIES
 
 
@@ -99,7 +100,7 @@ class TicketMessage(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     from_platform = models.BooleanField(default=False)
     body = models.TextField(_('الرسالة'))
-    image = models.ImageField(_('صورة (اختياري)'), upload_to='support', blank=True)
+    image = models.ImageField(_('صورة (اختياري)'), upload_to=support_path, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

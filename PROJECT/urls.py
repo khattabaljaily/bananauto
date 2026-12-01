@@ -5,7 +5,7 @@ from apps.billing import views as billing_views
 from apps.core import views as core_views, public_views
 from apps.customers import views as customers_views
 from apps.roadside import valet as valet_views, views as roadside_views
-from apps.workorders import views as order_views, views_extra
+from apps.workorders import views as order_views, views_extra, views_files
 
 urlpatterns = [
     path('i/<str:token>/', billing_views.verify, name='verify_invoice'),
@@ -16,6 +16,7 @@ urlpatterns = [
     path('v/<str:token>/valet/', valet_views.valet, name='valet'),
     path('v/<str:token>/valet/<str:req_token>/', valet_views.valet_status, name='valet_status'),
     path('c/<str:token>/', views_extra.claim_public, name='claim_public'),
+    path('sig/<int:pk>/', views_files.signature_image, name='signature_image'),
     path('w/<slug:slug>/', public_views.workshop_page, name='workshop_page'),
     path('admin/', admin.site.urls),
     path('i18n/', include('django.conf.urls.i18n')),

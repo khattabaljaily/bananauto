@@ -16,7 +16,7 @@ table{width:100%;border-collapse:collapse}th{background:var(--navy);color:#fff;t
 .sig{display:flex;gap:30px;flex-wrap:wrap}.sig figure{margin:0;text-align:center}.sig img{height:70px;border-bottom:1px solid var(--ink)}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:.78rem;color:var(--mute)}.foot svg{width:84px;height:84px}
 @media print{body{background:#fff}.bar{display:none}.sheet{box-shadow:none;margin:0;width:auto;padding:0}}</style></head><body>
-{% if staff %}<div class="bar"><a href="{% url 'orders:claim' claim.pk %}">{% translate "رجوع" %}</a><button class="go" onclick="print()">{% translate "طباعة / حفظ PDF" %}</button></div>{% endif %}
+{% if staff %}<div class="bar"><a {% if can.claims_edit %}href="{% url 'orders:claim' claim.pk %}"{% endif %}>{% translate "رجوع" %}</a><button class="go" onclick="print()">{% translate "طباعة / حفظ PDF" %}</button></div>{% endif %}
 <div class="sheet"><header><div><h1>{% translate "ملف مطالبة تأمين" %} #{{ claim.number }}</h1><div style="color:var(--mute)">{{ ws.name }}{% if ws.phone %} · <bdi dir="ltr">{{ ws.phone }}</bdi>{% endif %}{% if ws.address %}<br>{{ ws.address }}{% endif %}{% if ws.tax_number %}<br>{{ ws.tax_number }}{% endif %}</div></div>
 {% if ws.logo %}<img class="l" src="{{ ws.logo.url }}" alt="">{% endif %}</header>
 <div class="grid"><div><span class="k">{% translate "شركة التأمين" %}</span><b>{{ claim.insurer }}</b></div><div><span class="k">{% translate "رقم الوثيقة" %}</span><b>{{ claim.policy_no|default:"—" }}</b></div>
@@ -31,5 +31,5 @@ table{width:100%;border-collapse:collapse}th{background:var(--navy);color:#fff;t
 <h2>{% translate "عرض الإصلاح" %}</h2><table><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "سعر الوحدة" %}</th><th>{% translate "الإجمالي" %}</th></tr>
 {% for i in items %}<tr><td>{{ i.description }}</td><td>{{ i.quantity|floatformat:"-2" }}</td><td>{{ i.unit_price|money }}</td><td>{{ i.total|money }}</td></tr>{% empty %}<tr><td colspan="4" style="color:var(--mute)">{% translate "لم تُسعَّر البنود بعد." %}</td></tr>{% endfor %}
 <tr class="tot"><td colspan="3">{% translate "الإجمالي" %}</td><td>{{ total|money }} {{ ws.currency }}</td></tr></table>
-{% if signatures %}<h2>{% translate "توقيع العميل" %}</h2><div class="sig">{% for s in signatures %}<figure><img src="{{ s.image.url }}" alt=""><figcaption>{{ s.signer_name }} · {{ s.get_stage_display }} · {{ s.created_at|date:"Y-m-d" }}</figcaption></figure>{% endfor %}</div>{% endif %}
+{% if signatures %}<h2>{% translate "توقيع العميل" %}</h2><div class="sig">{% for s in signatures %}<figure><img src="{% url 'signature_image' s.pk %}?k={{ claim.token }}" alt=""><figcaption>{{ s.signer_name }} · {{ s.get_stage_display }} · {{ s.created_at|date:"Y-m-d" }}</figcaption></figure>{% endfor %}</div>{% endif %}
 <div class="foot"><span>{% translate "أُنشئ هذا الملف من نظام بنان أوتو. امسح الرمز لفتح النسخة الإلكترونية." %}<br>{{ claim.created_at|date:"Y-m-d" }}</span>{{ qr_svg|safe }}</div></div></body></html>

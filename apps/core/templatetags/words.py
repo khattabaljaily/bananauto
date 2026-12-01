@@ -24,6 +24,7 @@ ACTIONS = {
     'vehicle_edit': N('تعديل سيارة'), 'voucher_add': N('سند مالي'), 'voucher_cancel': N('إلغاء سند'), 'valet_order': N('أمر من طلب استلام وتوصيل'),
     'valet_status': N('حالة طلب استلام وتوصيل'), 'ticket_new': N('تذكرة دعم'), 'ticket_reply': N('رد على تذكرة'), 'ticket_close': N('إغلاق تذكرة'),
     'notification_sent': N('إرسال رسالة لعميل'), 'platform_login': N('دخول من فريق بنان'),
+    'perms_save': N('تعديل صلاحيات'),
 }
 MESSAGES = {'extra': N('موافقة على عمل إضافي'), 'sos': N('طلب طوارئ'), 'valet': N('استلام وتوصيل'), 'booking': N('حجز'), 'reminder': N('تذكير صيانة')}
 
@@ -42,6 +43,22 @@ def message_kind(kind):
     return _(MESSAGES[head]) if head in MESSAGES else head
 
 
+def _permission_changes(text):
+    """«level · +2 -1: +orders.view -finance.view» with each key by its name, under its section."""
+    from apps.accounts.perms import SECTIONS
+    names = {k: f"{s['name']}: {label}" for s in SECTIONS for k, label in s['perms']}
+    head, sep, keys = text.partition(': ')
+    level = head.split(' · ')[0]
+    granted = [str(names[k[1:]]) for k in keys.split() if k[:1] == '+' and k[1:] in names]
+    removed = [str(names[k[1:]]) for k in keys.split() if k[:1] == '-' and k[1:] in names]
+    parts = [level]
+    if granted:
+        parts.append(_('أُضيف') + ' — ' + '، '.join(granted))
+    if removed:
+        parts.append(_('أُزيل') + ' — ' + '، '.join(removed))
+    return ' · '.join(parts) if sep else text
+
+
 def _stage(code):
     return _('فحص الاستلام') if code == 'in' else _('فحص التسليم')
 
@@ -58,6 +75,8 @@ def _code_in_detail(action, text):
         return re.sub(r'\((%s)\)$' % '|'.join(methods), lambda m: f'({methods[m[1]]})', text)
     if action in ('invoice_create', 'roadside_order', 'valet_order'):
         return re.sub(r'^order #(\d+)$', lambda m: _('أمر شغل #%(n)s') % {'n': m[1]}, text)
+    if action == 'perms_save':
+        return _permission_changes(text)
     if action == 'po_receive':
         m = re.match(r'^([\d.]+) lines · (\w+)$', text)
         return _('بنود مستلمة: %(n)s · %(s)s') % {'n': m[1], 's': dict(PurchaseOrder.STATUSES).get(m[2], m[2])} if m else text

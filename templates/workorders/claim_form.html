@@ -1,13 +1,13 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{% translate "ملف مطالبة تأمين" %}{% endblock %}{% block content %}
 <div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
 <div class="ohead-t"><h1>{% if claim %}{% translate "مطالبة تأمين" %} #{{ claim.number }}{% else %}{% translate "ملف مطالبة تأمين جديد" %}{% endif %}</h1><div class="sub">{% translate "أمر شغل" %} #{{ order.number }} · {{ order.customer.name }}</div></div></div>
-<a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a></div>
+{% if can.orders_view %}<a class="btn sec" href="{% url 'orders:detail' order.pk %}">{% translate "رجوع للأمر" %}</a>{% endif %}</div>
 <div class="split"><form method="post" class="card formgrid">{% csrf_token %}
 {% for f in form %}<div class="fld" {% if f.name == 'incident_note' %}style="grid-column:1/-1"{% endif %}>{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}
 <button class="btn amber" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form>
 <aside>{% if claim %}<div class="card"><h2>{% translate "الملف" %}</h2>
-<a class="btn block" href="{% url 'orders:claim_print' claim.pk %}" target="_blank"><svg class="ico"><use href="#i-file"/></svg>{% translate "افتح الملف للطباعة / حفظ PDF" %}</a>
+{% if can.claims_view %}<a class="btn block" href="{% url 'orders:claim_print' claim.pk %}" target="_blank"><svg class="ico"><use href="#i-file"/></svg>{% translate "افتح الملف للطباعة / حفظ PDF" %}</a>{% endif %}
 <p style="margin:12px 0 4px;font-weight:700">{% translate "رابط للمشاركة مع شركة التأمين" %}</p><input readonly value="{{ public_url }}" dir="ltr" onclick="this.select()">
 <a class="btn wa block" style="margin-top:8px" href="{{ wa }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "أرسل الرابط بواتساب" %}</a>
 <p class="muted" style="font-size:.8rem;margin:8px 0 0">{% translate "من يملك الرابط يرى الملف (الصور والبنود) دون تسجيل دخول." %}</p>
-<form method="post" action="{% url 'orders:claim_delete' claim.pk %}" style="margin-top:12px" data-confirm="{% translate "سيُحذف ملف المطالبة. هل تريد المتابعة؟" as t %}{{ t|force_escape }}" data-confirm-title="{% translate "حذف ملف المطالبة" as t %}{{ t|force_escape }}" data-confirm-ok="{% translate "حذف الملف" as t %}{{ t|force_escape }}" data-danger>{% csrf_token %}<button class="btn sm sec">{% translate "حذف الملف" %}</button></form></div>{% endif %}</aside></div>{% endblock %}
+{% if can.claims_delete %}<form method="post" action="{% url 'orders:claim_delete' claim.pk %}" style="margin-top:12px" data-confirm="{% translate "سيُحذف ملف المطالبة. هل تريد المتابعة؟" as t %}{{ t|force_escape }}" data-confirm-title="{% translate "حذف ملف المطالبة" as t %}{{ t|force_escape }}" data-confirm-ok="{% translate "حذف الملف" as t %}{{ t|force_escape }}" data-danger>{% csrf_token %}<button class="btn sm sec">{% translate "حذف الملف" %}</button></form>{% endif %}</div>{% endif %}</aside></div>{% endblock %}

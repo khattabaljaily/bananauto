@@ -5,6 +5,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.accounts.perms import has
 from apps.billing.models import Invoice, Payment
 from apps.customers.health import vehicles_due_for_service
 from apps.customers.models import BookingRequest
@@ -39,13 +40,17 @@ def _smooth_path(points):
 @workshop_required
 def dashboard(request):
     ws = request.workshop
+    may = lambda key: has(request.user, key)
     orders = WorkOrder.objects.filter(workshop=ws)
+    if not has(request.user, 'orders.view'):
+        orders = orders.none()
     if request.user.role == 'technician':
         orders = orders.filter(assignments__user=request.user)
     today = timezone.localdate()
     now = timezone.now()
     tech = request.user.role == 'technician'
-    paid_today = None if tech else Payment.objects.filter(
+    money = may('dashboard.money')
+    paid_today = None if not money else Payment.objects.filter(
         invoice__workshop=ws, paid_at__range=_day(today)).aggregate(s=Sum('amount'))['s'] or 0
     labels = dict(WorkOrder.STATUSES)
     board = [(c, labels[c], orders.filter(status=c).count(),
@@ -78,7 +83,7 @@ def dashboard(request):
 
     # revenue
     week, chart = [], None
-    if not tech:
+    if money:
         amounts = []
         for i in range(6, -1, -1):
             day = today - timedelta(days=i)
@@ -94,17 +99,16 @@ def dashboard(request):
         growth = int((total - prev) * 100 / prev) if prev else None
         chart = {'line': line, 'area': f'{line} L700 180 L0 180Z', 'end': pts[-1], 'total': total, 'growth': growth,
                  'spark': _smooth_path([(x / 7, 5 + (y - 15) / 150 * 22) for x, y in pts]), 'empty': total == 0}
-    staff = request.user.role in ('owner', 'advisor')
 
     # cars that overran the technician's own time estimate
     late = sum(1 for o in orders.filter(status='in_progress', started_at__isnull=False, estimated_minutes__isnull=False)
                if o.started_at + timedelta(minutes=o.estimated_minutes) < now)
     receivable = None
-    if staff:  # what customers owe: the sum of the balances that are positive (one customer's credit never hides another's debt)
+    if money:  # what customers owe: the sum of the balances that are positive (one customer's credit never hides another's debt)
         from apps.finance.models import Entry
         owed = Entry.objects.filter(workshop=ws, customer__isnull=False).values('customer').annotate(s=Sum('customer_amount'))
         receivable = sum((r['s'] for r in owed if r['s'] > 0), 0)
-    rating = ServiceRating.objects.filter(workshop=ws).aggregate(a=Avg('stars'), n=Count('id')) if staff else {'a': None, 'n': 0}
+    rating = ServiceRating.objects.filter(workshop=ws).aggregate(a=Avg('stars'), n=Count('id')) if not tech else {'a': None, 'n': 0}
     rating_avg, rating_n = (round(rating['a'], 1) if rating['a'] else None), rating['n']
     return render(request, 'dashboard.html', {
         'board': board, 'ring': ring, 'legend': legend, 'flow_w': flow_w,
@@ -113,11 +117,11 @@ def dashboard(request):
         'n_ready': counts.get('ready', 0),
         'week': week, 'chart': chart,
         'active_count': active,
-        'low_stock': Part.objects.filter(workshop=ws, quantity__lte=F('min_quantity')).count() if staff else None,
-        'new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count() if staff else None,
-        'due_service': vehicles_due_for_service(ws).count() if staff else None,
+        'low_stock': Part.objects.filter(workshop=ws, quantity__lte=F('min_quantity')).count() if may('parts.view') else None,
+        'new_bookings': BookingRequest.objects.filter(workshop=ws, handled=False).count() if may('bookings.view') else None,
+        'due_service': vehicles_due_for_service(ws).count() if may('messages.view') else None,
         'paid_today': paid_today, 'late': late, 'receivable': receivable,
-        'sos_new': RoadsideRequest.objects.filter(workshop=ws, status='new').count() if staff else 0,
+        'sos_new': RoadsideRequest.objects.filter(workshop=ws, status='new').count() if may('sos.view') else 0,
         'rating_avg': rating_avg, 'rating_n': rating_n,
     })
 
@@ -126,7 +130,6 @@ from django import forms
 from django.contrib import messages
 from django.shortcuts import redirect
 
-from .decorators import OWNER
 from .models import Workshop
 
 
@@ -138,7 +141,7 @@ class WorkshopSettingsForm(forms.ModelForm):
                   'payment_instructions', 'queue_notifications')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def workshop_settings(request):
     """The owner edits only their own workshop (request.workshop) — never one chosen by id."""
     form = WorkshopSettingsForm(request.POST or None, request.FILES or None, instance=request.workshop)
@@ -157,7 +160,6 @@ from django.http import JsonResponse
 
 from apps.customers.models import Customer
 from apps.workorders.models import WorkOrder as _Order
-from .decorators import STAFF
 
 
 @workshop_required
@@ -172,12 +174,12 @@ def search(request):
             cond |= Q(number=int(q))
         mine = {'assignments__user': request.user} if request.user.role == 'technician' else {}
         orders = (_Order.objects.filter(workshop=ws, **mine).filter(cond).select_related('vehicle', 'customer')
-                  .order_by('-created_at')[:6])
+                  .order_by('-created_at')[:6]) if has(request.user, 'orders.view') else []
         items = [{'title': f'#{o.number} · {o.vehicle.plate}', 'sub': o.get_status_display() if mine else f'{o.customer.name} · {o.get_status_display()}',
                   'url': reverse('orders:detail', args=[o.pk])} for o in orders]
         if items:
             groups.append({'label': _('أوامر الشغل'), 'items': items})
-        if request.user.role in STAFF:
+        if has(request.user, 'customers.view'):
             customers = Customer.objects.filter(workshop=ws).filter(Q(name__icontains=q) | Q(phone__icontains=q) | Q(vehicles__plate__icontains=q)).distinct()[:5]
             items = [{'title': c.name, 'sub': ltr_isolate(c.phone), 'url': reverse('customers:detail', args=[c.pk])} for c in customers]
             if items:

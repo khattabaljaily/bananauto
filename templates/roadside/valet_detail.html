@@ -1,21 +1,21 @@
 {% extends "base.html" %}{% load i18n %}{% load money %}{% block title %}{% translate "طلب استلام / توصيل" %} #{{ r.pk }}{% endblock %}{% block content %}
 <div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=r.vehicle.plate s=r.vehicle.plate_style size="lg" %}
 <div class="ohead-t"><h1>{{ r.get_kind_display }} #{{ r.pk }}</h1><div class="sub">{{ r.created_at|date:"Y-m-d H:i" }} · <span class="badge {% if r.status == 'new' %}received{% elif r.status == 'cancelled' %}cancelled{% elif r.status == 'done' %}ready{% else %}in_progress{% endif %}">{{ r.get_status_display }}</span></div></div></div>
-<a class="btn sec" href="{% url 'roadside:valet_list' %}">{% translate "كل الطلبات" %}</a></div>
+{% if can.valet_view %}<a class="btn sec" href="{% url 'roadside:valet_list' %}">{% translate "كل الطلبات" %}</a>{% endif %}</div>
 <div class="split"><div>
 <div class="card"><h2>{% translate "التفاصيل" %}</h2><dl class="kv"><dt>{% translate "العنوان" %}</dt><dd>{{ r.address }}</dd>{% if r.has_location %}<dt>{% translate "الموقع" %}</dt><dd><a href="{{ r.maps_url }}" target="_blank" rel="noopener">{% translate "افتح في الخرائط" %}</a></dd>{% endif %}
 <dt>{% translate "رسوم الخدمة" %}</dt><dd>{% if r.fee > 0 %}{{ r.fee|money }} {{ request.workshop.currency }}{% else %}{% translate "مجانية" %}{% endif %}</dd>{% if r.note %}<dt>{% translate "ملاحظة" %}</dt><dd>{{ r.note }}</dd>{% endif %}</dl></div>
 <div class="card"><h2>{% translate "الموعد والسائق والحالة" %}</h2>
-<form method="post" action="{% url 'roadside:valet_update' r.pk %}" class="formgrid">{% csrf_token %}
+{% if can.valet_manage %}<form method="post" action="{% url 'roadside:valet_update' r.pk %}" class="formgrid">{% csrf_token %}
 <p><label>{% translate "الموعد" %}</label><input type="datetime-local" name="preferred_at" value="{{ when_input }}"></p>
 <p><label>{% translate "الحالة" %}</label><select name="status">{% for code, label in statuses %}<option value="{{ code }}" {% if r.status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></p>
 <p><label>{% translate "اسم السائق" %}</label><input name="driver_name" value="{{ r.driver_name }}"></p>
 <p><label>{% translate "هاتف السائق" %}</label><input name="driver_phone" value="{{ r.driver_phone }}" dir="ltr" style="text-align:end"></p>
-<button class="btn" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form>
+<button class="btn" style="grid-column:1/-1;justify-self:start"><svg class="ico"><use href="#i-check"/></svg>{% translate "حفظ" %}</button></form>{% endif %}
 <p class="muted" style="font-size:.82rem;margin:10px 0 0">{% translate "عند تغيير الحالة تُجهَّز رسالة للعميل في صندوق الرسائل." %}</p></div></div>
-<aside><div class="card"><h2>{% translate "العميل" %}</h2><dl class="kv"><dt>{% translate "الاسم" %}</dt><dd><a href="{% url 'customers:detail' r.vehicle.customer.pk %}">{{ r.vehicle.customer.name }}</a></dd><dt>{% translate "الهاتف" %}</dt><dd><a href="tel:{{ phone }}"><bdi dir="ltr">{{ phone }}</bdi></a></dd></dl></div>
+<aside><div class="card"><h2>{% translate "العميل" %}</h2><dl class="kv"><dt>{% translate "الاسم" %}</dt><dd><a {% if can.customers_view %}href="{% url 'customers:detail' r.vehicle.customer.pk %}"{% endif %}>{{ r.vehicle.customer.name }}</a></dd><dt>{% translate "الهاتف" %}</dt><dd><a href="tel:{{ phone }}"><bdi dir="ltr">{{ phone }}</bdi></a></dd></dl></div>
 <div class="card"><h2>{% translate "إجراءات" %}</h2>
-{% if r.order %}<a class="btn block" href="{% url 'orders:detail' r.order.pk %}">{% translate "أمر الشغل" %} #{{ r.order.number }}</a>
-{% else %}<form method="post" action="{% url 'roadside:valet_to_order' r.pk %}">{% csrf_token %}<button class="btn amber block"><svg class="ico"><use href="#i-plus"/></svg>{% if r.kind == 'pickup' %}{% translate "افتح أمر شغل" %}{% else %}{% translate "اربطه بأمر الشغل" %}{% endif %}{% if r.fee > 0 %} ({{ fee_label }} {{ r.fee|money }}){% endif %}</button></form>{% endif %}
+{% if r.order %}{% if can.orders_view %}<a class="btn block" href="{% url 'orders:detail' r.order.pk %}">{% translate "أمر الشغل" %} #{{ r.order.number }}</a>{% endif %}
+{% else %}{% if can.valet_manage %}<form method="post" action="{% url 'roadside:valet_to_order' r.pk %}">{% csrf_token %}<button class="btn amber block"><svg class="ico"><use href="#i-plus"/></svg>{% if r.kind == 'pickup' %}{% translate "افتح أمر شغل" %}{% else %}{% translate "اربطه بأمر الشغل" %}{% endif %}{% if r.fee > 0 %} ({{ fee_label }} {{ r.fee|money }}){% endif %}</button></form>{% endif %}{% endif %}
 {% if wa_driver %}<a class="btn wa block" style="margin-top:8px" href="{{ wa_driver }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "أرسل التفاصيل للسائق" %}</a>{% endif %}
 <a class="btn wa block" style="margin-top:8px" href="{{ wa_customer }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "راسل العميل" %}</a></div></aside></div>{% endblock %}

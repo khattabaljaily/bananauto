@@ -15,6 +15,8 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from apps.core.uploads import private_root
+
 
 class Command(BaseCommand):
     help = 'Dump the database (and media files) into a timestamped backup set.'
@@ -41,10 +43,13 @@ class Command(BaseCommand):
                      '-e', 'sessions', '-e', 'admin.logentry', output=str(db_file), verbosity=0)
         self.stdout.write(f'database: {db_file} ({db_file.stat().st_size // 1024} KB)')
         media = Path(settings.MEDIA_ROOT)
-        if not opts['no_media'] and media.is_dir() and any(media.iterdir()):
+        folders = [(f, name) for f, name in ((media, 'media'), (private_root(), 'media_private'))
+                   if f.is_dir() and any(f.iterdir())]
+        if not opts['no_media'] and folders:
             media_file = out / f'banan-{stamp}.media.tar.gz'
             with tarfile.open(media_file, 'w:gz') as tar:
-                tar.add(media, arcname='media')
+                for folder, name in folders:
+                    tar.add(folder, arcname=name)
             self.stdout.write(f'media:    {media_file} ({media_file.stat().st_size // 1024} KB)')
         self._tidy()
         keep = opts['keep']

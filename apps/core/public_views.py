@@ -15,7 +15,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.customer_lang import customer_page
-from apps.core.decorators import OWNER, workshop_required
+from apps.core.decorators import workshop_required
 from apps.customers import matching
 from apps.customers.models import BookingRequest, Customer, Vehicle
 from apps.workorders.models import ServiceRating
@@ -51,7 +51,7 @@ class PublicPageForm(forms.ModelForm):
         return d
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def public_settings(request):
     ws = request.workshop
     form = PublicPageForm(request.POST or None, instance=ws)
@@ -70,7 +70,7 @@ def public_settings(request):
         'form': form, 'services': PublicService.objects.filter(workshop=ws), 'url': url, 'qr_svg': qr})
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def public_service_add(request):
     name = request.POST.get('name', '').strip()[:120]
@@ -85,7 +85,7 @@ def public_service_add(request):
     return redirect('public_settings')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def public_service_delete(request, pk):
     get_object_or_404(PublicService, pk=pk, workshop=request.workshop).delete()

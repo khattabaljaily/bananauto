@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.billing.models import Invoice, Payment
 from apps.core.dates import day_range
-from apps.core.decorators import OWNER, workshop_required
+from apps.core.decorators import workshop_required
 from apps.workorders import ai
 from apps.core.models import Expense
 from apps.customers.models import PackagePurchase
@@ -26,7 +26,7 @@ def _month(request):
         return date(t.year, t.month, 1)
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 def overview(request):
     ws = request.workshop
     start = _month(request)

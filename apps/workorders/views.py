@@ -11,7 +11,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.core.decorators import STAFF, workshop_required
+from apps.accounts.perms import has, require
+from apps.core.decorators import workshop_required
 from apps.core.models import PlateStyle
 from apps.core.pagination import paginate
 from apps.core.audit import log as audit
@@ -73,13 +74,14 @@ def order_list(request):
         'total': sum(counts.values()), 'q': q})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def order_create(request):
     initial = {}
     vid = request.GET.get('vehicle')
     if vid:
         initial['vehicle'] = vid
-    form = WorkOrderForm(request.POST or None, workshop=request.workshop, initial=initial)
+    form = WorkOrderForm(request.POST or None, workshop=request.workshop, initial=initial,
+                         can_assign=has(request.user, 'orders.assign'))
     if request.method == 'POST' and form.is_valid():
         o = form.save(commit=False)
         o.workshop = request.workshop
@@ -138,7 +140,7 @@ def order_detail(request, pk):
         'technicians': technicians(request.workshop).exclude(pk__in=on_team),
         'any_technicians': bool(on_team) or technicians(request.workshop).exists(),
         'items': items,
-        'item_form': ItemForm(workshop=request.workshop),
+        'item_form': ItemForm(workshop=request.workshop, priced=has(request.user, 'orders.item_price')),
         'photo_form': PhotoForm(),
         'statuses': WorkOrder.STATUSES,
         'steps': pipeline_steps(o.status),
@@ -152,7 +154,7 @@ def order_detail(request, pk):
         'ai_enabled': ai.is_enabled(), 'ai_vision': ai.vision_enabled(),
         'track_url': track_url,
         'wa_status_text': status_text(o.status, lang=customer_lang.of(o.customer), **ctx),
-        'extra_form': ExtraItemForm(workshop=request.workshop, order=o),
+        'extra_form': ExtraItemForm(workshop=request.workshop, order=o, priced=has(request.user, 'orders.item_price')),
         'pending_total': sum((i.total for i in o.items.all() if i.approval == 'pending'), Decimal('0')),
         'declined_total': sum((i.total for i in o.items.all() if i.approval == 'declined'), Decimal('0')),
         'can_extra': o.status in ('approved', 'in_progress', 'ready') and not hasattr(o, 'invoice'),
@@ -185,7 +187,7 @@ def _back_to_order(request, order):
     return redirect(url + '#checks' if request.POST.get('finding') in POINTS else url)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def item_add(request, pk):
     o = _order(request, pk)
@@ -196,7 +198,7 @@ def item_add(request, pk):
     if quoted:
         messages.info(request, _('هذا العطل مضاف للعرض من قبل.'))
         return _back_to_order(request, o)
-    form = ItemForm(request.POST, workshop=request.workshop)
+    form = ItemForm(request.POST, workshop=request.workshop, priced=has(request.user, 'orders.item_price'))
     if form.is_valid():
         item = form.save(commit=False)
         item.order, item.finding = o, code
@@ -215,7 +217,7 @@ def item_add(request, pk):
     return _back_to_order(request, o)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def item_delete(request, pk, item_pk):
     o = _order(request, pk)
@@ -235,7 +237,7 @@ def _delete_item(request, order, item):
     item.delete()
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def items_delete(request, pk):
     """Delete the ticked quote lines in one go, under the same rule as deleting one line."""
@@ -252,7 +254,7 @@ def items_delete(request, pk):
     return redirect(reverse('orders:detail', args=[o.pk]) + '#quote')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def item_technician(request, pk, item_pk):
     """Who did one labour line (it decides whose commission that labour is)."""
@@ -269,7 +271,7 @@ def item_technician(request, pk, item_pk):
     return redirect(reverse('orders:detail', args=[o.pk]) + '#quote')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def extra_add(request, pk):
     """Extra work found during the repair: priced, optionally with a photo, and sent to the customer for approval."""
@@ -281,7 +283,7 @@ def extra_add(request, pk):
     if quoted:
         messages.info(request, _('هذا العطل مضاف للعرض من قبل.'))
         return _back_to_order(request, o)
-    form = ExtraItemForm(request.POST, workshop=request.workshop, order=o)
+    form = ExtraItemForm(request.POST, workshop=request.workshop, order=o, priced=has(request.user, 'orders.item_price'))
     if form.is_valid():
         item = form.save(commit=False)
         item.order, item.approval, item.finding = o, 'pending', code
@@ -296,7 +298,7 @@ def extra_add(request, pk):
     return _back_to_order(request, o)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def use_package(request, pk, purchase_pk):
     """Redeem one visit of the customer's prepaid package as a zero-price line on this order."""
@@ -468,7 +470,7 @@ def _record(workshop, kind, order, result, usage, query='', photo=None):
 
 
 @no_write_lock
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def diagnose(request, pk):
     o = _order(request, pk)
@@ -484,7 +486,7 @@ def diagnose(request, pk):
 
 
 @no_write_lock
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def explain(request, pk):
     """Plain-language WhatsApp message for the customer, based on the latest diagnosis."""
@@ -516,7 +518,7 @@ def _suggestions(order, diagnosis):
     return rows
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def apply_suggestions(request, pk, diag_pk):
     """Add the ticked suggested lines to the quote. Each needs a price, and a line already quoted is not added again;
@@ -537,8 +539,11 @@ def apply_suggestions(request, pk, diag_pk):
             repeated += 1
             continue
         seen.add(key)
-        raw = request.POST.get(f'price_{idx}', '').strip()
-        price = number(raw) if raw else None
+        if has(request.user, 'orders.item_price'):
+            raw = request.POST.get(f'price_{idx}', '').strip()
+            price = number(raw) if raw else None
+        else:
+            price = row['part'].price if row['part'] else None
         if price is None:
             missing.append(row['description'])
         else:
@@ -578,7 +583,7 @@ def photo_add(request, pk):
     return back(request, o)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def photo_toggle(request, pk, photo_pk):
     """Show / hide one photo on the customer's tracking page."""
@@ -590,7 +595,7 @@ def photo_toggle(request, pk, photo_pk):
 
 
 @no_write_lock
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def photo_analyze(request, pk, photo_pk):
     o = _order(request, pk)
@@ -627,7 +632,7 @@ def obd_lookup(request):
         'result': result, 'code': code, 'vehicles': vehicles, 'ai_enabled': ai.is_enabled()})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def save_zones(request, pk):
     o = _order(request, pk)
@@ -655,14 +660,14 @@ def _vehicle_json(v):
             'last_visit': f'{last.created_at:%Y-%m-%d}' if last else '', 'last_odometer': last.odometer if last else ''}
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def quick_lookup(request):
     v = _vehicle_by_plate(request.workshop, _norm_plate(request.GET.get('plate')))
     return JsonResponse(_vehicle_json(v) if v else {'found': False})
 
 
 @no_write_lock
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def quick_plate(request):
     """Photo of the plate/car -> plate number + make/model (Claude vision), plus the existing customer if known."""
@@ -690,7 +695,7 @@ def _quick_context(post, workshop=None):
 
 
 @no_write_lock
-@workshop_required(roles=STAFF)
+@workshop_required
 def quick_reception(request):
     if request.method == 'POST':
         p = request.POST
@@ -783,7 +788,7 @@ def bays_board(request):
     return render(request, 'workorders/bays.html', {'bays': bays, 'queue': queue, 'ready': ready, 'bays_free': sum(1 for b in bays if not b.order)})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def bay_create(request):
     name = request.POST.get('name', '').strip()[:60]
@@ -793,7 +798,7 @@ def bay_create(request):
     return redirect('orders:bays')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def bay_delete(request, pk):
     bay = get_object_or_404(Bay, pk=pk, workshop=request.workshop)
@@ -804,7 +809,7 @@ def bay_delete(request, pk):
     return redirect('orders:bays')
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def bay_assign(request):
     """Put a car on a bay (or take it off with an empty bay). One car per bay; starting work starts the clock."""
@@ -828,7 +833,7 @@ def bay_assign(request):
         return done(False, _('لا يمكن وضع أمر منتهٍ على منصة.'))
     o.bay = bay
     o.save(update_fields=['bay', 'updated_at'])
-    if o.status == 'approved':          # approved car on the lift -> work starts, clock starts
+    if o.status == 'approved' and has(request.user, 'orders.status'):   # approved car on the lift -> work starts
         _apply_status(o, 'in_progress')
     elif o.status == 'in_progress' and not o.started_at:
         o.started_at = timezone.now()
@@ -836,7 +841,7 @@ def bay_assign(request):
     return done(True)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def order_estimate(request, pk):
     o = _order(request, pk)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load i18n l10n %}{% block title %}{% translate "تعديل الفاتورة" %} #{{ invoice.number }}{% endblock %}{% block content %}
-<div class="pagehead"><div><h1>{% translate "تعديل الفاتورة" %} #{{ invoice.number }}</h1><div class="sub">{{ invoice.order.customer.name }} · <bdi dir="ltr">{{ invoice.order.vehicle.plate }}</bdi></div></div><a class="btn sec noprint" href="{% url 'invoices:detail' invoice.pk %}">{% translate "رجوع للفاتورة" %}</a></div>
+<div class="pagehead"><div><h1>{% translate "تعديل الفاتورة" %} #{{ invoice.number }}</h1><div class="sub">{{ invoice.order.customer.name }} · <bdi dir="ltr">{{ invoice.order.vehicle.plate }}</bdi></div></div>{% if can.invoices_view %}<a class="btn sec noprint" href="{% url 'invoices:detail' invoice.pk %}">{% translate "رجوع للفاتورة" %}</a>{% endif %}</div>
 <form method="post" id="eform">{% csrf_token %}
 <div class="card"><h2>{% translate "البنود" %}</h2>
 <div class="fin-tbl"><table class="elines"><thead><tr><th>{% translate "البند" %}</th><th>{% translate "الكمية" %}</th><th>{% translate "سعر الوحدة" %}</th><th>{% translate "الإجمالي" %}</th><th>{% translate "حذف" %}</th></tr></thead><tbody>

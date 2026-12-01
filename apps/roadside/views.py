@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
-from apps.core.decorators import STAFF, workshop_required
+from apps.core.decorators import workshop_required
 from apps.core.outbox import enqueue
 from apps.core.templatetags.wa import wa_url
 from apps.core.wamsg import sos_text
@@ -77,7 +77,7 @@ def sos_status(request, token, req_token):
 
 
 # ── staff ───────────────────────────────────────────────────────────
-@workshop_required(roles=STAFF)
+@workshop_required
 def roadside_list(request):
     items = list(RoadsideRequest.objects.filter(workshop=request.workshop).select_related('vehicle__customer', 'vehicle__plate_style'))
     colors = {'new': '#ff5a4d', 'dispatched': '#3b9bff', 'towed': '#2ee08a'}
@@ -88,7 +88,7 @@ def roadside_list(request):
                                                   'board': board, 'map_center': map_center(request.workshop)})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def roadside_detail(request, pk):
     r = get_object_or_404(RoadsideRequest.objects.select_related('vehicle__customer', 'vehicle__plate_style', 'order'),
                           pk=pk, workshop=request.workshop)
@@ -107,7 +107,7 @@ def roadside_detail(request, pk):
         'wa_driver': wa_url(r.driver_phone, driver_msg, ws.phone_country_code) if r.driver_phone else ''})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def roadside_update(request, pk):
     """Assign a driver and/or move the request along. Moving to dispatched / towed / closed prepares the customer message."""
@@ -134,7 +134,7 @@ def roadside_update(request, pk):
     return redirect('roadside:detail', pk=r.pk)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def roadside_to_order(request, pk):
     """Pre-reception: open the work order from the SOS (complaint, location) so the car is ready to be checked on arrival."""

@@ -15,7 +15,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.core.audit import log as audit
-from apps.core.decorators import STAFF, workshop_required
+from apps.core.decorators import workshop_required
 from apps.core.templatetags.wa import wa_url
 from . import inspection as insp
 from .zones import ZONES
@@ -77,7 +77,7 @@ def inspection_context(order):
 
 
 # ── signature ───────────────────────────────────────────────────────
-@workshop_required(roles=STAFF)
+@workshop_required
 def sign(request, pk, stage):
     o, stage = _order(request, pk), _stage(stage)
     existing = Signature.objects.filter(order=o, stage=stage).first()
@@ -105,7 +105,7 @@ def sign(request, pk, stage):
         'stage_label': _('إقرار استلام السيارة بحالتها المسجلة') if stage == 'in' else _('إقرار تسلّم السيارة بعد الإصلاح')})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def sign_delete(request, pk, stage):
     o, stage = _order(request, pk), _stage(stage)
@@ -135,7 +135,7 @@ def _claim_data(claim):
         'zones': [str(l) for z, l in ZONES if z in o.zones]}
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def claims(request):
     qs = InsuranceClaim.objects.filter(workshop=request.workshop).select_related('order__vehicle', 'order__customer')
     status = request.GET.get('status', '')
@@ -147,7 +147,7 @@ def claims(request):
         'tabs': [(code, label, counts.get(code, 0)) for code, label in InsuranceClaim.STATUSES]})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def claim_create(request, order_pk):
     o = _order(request, order_pk)
     form = ClaimForm(request.POST or None, initial={'incident_date': o.created_at.date()})
@@ -160,7 +160,7 @@ def claim_create(request, order_pk):
     return render(request, 'workorders/claim_form.html', {'form': form, 'order': o, 'claim': None})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def claim_detail(request, pk):
     c = get_object_or_404(InsuranceClaim.objects.select_related('order__vehicle', 'order__customer', 'workshop'), pk=pk, workshop=request.workshop)
     form = ClaimForm(request.POST or None, instance=c)
@@ -176,7 +176,7 @@ def claim_detail(request, pk):
         'wa': wa_url('', _('ملف مطالبة التأمين لسيارة %(plate)s من %(shop)s:\n%(url)s') % {'plate': c.order.vehicle.plate, 'shop': ws.name, 'url': url}, ws.phone_country_code)})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def claim_delete(request, pk):
     c = get_object_or_404(InsuranceClaim, pk=pk, workshop=request.workshop)
@@ -194,7 +194,7 @@ def _claim_render(request, claim, staff):
     return render(request, 'workorders/claim_print.html', ctx)
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def claim_print(request, pk):
     c = get_object_or_404(InsuranceClaim.objects.select_related('order__vehicle', 'order__customer', 'workshop'), pk=pk, workshop=request.workshop)
     return _claim_render(request, c, True)

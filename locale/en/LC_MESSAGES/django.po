@@ -8475,3 +8475,226 @@ msgstr "Already registered? Tap to choose"
 
 msgid "تغيير العميل"
 msgstr "Change customer"
+
+# per-user permissions
+msgid "إداري"
+msgstr "Admin"
+
+msgid "موظف"
+msgstr "Employee"
+
+msgid "صلاحيات الورشة"
+msgstr "Workshop permissions"
+
+msgid "عرض المبالغ والمستحقات في الرئيسية"
+msgstr "See amounts and receivables on the home page"
+
+msgid "عرض الأوامر"
+msgstr "View orders"
+
+msgid "إنشاء أمر واستقبال سيارة"
+msgstr "Create orders and receive cars"
+
+msgid "بنود العرض والأعمال الإضافية"
+msgstr "Quote lines and extra work"
+
+msgid "تحديد أسعار البنود"
+msgstr "Set line prices"
+
+msgid "تغيير حالة الأمر"
+msgstr "Change order status"
+
+msgid "تسجيل موافقة العميل"
+msgstr "Record customer approval"
+
+msgid "تسليم السيارة"
+msgstr "Deliver the car"
+
+msgid "إلغاء أمر غير مفوتر"
+msgstr "Cancel an order with no invoice"
+
+msgid "إلغاء أمر مفوتر أو مسلَّم"
+msgstr "Cancel an invoiced or delivered order"
+
+msgid "إسناد الفني"
+msgstr "Assign technicians"
+
+msgid "الملاحظات والصور والفحص"
+msgstr "Notes, photos and inspection"
+
+msgid "إظهار الصور للعميل"
+msgstr "Show photos to the customer"
+
+msgid "عرض اللوحة"
+msgstr "View the board"
+
+msgid "إدارة المنصات والتوزيع"
+msgstr "Manage bays and placement"
+
+msgid "عرض وطباعة"
+msgstr "View and print"
+
+msgid "إنشاء وتعديل"
+msgstr "Create and edit"
+
+msgid "متابعة وتحويل إلى أمر"
+msgstr "Follow up and turn into an order"
+
+msgid "العملاء والسيارات"
+msgstr "Customers and cars"
+
+msgid "معالجة"
+msgstr "Handle"
+
+msgid "التذكيرات وصندوق الرسائل"
+msgstr "Reminders and message box"
+
+msgid "إرسال وتجاهل"
+msgstr "Send and skip"
+
+msgid "تغيير سعر البيع"
+msgstr "Change the sale price"
+
+msgid "إنشاء وإيقاف الباقات"
+msgstr "Create and stop packages"
+
+msgid "إصدار"
+msgstr "Issue"
+
+msgid "قبض دفعة"
+msgstr "Take a payment"
+
+msgid "تعديل وخصم ومرتجع"
+msgstr "Edit, discount and return"
+
+msgid "الحسابات والخزائن"
+msgstr "Accounts and cash boxes"
+
+msgid "عرض الحسابات وكشوف الحساب"
+msgstr "View accounts and statements"
+
+msgid "إضافة سند"
+msgstr "Add a voucher"
+
+msgid "إدارة الخزائن"
+msgstr "Manage cash boxes"
+
+msgid "إنشاء كشف"
+msgstr "Create a pay slip"
+
+msgid "صرف"
+msgstr "Pay out"
+
+msgid "إلغاء وحذف"
+msgstr "Cancel and delete"
+
+msgid "تقارير الورشة والأرباح"
+msgstr "Workshop and profit reports"
+
+msgid "عرض القطع"
+msgstr "View parts"
+
+msgid "رؤية التكلفة وتعديلها"
+msgstr "See and edit cost"
+
+msgid "تعديل سعر البيع"
+msgstr "Edit the selling price"
+
+msgid "إدخال كمية افتتاحية"
+msgstr "Enter an opening quantity"
+
+msgid "حركات المخزن والجرد"
+msgstr "Stock movements and count"
+
+msgid "عرض الحركات"
+msgstr "View movements"
+
+msgid "تالف وفاقد"
+msgstr "Damaged and lost"
+
+msgid "عكس حركة"
+msgstr "Reverse a movement"
+
+msgid "إضافة وتعديل"
+msgstr "Add and edit"
+
+msgid "إنشاء وتعديل وإرسال وإلغاء"
+msgstr "Create, edit, send and cancel"
+
+msgid "استلام البضاعة"
+msgstr "Receive goods"
+
+msgid "إضافة وتعديل الملف"
+msgstr "Add and edit the file"
+
+msgid "الراتب ونظام الأجر"
+msgstr "Salary and pay system"
+
+msgid "حسابات الدخول والصلاحيات"
+msgstr "Sign-in accounts and permissions"
+
+msgid "إعدادات الورشة والصفحة العامة"
+msgstr "Workshop settings and public page"
+
+msgid "حُفظت صلاحيات «%(n)s»."
+msgstr "Permissions of “%(n)s” saved."
+
+msgid "ليست لديك صلاحية هذا التغيير."
+msgstr "You do not have permission for this change."
+
+msgid "تحديد الأسعار ليس من صلاحيتك: اختر قطعة من المخزن."
+msgstr "You cannot set prices: pick a part from stock."
+
+msgid "الحساب بلا صلاحيات حتى الآن: حددها ثم احفظ."
+msgstr "The account has no permissions yet: tick them, then save."
+
+msgid "إدارة الصلاحيات"
+msgstr "Manage permissions"
+
+msgid "حدّد ما يستطيع كل إداري وموظف فعله. المالك له كل شيء، وصلاحيات الفني ثابتة."
+msgstr "Choose what each admin and employee can do. The owner can do everything; technician permissions are fixed."
+
+msgid "ابحث عن شخص…"
+msgstr "Find a person…"
+
+msgid "لا يوجد إداريون أو موظفون بحساب دخول. أضفهم من صفحة الموظفين."
+msgstr "No admins or employees with a sign-in yet. Add them from the Employees page."
+
+msgid "اختر شخصاً من القائمة لعرض صلاحياته."
+msgstr "Choose a person from the list to see their permissions."
+
+msgid "المستوى"
+msgstr "Level"
+
+msgid "صلاحية مفعّلة"
+msgstr "permissions on"
+
+msgid "للعرض فقط: لا تعدّل صلاحياتك، ولا صلاحيات من يملك ما لا تملكه."
+msgstr "View only: you cannot change your own permissions, or those of someone who holds ones you do not."
+
+msgid "ابحث في الصلاحيات…"
+msgstr "Search permissions…"
+
+msgid "مسح الكل"
+msgstr "Clear all"
+
+msgid "تحديد القسم"
+msgstr "Select section"
+
+msgid "حفظ الصلاحيات"
+msgstr "Save permissions"
+
+msgid "ما يفعله الإداري أو الموظف تحدده صلاحياته في صفحة الصلاحيات."
+msgstr "What an admin or employee can do is set on the permissions page."
+
+msgid "لا تملك صلاحية تغيير حالة هذا الأمر."
+msgstr "You do not have permission to change this order’s status."
+
+msgid "تعديل صلاحيات"
+msgstr "Permissions changed"
+
+msgid "أُضيف"
+msgstr "Added"
+
+msgid "أُزيل"
+msgstr "Removed"

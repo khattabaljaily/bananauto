@@ -15,8 +15,8 @@ from django.views.decorators.http import require_POST
 from django.urls import reverse
 from django.utils import timezone
 
-from django.core.exceptions import PermissionDenied
-from apps.core.decorators import OWNER, STAFF, workshop_required
+from apps.accounts.perms import has, require
+from apps.core.decorators import workshop_required
 from apps.core.numbers import number, whole
 from . import matching
 from .forms import CustomerForm, VehicleForm
@@ -33,7 +33,7 @@ from apps.core.removal import remove
 from django.utils.translation import gettext as _
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def customer_list(request):
     q = request.GET.get('q', '').strip()
     customers = Customer.objects.filter(workshop=request.workshop)
@@ -43,7 +43,7 @@ def customer_list(request):
     return render(request, 'customers/list.html', {'customers': customers, 'q': q})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def customer_suggest(request):
     """Registered customers matching the name, phone or QID being typed, with their cars."""
     rows = matching.suggest(request.workshop, request.GET.get('q', ''))
@@ -53,7 +53,7 @@ def customer_suggest(request):
         'vehicles': [{'plate': v.plate, 'car': f'{v.make} {v.model}'.strip()} for v in c.vehicles.all()]} for c in rows]})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def customer_create(request):
     form = CustomerForm(request.POST or None, workshop=request.workshop)
     if request.method == 'POST' and form.is_valid():
@@ -64,7 +64,7 @@ def customer_create(request):
     return render(request, 'form.html', {'form': form, 'title': _('عميل جديد'), 'suggest_url': reverse('customers:suggest')})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def customer_detail(request, pk):
     c = get_object_or_404(Customer, pk=pk, workshop=request.workshop)
     return render(request, 'customers/detail.html', {
@@ -74,7 +74,7 @@ def customer_detail(request, pk):
     })
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def vehicle_create(request, customer_pk):
     c = get_object_or_404(Customer, pk=customer_pk, workshop=request.workshop)
     form = VehicleForm(request.POST or None, workshop=request.workshop)
@@ -86,7 +86,7 @@ def vehicle_create(request, customer_pk):
     return render(request, 'form.html', {'form': form, 'title': _('سيارة جديدة — %(name)s') % {'name': c.name}})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def vehicle_edit(request, pk):
     v = get_object_or_404(Vehicle.objects.select_related('customer'), pk=pk, workshop=request.workshop)
     form = VehicleForm(request.POST or None, instance=v, workshop=request.workshop)
@@ -98,10 +98,10 @@ def vehicle_edit(request, pk):
         messages.success(request, _('تم حفظ بيانات السيارة.'))
         return redirect('customers:vehicle_detail', pk=v.pk)
     return render(request, 'form.html', {'form': form, 'title': _('تعديل السيارة — %(name)s') % {'name': v.customer.name},
-                                         'delete_url': reverse('customers:vehicle_delete', args=[v.pk]) if request.user.role == 'owner' else ''})
+                                         'delete_url': reverse('customers:vehicle_delete', args=[v.pk]) if has(request.user, 'customers.delete') else ''})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def customer_edit(request, pk):
     c = get_object_or_404(Customer, pk=pk, workshop=request.workshop)
     form = CustomerForm(request.POST or None, instance=c, workshop=request.workshop)
@@ -113,10 +113,10 @@ def customer_edit(request, pk):
         messages.success(request, _('تم حفظ بيانات العميل.'))
         return redirect('customers:detail', pk=c.pk)
     return render(request, 'form.html', {'form': form, 'title': _('تعديل العميل — %(name)s') % {'name': c.name},
-                                         'delete_url': reverse('customers:customer_delete', args=[c.pk]) if request.user.role == 'owner' else ''})
+                                         'delete_url': reverse('customers:customer_delete', args=[c.pk]) if has(request.user, 'customers.delete') else ''})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def vehicle_detail(request, pk):
     """Internal service history of one car: every visit with its parts, spend, mileage and the next service due."""
     v = get_object_or_404(Vehicle.objects.select_related('customer', 'plate_style'), pk=pk, workshop=request.workshop)
@@ -136,7 +136,7 @@ def vehicle_detail(request, pk):
         'reasons': reasons, 'today': timezone.localdate()})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def reminders(request):
     """Cars whose next service is due by date (within 30 days / overdue) or by mileage (within the km margin)."""
     today = timezone.localdate()
@@ -148,7 +148,7 @@ def reminders(request):
     return render(request, 'customers/reminders.html', {'rows': rows, 'today': today})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def reminder_send(request, pk):
     """Record that a reminder was sent, then hand over to WhatsApp with the message prefilled."""
@@ -191,7 +191,7 @@ def passport(request, token):
         'mrz': _mrz(v), 'dash': round(score * 3.14159 * 2 * 52 / 100, 1), 'circ': round(3.14159 * 2 * 52, 1)})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def sticker(request, pk):
     v = get_object_or_404(Vehicle.objects.select_related('customer'), pk=pk, workshop=request.workshop)
     url = request.build_absolute_uri(f'/v/{v.token}/')
@@ -200,7 +200,7 @@ def sticker(request, pk):
     return render(request, 'customers/sticker.html', {'v': v, 'qr_svg': buf.getvalue().decode(), 'url': url})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 def bookings(request):
     items = list(BookingRequest.objects.filter(workshop=request.workshop).select_related('vehicle__customer', 'vehicle__plate_style')[:100])
     cc = request.workshop.phone_country_code
@@ -210,7 +210,7 @@ def bookings(request):
     return render(request, 'customers/bookings.html', {'items': items})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def booking_done(request, pk):
     b = get_object_or_404(BookingRequest, pk=pk, workshop=request.workshop)
@@ -220,12 +220,11 @@ def booking_done(request, pk):
 
 
 # ── prepaid service packages ────────────────────────────────────────
-@workshop_required(roles=STAFF)
+@workshop_required
 def packages(request):
     ws = request.workshop
     if request.method == 'POST':
-        if request.user.role != 'owner':
-            raise PermissionDenied
+        require(request.user, 'packages.manage')
         price = number(request.POST.get('price'))
         sessions, days = whole(request.POST.get('sessions'), minimum=1, maximum=100), whole(request.POST.get('valid_days', '365'), minimum=1, maximum=3650)
         name = request.POST.get('name', '').strip()[:120]
@@ -241,7 +240,7 @@ def packages(request):
         'customers': Customer.objects.filter(workshop=ws), 'today': timezone.localdate()})
 
 
-@workshop_required(roles=STAFF)
+@workshop_required
 @require_POST
 def package_sell(request):
     ws = request.workshop
@@ -252,7 +251,7 @@ def package_sell(request):
         return redirect('customers:packages')
     paid = pkg.price
     typed = request.POST.get('price', '').strip()
-    if typed and request.user.role == 'owner':
+    if typed and has(request.user, 'packages.price'):
         paid = number(typed)
         if paid is None:
             messages.error(request, _('اكتب مبلغاً صحيحاً.'))
@@ -264,7 +263,7 @@ def package_sell(request):
     return redirect('customers:packages')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def package_cancel(request, pk):
     """Undo a package sale made by mistake: only while none of its visits was used. The money goes back in the
@@ -279,7 +278,7 @@ def package_cancel(request, pk):
     return redirect('customers:packages')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def package_toggle(request, pk):
     pkg = get_object_or_404(ServicePackage, pk=pk, workshop=request.workshop)
@@ -288,7 +287,7 @@ def package_toggle(request, pk):
     return redirect('customers:packages')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def customer_delete(request, pk):
     obj = get_object_or_404(Customer, pk=pk, workshop=request.workshop)
@@ -299,7 +298,7 @@ def customer_delete(request, pk):
     return redirect('customers:list')
 
 
-@workshop_required(roles=OWNER)
+@workshop_required
 @require_POST
 def vehicle_delete(request, pk):
     obj = get_object_or_404(Vehicle, pk=pk, workshop=request.workshop)

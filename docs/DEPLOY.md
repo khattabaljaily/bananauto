@@ -126,3 +126,11 @@ It pulls, installs, runs `check --deploy`, takes a backup **before** migrating, 
 - Uploaded files in `/media/` are served by nginx without a login (their addresses are not listed anywhere, but they are not secret): customers' car photos and ticket screenshots. Do not upload anything sensitive.
 - Map tiles come from OpenStreetMap's public servers: fine for a start; if emergency use grows, move to a tile provider with a key.
 - HSTS is not enabled (Cloudflare / nginx level, decided per site).
+
+## الصلاحيات وملفات الرفع (أول نشر بعد إضافتها)
+
+1. `deploy.sh` يأخذ النسخة الاحتياطية ثم يطبق الترحيلات. موظفو المكتب الحاليون يأخذون صلاحياتهم السابقة نفسها.
+2. `manage.py secure_uploads` يعرض ما سيتغير، ثم `manage.py secure_uploads --apply` ينقل التوقيعات إلى `media_private/` ويعطي الصور القديمة أسماء عشوائية.
+3. تأكد أن مستخدم الخدمة يكتب في `media_private/`، ولا تضف له أي `location` في nginx.
+4. أضف إلى إعداد nginx على الخادم منع `/media/signatures/` (انظر `deploy/nginx-bananauto.conf`)، ثم `nginx -t` وإعادة التحميل.
+5. النسخ الاحتياطي يشمل `media_private/` تلقائياً.
