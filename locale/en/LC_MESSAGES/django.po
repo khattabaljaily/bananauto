@@ -8295,3 +8295,183 @@ msgstr "Note on a work order"
 #, python-format
 msgid "ملاحظة من %(who)s على الأمر #%(n)s"
 msgstr "Note from %(who)s on order #%(n)s"
+
+msgid "الرقم الشخصي QID (اختياري)"
+msgstr "Qatar ID / QID (optional)"
+
+msgid "هو شخص آخر بنفس الاسم، سجّله عميلاً جديداً"
+msgstr "A different person with the same name: register as a new customer"
+
+#, python-format
+msgid "يوجد عميل بنفس الاسم «%(n)s» (%(p)s). إن كان هو فافتح ملفه، وإن كان شخصاً آخر فأكّد ذلك بالأسفل."
+msgstr "A customer named \"%(n)s\" (%(p)s) already exists. If it is the same person open their file; if not, confirm below."
+
+#, python-format
+msgid "الرقم الشخصي أرقام فقط (من %(a)s إلى %(b)s خانة)."
+msgstr "The QID is digits only (%(a)s to %(b)s digits)."
+
+#, python-format
+msgid "هذا الرقم الشخصي مسجل للعميل «%(n)s»."
+msgstr "This QID is registered to \"%(n)s\"."
+
+msgid "العميل المختار غير موجود. اختره من جديد."
+msgstr "The chosen customer was not found. Choose again."
+
+#, python-format
+msgid "الرقم الشخصي المكتوب يختلف عن المسجل للعميل «%(n)s»."
+msgstr "The QID typed differs from the one registered for \"%(n)s\"."
+
+#, python-format
+msgid "الرقم الشخصي للعميل «%(a)s» ورقم الهاتف للعميل «%(b)s». اختر العميل الصحيح من الاقتراحات."
+msgstr "The QID belongs to \"%(a)s\" but the phone belongs to \"%(b)s\". Choose the right customer from the suggestions."
+
+#, python-format
+msgid "رُبطت السيارة بالعميل المسجل «%(n)s» (نفس الرقم الشخصي)."
+msgstr "The car was linked to the registered customer \"%(n)s\" (same QID)."
+
+msgid "رقم الهاتف مسجل لأكثر من عميل. اختر العميل من الاقتراحات."
+msgstr "This phone is registered to more than one customer. Choose one from the suggestions."
+
+#, python-format
+msgid "رقم الهاتف مسجل للعميل «%(n)s» برقم شخصي مختلف."
+msgstr "This phone belongs to \"%(n)s\", who has a different QID."
+
+#, python-format
+msgid "رُبطت السيارة بالعميل المسجل «%(n)s» (نفس رقم الهاتف)."
+msgstr "The car was linked to the registered customer \"%(n)s\" (same phone number)."
+
+#, python-format
+msgid "يوجد عميل مسجل بنفس الاسم «%(n)s». اختره من الاقتراحات، أو أكّد أنه شخص آخر."
+msgstr "A customer named \"%(n)s\" is already registered. Choose them from the suggestions, or confirm this is someone else."
+
+msgid "الرقم الشخصي (QID)"
+msgstr "Qatar ID (QID)"
+
+msgid "الفني المنفّذ"
+msgstr "Technician who did it"
+
+msgid "الجزء المسؤول عنه"
+msgstr "Their part of the job"
+
+#, python-format
+msgid "حُذف %(n)s بند."
+msgstr "Deleted %(n)s line(s)."
+
+msgid "حدد البنود المطلوب حذفها."
+msgstr "Tick the lines to delete."
+
+msgid "سُجّل إنهاء جزئك. تصبح السيارة جاهزة عندما ينهي بقية الفنيين."
+msgstr "Your part is marked finished. The car is ready once the other technicians finish."
+
+#, python-format
+msgid "لم يُضف شيء: اكتب سعراً صحيحاً للبنود: %(names)s"
+msgstr "Nothing was added: enter a valid price for: %(names)s"
+
+msgid "البنود المحددة مضافة للعرض من قبل."
+msgstr "The ticked lines are already on the quote."
+
+msgid "حدد البنود المطلوب إضافتها."
+msgstr "Tick the lines to add."
+
+msgid "اختر الفني أولاً."
+msgstr "Choose a technician first."
+
+#, python-format
+msgid "أُزيل «%(n)s» من الأمر."
+msgstr "Removed \"%(n)s\" from the order."
+
+msgid "بحث بالاسم أو الهاتف أو الرقم الشخصي أو رقم اللوحة"
+msgstr "Search by name, phone, QID or plate"
+
+msgid "مسجل من قبل؟ اضغط لفتح ملفه وإضافة سيارته"
+msgstr "Already registered? Open their file to add the car"
+
+msgid "أنهيت جزئك. بانتظار بقية الفنيين."
+msgstr "Your part is done. Waiting for the other technicians."
+
+msgid "أنهيت جزئي"
+msgstr "My part is done"
+
+msgid "يمكنك اختيار أكثر من فني، وتحديد جزء كل واحد من صفحة الأمر."
+msgstr "You can pick several technicians and set each one's part on the order page."
+
+msgid "عرض النتيجة"
+msgstr "View result"
+
+msgid "إغلاق"
+msgstr "Close"
+
+msgid "حدد بنداً واحداً على الأقل."
+msgstr "Tick at least one line."
+
+msgid "حدد ما تريده واكتب سعر كل بند. المضاف من قبل لا يتكرر."
+msgstr "Tick what you need and price each line. Lines already added are not repeated."
+
+msgid "سعر المخزن"
+msgstr "stock price"
+
+msgid "تحديد الكل"
+msgstr "Select all"
+
+msgid "حذف البنود المحددة"
+msgstr "Delete selected lines"
+
+msgid "سيُحذف عدد {n} من البنود."
+msgstr "{n} line(s) will be deleted."
+
+msgid "حذف المحدد"
+msgstr "Delete selected"
+
+msgid "تحديد"
+msgstr "Select"
+
+msgid "مشترك بين الفنيين"
+msgstr "Shared by the technicians"
+
+msgid "أنهى جزءه"
+msgstr "Part done"
+
+msgid "أجوره في هذا الأمر"
+msgstr "Their labour on this order"
+
+msgid "إزالة من الأمر"
+msgstr "Remove from order"
+
+msgid "إضافة فني"
+msgstr "Add technician"
+
+msgid "اختر الفني"
+msgstr "Choose technician"
+
+msgid "الجزء المسؤول عنه (اختياري)"
+msgstr "Their part (optional)"
+
+msgid "ميكانيكا"
+msgstr "Mechanical"
+
+msgid "كهرباء"
+msgstr "Electrical"
+
+msgid "تكييف"
+msgstr "A/C"
+
+msgid "سمكرة ودهان"
+msgstr "Body & paint"
+
+msgid "إطارات وتعليق"
+msgstr "Tyres & suspension"
+
+msgid "أجرة البند المحدد لفني تُحسب له، والمشتركة تُقسم بالتساوي."
+msgstr "A labour line given to a technician counts for them; shared lines are split equally."
+
+msgid "المطلوب منك"
+msgstr "Your part"
+
+msgid "أعمالك في هذا الأمر"
+msgstr "Your work on this order"
+
+msgid "مسجل من قبل؟ اضغط لاختياره"
+msgstr "Already registered? Tap to choose"
+
+msgid "تغيير العميل"
+msgstr "Change customer"

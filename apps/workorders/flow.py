@@ -35,7 +35,7 @@ def allowed(order, user):
     """The statuses ``user`` may move ``order`` to now."""
     targets = set(MOVES.get(order.status, ()))
     if user.role == 'technician':
-        mine = order.technician_id == user.pk
+        mine = order.assignments.filter(user=user).exists()
         return {TECH_MOVES[order.status]} if mine and order.status in TECH_MOVES else set()
     invoiced = invoice_of(order) is not None
     delivered = order.status == 'delivered' or bool(order.delivered_at)

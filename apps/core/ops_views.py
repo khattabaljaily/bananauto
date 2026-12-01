@@ -137,8 +137,8 @@ def build_export(ws):
     from apps.workorders.models import WorkOrder, WorkOrderItem
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-        z.writestr('customers.csv', _csv(((c.pk, c.name, c.phone, c.notes, c.created_at.date()) for c in Customer.objects.filter(workshop=ws)),
-                                         ['id', 'name', 'phone', 'notes', 'created']))
+        z.writestr('customers.csv', _csv(((c.pk, c.name, c.phone, c.notes, c.created_at.date(), c.qid) for c in Customer.objects.filter(workshop=ws)),
+                                         ['id', 'name', 'phone', 'notes', 'created', 'qid']))
         z.writestr('vehicles.csv', _csv(((v.pk, v.customer_id, v.plate, v.make, v.model, v.year, v.color, v.vin, v.next_service_date, v.next_service_km)
                                          for v in Vehicle.objects.filter(workshop=ws)),
                                         ['id', 'customer_id', 'plate', 'make', 'model', 'year', 'color', 'vin', 'next_service_date', 'next_service_km']))

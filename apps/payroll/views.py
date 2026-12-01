@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib import messages
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,7 +16,7 @@ from apps.core.decorators import OWNER, workshop_required
 from apps.finance.models import Cashbox, Entry
 from apps.finance.services import ensure_cashboxes
 from apps.accounts.models import User
-from apps.workorders.models import WorkOrder
+from apps.workorders.models import WorkOrder, release_technician
 
 from . import services
 from .forms import EmployeeForm, TechnicianForm
@@ -154,7 +154,7 @@ def account_delete(request, pk):
         if file:
             return _delete_person(request, file)
         name = u.display_name()
-        WorkOrder.objects.filter(technician=u).exclude(status__in=('delivered', 'cancelled')).update(technician=None)
+        release_technician(u)
         u.delete_account()
         audit(request, 'account_delete', name)
         messages.success(request, _('حُذف الفني «%(n)s».') % {'n': name})
@@ -395,21 +395,24 @@ def technicians(request):
     ws = request.workshop
     start, end = _month(request)
     t0, t1 = day_range(start, end)
-    orders = (WorkOrder.objects.filter(workshop=ws, technician__isnull=False, delivered_at__gte=t0, delivered_at__lt=t1)
-              .select_related('rating').prefetch_related('items'))
+    orders = list(WorkOrder.objects.filter(Q(assignments__isnull=False) | Q(items__technician__isnull=False),
+                                           workshop=ws, delivered_at__gte=t0, delivered_at__lt=t1)
+                  .distinct().select_related('rating').prefetch_related('items', 'assignments'))
     per = {}
-    for o in orders:
-        r = per.setdefault(o.technician_id, {'orders': 0, 'labor': ZERO, 'mins': [], 'est': 0, 'over': 0, 'stars': []})
-        r['orders'] += 1
-        r['labor'] += sum((i.total for i in o.items.all() if i.approval == 'approved' and i.kind == 'labor'), ZERO)
-        if o.started_at:
-            m = ((o.ready_at or o.delivered_at) - o.started_at).total_seconds() / 60
-            r['mins'].append(m)
-            if o.estimated_minutes:
-                r['est'] += 1
-                r['over'] += m > o.estimated_minutes
-        if hasattr(o, 'rating'):
-            r['stars'].append(o.rating.stars)
+    for o in orders:   # a shared car counts for each of its technicians, each with their own labour
+        shares = o.labor_shares()
+        for uid in {a.user_id for a in o.assignments.all()} | set(shares):
+            r = per.setdefault(uid, {'orders': 0, 'labor': ZERO, 'mins': [], 'est': 0, 'over': 0, 'stars': []})
+            r['orders'] += 1
+            r['labor'] += shares.get(uid, ZERO)
+            if o.started_at:
+                m = ((o.ready_at or o.delivered_at) - o.started_at).total_seconds() / 60
+                r['mins'].append(m)
+                if o.estimated_minutes:
+                    r['est'] += 1
+                    r['over'] += m > o.estimated_minutes
+            if hasattr(o, 'rating'):
+                r['stars'].append(o.rating.stars)
     files = dict(_people(ws).filter(user__isnull=False).values_list('user_id', 'pk'))
     rows = []
     for u in _accounts(ws).filter(role='technician'):
@@ -419,11 +422,12 @@ def technicians(request):
                      'over': r['over'], 'est': r['est'],
                      'stars': round(sum(r['stars']) / len(r['stars']), 1) if r['stars'] else None, 'rated': len(r['stars']),
                      'full': round(sum(r['stars']) / len(r['stars'])) if r['stars'] else 0,
-                     'open': WorkOrder.objects.filter(workshop=ws, technician=u).exclude(status__in=('delivered', 'cancelled')).count()})
+                     'open': WorkOrder.objects.filter(workshop=ws, assignments__user=u).exclude(status__in=('delivered', 'cancelled')).count()})
     rows.sort(key=lambda r: (not r['u'].is_active, -r['labor']))
     rated = [r['stars'] for r in rows if r['stars'] is not None]
-    totals = {'labor': sum((r['labor'] for r in rows), ZERO), 'orders': sum(r['orders'] for r in rows),
-              'open': sum(r['open'] for r in rows), 'stars': round(sum(rated) / len(rated), 1) if rated else None}
+    totals = {'labor': sum((r['labor'] for r in rows), ZERO), 'orders': len(orders),   # a shared car is one car
+              'open': WorkOrder.objects.filter(workshop=ws, assignments__isnull=False)
+              .exclude(status__in=('delivered', 'cancelled')).distinct().count(), 'stars': round(sum(rated) / len(rated), 1) if rated else None}
     prev = date(start.year - (start.month == 1), (start.month - 2) % 12 + 1, 1)
     this = timezone.localdate().replace(day=1)
     return render(request, 'payroll/technicians.html', {

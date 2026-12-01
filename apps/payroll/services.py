@@ -4,7 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -63,8 +63,8 @@ def delete_person(employee):
         raise PayrollError(reason)
     user = employee.user
     if user:   # open jobs go back to «no technician» so they are seen and given to someone else
-        from apps.workorders.models import WorkOrder
-        WorkOrder.objects.filter(technician=user).exclude(status__in=('delivered', 'cancelled')).update(technician=None)
+        from apps.workorders.models import release_technician
+        release_technician(user)
     if user and user.role == 'owner':
         employee.user = None
         user = None
@@ -126,8 +126,11 @@ def technician_earnings(employee, start, end):
     if not employee.user_id:
         return Decimal('0'), []
     t0, t1 = day_range(start, end + timedelta(days=1))
-    invs = (Invoice.objects.filter(workshop=employee.workshop, order__technician_id=employee.user_id)
-            .select_related('order__vehicle').prefetch_related('payments', 'order__items'))
+    uid = employee.user_id
+    invs = (Invoice.objects.filter(Q(order__assignments__user_id=uid) | Q(order__items__technician_id=uid),
+                                   workshop=employee.workshop)
+            .distinct().select_related('order__vehicle')
+            .prefetch_related('payments', 'order__items', 'order__assignments'))
     total, orders = Decimal('0'), []
     for inv in invs:
         if inv.order.status == 'cancelled' or inv.balance > 0 or not inv.total:
@@ -135,7 +138,7 @@ def technician_earnings(employee, start, end):
         last = max((p.paid_at for p in inv.payments.all()), default=None)
         if last is None or not (t0 <= last < t1):
             continue
-        labor = sum((i.total for i in inv.order.items.all() if i.approval == 'approved' and i.kind == 'labor'), Decimal('0'))
+        labor = inv.order.labor_shares().get(uid, Decimal('0'))
         net = (labor * inv.total / inv.subtotal).quantize(CENT) if inv.subtotal else Decimal('0')
         if net > 0:
             total += net

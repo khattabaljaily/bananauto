@@ -20,7 +20,7 @@ def on_note(note):
     if author.role == 'technician':
         to = User.objects.filter(workshop=order.workshop, is_active=True, role__in=('owner', 'advisor'))
     else:
-        to = User.objects.filter(pk=order.technician_id, is_active=True)
+        to = User.objects.filter(assignments__order=order, is_active=True)
     Alert.objects.bulk_create(
         [Alert(workshop=order.workshop, user=u, kind='note', order=order, actor=author.display_name(), text=note.text[:300])
          for u in to.exclude(pk=author.pk)])

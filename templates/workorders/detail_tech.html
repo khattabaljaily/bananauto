@@ -5,7 +5,10 @@
 <div class="card"><h2>{% translate "الشكوى" %}</h2><p style="margin:0">{{ order.complaint }}</p>
 {% if selected_zones %}<div class="zonechips">{% for z in selected_zones %}<span class="zonechip high">{{ z }}</span>{% endfor %}</div>{% endif %}
 {% if order.odometer %}<p class="muted" style="margin:8px 0 0">{% translate "العداد" %}: {{ order.odometer }} {% translate "كم" %}</p>{% endif %}
-{% if next_step and next_step.0 in moves %}<form method="post" action="{% url 'orders:set_status' order.pk %}" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="status" value="{{ next_step.0 }}"><button class="btn amber block" style="padding:14px">{{ next_step.1 }}</button></form>
+{% if shared %}<div class="techteam">{% for a in team %}<div class="row"><span><b>{{ a.user.display_name }}</b>{% if a.task %} <span class="muted">· {{ a.task }}</span>{% endif %}</span>{% if a.done_at %}<span class="badge ready">{% translate "أنهى جزءه" %}</span>{% endif %}</div>{% endfor %}</div>{% elif me.task %}<p class="muted" style="margin:8px 0 0">{% translate "المطلوب منك" %}: <b>{{ me.task }}</b></p>{% endif %}
+{% if my_items %}<p style="margin:10px 0 0"><b>{% translate "أعمالك في هذا الأمر" %}:</b> {% for i in my_items %}{{ i.description }}{% if not forloop.last %}، {% endif %}{% endfor %}</p>{% endif %}
+{% if waiting_others %}<p class="muted" style="margin:12px 0 0">✓ {% translate "أنهيت جزئك. بانتظار بقية الفنيين." %}</p>
+{% elif next_step and next_step.0 in moves %}<form method="post" action="{% url 'orders:set_status' order.pk %}" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="status" value="{{ next_step.0 }}"><button class="btn amber block" style="padding:14px">{% if shared and next_step.0 == 'ready' %}{% translate "أنهيت جزئي" %}{% else %}{{ next_step.1 }}{% endif %}</button></form>
 {% elif order.status == 'received' or order.status == 'quoted' %}<p class="muted" style="margin:12px 0 0">{% translate "بانتظار موافقة العميل. يبدأ الإصلاح بعدها." %}</p>{% endif %}</div>
 <div class="card"><h2><svg class="ico"><use href="#i-shieldok"/></svg> {% translate "الفحص" %}</h2>
 <div class="inline" style="margin-bottom:8px"><a class="btn sec" href="{% url 'orders:inspect' order.pk 'in' %}">{% translate "فحص الاستلام" %}</a><a class="btn sec" href="{% url 'orders:inspect' order.pk 'out' %}">{% translate "فحص التسليم" %}</a></div>

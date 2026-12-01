@@ -17,6 +17,11 @@ from apps.inventory.models import Part, PurchaseLine, PurchaseOrder, Supplier, m
 from apps.payroll.models import Employee, Payslip
 from apps.workorders.models import WorkOrder, WorkOrderItem
 from apps.workorders.tests import make_shop
+from apps.workorders.models import OrderTechnician
+
+
+def team(order):
+    return list(order.assignments.values_list('user_id', flat=True))
 
 
 class Rules(TestCase):
@@ -41,8 +46,10 @@ class Rules(TestCase):
         self.box.opening_balance = amount
         self.box.save()
 
-    def order(self, status='received', price=800, **kw):
+    def order(self, status='received', price=800, technician=None, **kw):
         o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', status=status, **kw)
+        if technician:
+            OrderTechnician.objects.create(order=o, user=technician)
         WorkOrderItem.objects.create(order=o, kind='labor', description='Job', quantity=1, unit_price=price)
         return o
 
@@ -343,7 +350,7 @@ class Rules(TestCase):
         self.post('payroll:employee_delete', [emp.pk])
         open_job.refresh_from_db()
         done.refresh_from_db()
-        self.assertEqual((open_job.technician_id, done.technician_id), (None, self.tech.pk))
+        self.assertEqual((team(open_job), team(done)), ([], [self.tech.pk]))
 
     def test_password_guessing_is_slowed_down(self):
         self.client.logout()

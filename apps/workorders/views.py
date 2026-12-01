@@ -19,13 +19,15 @@ from apps.core.outbox import enqueue
 from apps.core.wamsg import extra_text, status_text
 from apps.core import alerts, customer_lang
 from apps.core.customer_lang import customer_page
+from apps.customers import matching
 from apps.customers.models import Customer, PackageUse, Vehicle
-from apps.inventory.models import apply_stock_delta, move_stock, order_parts
+from apps.inventory.models import Part, apply_stock_delta, move_stock, order_parts
 from . import flow, ai
-from .views_tech import NEXT_STEP, technicians
+from .views_tech import NEXT_STEP, team_context, technicians
 from .models import OrderNote
 from apps.core.models import ActivityLog
 from apps.core.numbers import number, whole
+from apps.core.text import fold
 from apps.core.guard import lock_workshop, no_write_lock
 from .forms import ExtraItemForm, ItemForm, PhotoForm, WorkOrderForm
 from .models import AiRequest, Bay, Diagnosis, OrderPhoto, ServiceRating, WorkOrder, WorkOrderItem, pipeline_steps
@@ -43,14 +45,14 @@ def _order(request, pk):
     """The order within this workshop; a technician only reaches the orders assigned to them."""
     qs = WorkOrder.objects.select_related('customer', 'vehicle').filter(workshop=request.workshop)
     if request.user.role == 'technician':
-        qs = qs.filter(technician=request.user)
+        qs = qs.filter(assignments__user=request.user)
     return get_object_or_404(qs, pk=pk)
 
 
 @workshop_required
 def order_list(request):
     status = request.GET.get('status', '')
-    orders = WorkOrder.objects.filter(workshop=request.workshop, **({'technician': request.user} if request.user.role == 'technician' else {})).select_related('customer', 'vehicle')
+    orders = WorkOrder.objects.filter(workshop=request.workshop, **({'assignments__user': request.user} if request.user.role == 'technician' else {})).select_related('customer', 'vehicle')
     if status:
         orders = orders.filter(status=status)
     q = request.GET.get('q', '').strip()[:80]
@@ -63,7 +65,7 @@ def order_list(request):
             found |= Q(number=number_part)
         orders = orders.filter(found)
     from django.db.models import Count
-    counts = {r['status']: r['n'] for r in WorkOrder.objects.filter(workshop=request.workshop, **({'technician': request.user} if request.user.role == 'technician' else {})).values('status').annotate(n=Count('id'))}
+    counts = {r['status']: r['n'] for r in WorkOrder.objects.filter(workshop=request.workshop, **({'assignments__user': request.user} if request.user.role == 'technician' else {})).values('status').annotate(n=Count('id'))}
     tabs = [(code, label, counts.get(code, 0)) for code, label in WorkOrder.STATUSES]
     page, pager = paginate(request, orders)
     return render(request, 'workorders/list.html', {
@@ -83,6 +85,7 @@ def order_create(request):
         o.workshop = request.workshop
         o.customer = o.vehicle.customer
         o.save()
+        form.save_team(o)
         return redirect('orders:detail', pk=o.pk)
     return render(request, 'workorders/create.html', {'form': form, 'zones': ZONES_LIST})
 
@@ -115,13 +118,26 @@ def order_detail(request, pk):
         return render(request, 'workorders/detail_tech.html', {
             'order': o, 'moves': flow.allowed(o, request.user), 'next_step': NEXT_STEP.get(o.status), 'photos': photos,
             'photo_form': PhotoForm(), 'order_notes': o.notes.select_related('user'), 'inspections': inspection_context(o),
+            **team_context(o, request.user), 'my_items': o.items.filter(technician=request.user, approval='approved'),
             'selected_zones': [ZONE_LABELS[z] for z in o.zones if z in ZONE_LABELS]})
+    team = list(o.assignments.select_related('user'))
+    shares = o.labor_shares()
+    for a in team:
+        a.labor = shares.get(a.user_id, Decimal('0'))
+    on_team = {a.user_id for a in team}
+    items = list(o.items.select_related('part', 'technician'))
     return render(request, 'workorders/detail.html', {
         'order': o,
+        'team': team,
+        'team_open': o.status not in ('delivered', 'cancelled'),
+        'deletable': sum(1 for i in items if not o.is_locked or i.approval == 'pending'),
+        'suggestions': _suggestions(o, diagnosis),
+        'open_diagnosis': bool(diagnosis) and request.GET.get('diag') == '1',
         'moves': flow.allowed(o, request.user),
         'cancel_needs_reason': bool(getattr(o, 'invoice', None) or o.delivered_at),
-        'technicians': technicians(request.workshop),
-        'items': o.items.select_related('part'),
+        'technicians': technicians(request.workshop).exclude(pk__in=on_team),
+        'any_technicians': bool(on_team) or technicians(request.workshop).exists(),
+        'items': items,
         'item_form': ItemForm(workshop=request.workshop),
         'photo_form': PhotoForm(),
         'statuses': WorkOrder.STATUSES,
@@ -205,13 +221,52 @@ def item_delete(request, pk, item_pk):
     o = _order(request, pk)
     item = get_object_or_404(WorkOrderItem, pk=item_pk, order=o)
     if not o.is_locked or item.approval == 'pending':  # a pending extra can be withdrawn even on an approved order
-        use = getattr(item, 'package_use', None)
-        if use:  # giving the visit back to the customer's package
-            use.purchase.remaining += 1
-            use.purchase.save(update_fields=['remaining'])
-        audit(request, 'item_delete', f'#{o.number}', f'{item.description} × {item.quantity} @ {item.unit_price}')
-        item.delete()
+        _delete_item(request, o, item)
     return redirect('orders:detail', pk=o.pk)
+
+
+def _delete_item(request, order, item):
+    use = getattr(item, 'package_use', None)
+    if use:  # giving the visit back to the customer's package
+        use.purchase.refresh_from_db(fields=['remaining'])
+        use.purchase.remaining += 1
+        use.purchase.save(update_fields=['remaining'])
+    audit(request, 'item_delete', f'#{order.number}', f'{item.description} × {item.quantity} @ {item.unit_price}')
+    item.delete()
+
+
+@workshop_required(roles=STAFF)
+@require_POST
+def items_delete(request, pk):
+    """Delete the ticked quote lines in one go, under the same rule as deleting one line."""
+    o = _order(request, pk)
+    ids = [n for n in (whole(x) for x in request.POST.getlist('item')) if n]
+    locked = o.is_locked
+    rows = [i for i in o.items.filter(pk__in=ids) if not locked or i.approval == 'pending']
+    for item in rows:
+        _delete_item(request, o, item)
+    if rows:
+        messages.success(request, _('حُذف %(n)s بند.') % {'n': len(rows)})
+    else:
+        messages.error(request, _('حدد البنود المطلوب حذفها.'))
+    return redirect(reverse('orders:detail', args=[o.pk]) + '#quote')
+
+
+@workshop_required(roles=STAFF)
+@require_POST
+def item_technician(request, pk, item_pk):
+    """Who did one labour line (it decides whose commission that labour is)."""
+    o = _order(request, pk)
+    item = get_object_or_404(WorkOrderItem, pk=item_pk, order=o, kind='labor')
+    raw = request.POST.get('technician', '')
+    row = o.assignments.select_related('user').filter(user_id=whole(raw) or 0).first()
+    if o.status in ('delivered', 'cancelled') or (raw and not row):
+        messages.error(request, _('لا يمكن تغيير الفني لهذا الأمر.'))
+    else:
+        item.technician = row.user if row else None
+        item.save(update_fields=['technician'])
+        audit(request, 'order_assign', f'#{o.number}', f'{item.description} → {row.user.display_name() if row else "—"}')
+    return redirect(reverse('orders:detail', args=[o.pk]) + '#quote')
 
 
 @workshop_required(roles=STAFF)
@@ -318,6 +373,8 @@ def _apply_status(o, new, request=None, by=''):
         o.bay = None
         fields.append('bay')
     o.save(update_fields=fields)
+    if new in flow.BEFORE_APPROVAL + ('approved',) or (old == 'ready' and new == 'in_progress'):
+        o.assignments.update(done_at=None)   # the work is open again: nobody's part counts as finished
     if new == 'delivered':
         _on_delivered(o)
     elif new == 'cancelled':
@@ -340,6 +397,13 @@ def set_status(request, pk):
     if new in dict(WorkOrder.STATUSES) and new != o.status:
         reason = request.POST.get('reason', '').strip()[:200]
         flow.check(o, new, request.user, reason)
+        if new == 'ready' and request.user.role == 'technician':
+            # a shared car is ready only when every technician on it has finished their own part
+            o.assignments.filter(user=request.user, done_at__isnull=True).update(done_at=timezone.now())
+            if o.assignments.filter(done_at__isnull=True).exists():
+                audit(request, 'order_part_done', f'#{o.number}', request.user.display_name())
+                messages.success(request, _('سُجّل إنهاء جزئك. تصبح السيارة جاهزة عندما ينهي بقية الفنيين.'))
+                return back(request, o)
         if new == 'cancelled':
             o.cancel_reason = reason
             o.save(update_fields=['cancel_reason'])
@@ -416,7 +480,7 @@ def diagnose(request, pk):
         return redirect('orders:detail', pk=o.pk)
     Diagnosis.objects.create(order=o, result=result, model=usage.model, provider=usage.provider,
                              input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
-    return redirect('orders:detail', pk=o.pk)
+    return redirect(reverse('orders:detail', args=[o.pk]) + '?diag=1')
 
 
 @no_write_lock
@@ -436,33 +500,65 @@ def explain(request, pk):
         messages.error(request, str(e))
         return redirect('orders:detail', pk=o.pk)
     _record(request.workshop, 'explain', o, {'text': text}, usage)
-    return redirect('orders:detail', pk=o.pk)
+    return redirect(reverse('orders:detail', args=[o.pk]) + '?diag=1')
+
+
+def _suggestions(order, diagnosis):
+    """The diagnosis's suggested lines for the quote form: which are already on the quote, and the stock price if known."""
+    if not diagnosis:
+        return []
+    quoted = {fold(i.description) for i in order.items.all()}
+    stock = {fold(p.name): p for p in Part.objects.filter(workshop=order.workshop)}
+    rows = []
+    for idx, line in enumerate(diagnosis.result.get('suggested_items', [])):
+        part = stock.get(fold(line.get('description'))) if line.get('kind') == 'part' else None
+        rows.append({**line, 'idx': idx, 'quoted': fold(line.get('description')) in quoted, 'part': part})
+    return rows
 
 
 @workshop_required(roles=STAFF)
 @require_POST
 def apply_suggestions(request, pk, diag_pk):
-    """Add the ticked suggested lines to the quote, with prices the user typed."""
+    """Add the ticked suggested lines to the quote. Each needs a price, and a line already quoted is not added again;
+    when a price is missing nothing at all is added."""
     o = _order(request, pk)
     if o.is_locked:
         messages.error(request, _('لا يمكن تعديل البنود بعد موافقة العميل.'))
         return redirect('orders:detail', pk=o.pk)
     d = get_object_or_404(Diagnosis, pk=diag_pk, order=o)
-    suggested = d.result.get('suggested_items', [])
-    added = 0
+    rows = {str(r['idx']): r for r in _suggestions(o, d)}
+    chosen, missing, seen, repeated = [], [], set(), 0
     for idx in request.POST.getlist('pick'):
-        try:
-            s = suggested[int(idx)]
-            price = number(request.POST.get(f'price_{idx}') or '0')
-        except (ValueError, IndexError):
+        row = rows.get(idx)
+        if row is None:
             continue
+        key = fold(row['description'])
+        if row['quoted'] or key in seen:
+            repeated += 1
+            continue
+        seen.add(key)
+        raw = request.POST.get(f'price_{idx}', '').strip()
+        price = number(raw) if raw else None
         if price is None:
-            continue
-        WorkOrderItem.objects.create(order=o, kind=s['kind'], description=s['description'][:300],
-                                     quantity=Decimal(str(s['quantity'])), unit_price=price)
-        added += 1
-    messages.success(request, _('تمت إضافة %(n)s بند للعرض.') % {'n': added})
-    return redirect('orders:detail', pk=o.pk)
+            missing.append(row['description'])
+        else:
+            chosen.append((row, price))
+    if missing:
+        messages.error(request, _('لم يُضف شيء: اكتب سعراً صحيحاً للبنود: %(names)s') % {'names': '، '.join(missing)})
+        return redirect(reverse('orders:detail', args=[o.pk]) + '?diag=1')
+    for row, price in chosen:
+        part = row['part']
+        WorkOrderItem.objects.create(order=o, kind=row['kind'], description=row['description'][:300],
+                                     quantity=Decimal(str(row['quantity'])), unit_price=price,
+                                     part=part, unit_cost=part.cost if part else 0)
+        audit(request, 'item_add', f'#{o.number}', f"{row['description']} × {row['quantity']} @ {price}")
+    if chosen:
+        messages.success(request, _('تمت إضافة %(n)s بند للعرض.') % {'n': len(chosen)})
+    elif repeated:
+        messages.info(request, _('البنود المحددة مضافة للعرض من قبل.'))
+    else:
+        messages.error(request, _('حدد البنود المطلوب إضافتها.'))
+    return redirect(reverse('orders:detail', args=[o.pk]) + '#quote')
 
 
 @workshop_required
@@ -554,7 +650,8 @@ def _vehicle_by_plate(workshop, plate):
 def _vehicle_json(v):
     last = v.orders.order_by('-created_at').first()
     return {'found': True, 'make': v.make, 'model': v.model, 'year': v.year or '',
-            'customer_name': v.customer.name, 'customer_phone': v.customer.phone,
+            'customer_id': v.customer_id, 'customer_name': v.customer.name, 'customer_phone': v.customer.phone,
+            'customer_qid': v.customer.qid,
             'last_visit': f'{last.created_at:%Y-%m-%d}' if last else '', 'last_odometer': last.odometer if last else ''}
 
 
@@ -585,6 +682,13 @@ def quick_plate(request):
     return JsonResponse(out)
 
 
+def _quick_context(post, workshop=None):
+    # the «someone else with the same name» box is offered only when the typed name is registered
+    twin = bool(workshop and not post.get('customer_id') and matching.by_name(workshop, post.get('customer_name')))
+    return {'post': post, 'twin_name': twin, 'ai_enabled': ai.is_enabled(), 'ai_vision': ai.vision_enabled(),
+            'plate_styles': PlateStyle.objects.filter(is_active=True)}
+
+
 @no_write_lock
 @workshop_required(roles=STAFF)
 def quick_reception(request):
@@ -600,21 +704,44 @@ def quick_reception(request):
             error = _('اكتب رقم اللوحة أو صوّرها.')
         elif not complaint:
             error = _('اكتب شكوى العميل (يمكنك الإملاء بالصوت).')
-        elif not vehicle and not (p.get('customer_name', '').strip() and p.get('customer_phone', '').strip()):
-            error = _('سيارة جديدة: أدخل اسم العميل وهاتفه.')
+        qid = matching.clean_qid(p.get('customer_qid'))
+        if not error and qid is None:
+            error = _('الرقم الشخصي أرقام فقط (من %(a)s إلى %(b)s خانة).') % {'a': matching.QID_MIN, 'b': matching.QID_MAX}
+        owner, note = None, ''
+        if not error and not vehicle:
+            owner, error, note = matching.resolve(
+                request.workshop, name=p.get('customer_name', '').strip()[:200], phone=p.get('customer_phone', '').strip()[:30],
+                qid=qid, customer_id=whole(p.get('customer_id')), confirmed_new=bool(p.get('new_customer')))
+        elif not error and qid and not vehicle.customer.qid:
+            holder = matching.by_qid(request.workshop, qid, exclude=vehicle.customer_id)
+            if holder:
+                error = _('هذا الرقم الشخصي مسجل للعميل «%(n)s».') % {'n': holder.name}
         if error:
             messages.error(request, error)
-            return render(request, 'workorders/quick.html', {'post': p, 'ai_enabled': ai.is_enabled(), 'ai_vision': ai.vision_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
+            return render(request, 'workorders/quick.html', _quick_context(p, request.workshop))
         with transaction.atomic():
             lock_workshop(request.workshop.pk)   # numbering and the customer / car lookup, not the AI call below
             vehicle = _vehicle_by_plate(request.workshop, plate)
             if not vehicle:
-                phone = p['customer_phone'].strip()
-                customer = (Customer.objects.filter(workshop=request.workshop, phone=phone).first()
-                            or Customer.objects.create(
-                                workshop=request.workshop, name=p['customer_name'].strip(), phone=phone,
-                                language=p.get('customer_language') if p.get('customer_language') in customer_lang.CODES
-                                else customer_lang.DEFAULT))
+                if not owner:   # looked up again under the lock: the same new customer may just have been saved
+                    owner, error, note = matching.resolve(
+                        request.workshop, name=p.get('customer_name', '').strip()[:200], phone=p.get('customer_phone', '').strip()[:30],
+                        qid=qid, confirmed_new=bool(p.get('new_customer')))
+                    if error:
+                        messages.error(request, error)
+                        return render(request, 'workorders/quick.html', _quick_context(p, request.workshop))
+                customer = owner or Customer.objects.create(
+                    workshop=request.workshop, name=p['customer_name'].strip()[:200], phone=p['customer_phone'].strip()[:30], qid=qid,
+                    language=p.get('customer_language') if p.get('customer_language') in customer_lang.CODES
+                    else customer_lang.DEFAULT)
+                if note:
+                    messages.info(request, note)
+            else:
+                customer = vehicle.customer
+            if qid and not customer.qid:
+                customer.qid = qid
+                customer.save(update_fields=['qid'])
+            if not vehicle:
                 year = whole(p.get('year'), minimum=1900, maximum=2100)
                 vehicle = Vehicle.objects.create(workshop=request.workshop, customer=customer, plate=plate, plate_style=PlateStyle.objects.filter(pk=p.get('plate_style') or 0, is_active=True).first(),
                                                  make=p.get('make', '').strip()[:50], model=p.get('model', '').strip()[:50], year=year)
@@ -630,7 +757,7 @@ def quick_reception(request):
             except ai.DiagnosisError as e:
                 messages.error(request, _('تم فتح الأمر، لكن التشخيص تعذّر: %(e)s') % {'e': e})
         return redirect('orders:detail', pk=order.pk)
-    return render(request, 'workorders/quick.html', {'post': {}, 'ai_enabled': ai.is_enabled(), 'ai_vision': ai.vision_enabled(), 'plate_styles': PlateStyle.objects.filter(is_active=True)})
+    return render(request, 'workorders/quick.html', _quick_context({}))
 
 
 # ── Live bay board ──────────────────────────────────────────────────
@@ -639,9 +766,9 @@ def bays_board(request):
     ws = request.workshop
     bays = list(Bay.objects.filter(workshop=ws))
     on_floor = (WorkOrder.objects.filter(workshop=ws).exclude(status__in=('delivered', 'cancelled'))
-                .select_related('vehicle', 'customer', 'technician'))
+                .select_related('vehicle', 'customer').prefetch_related('assignments__user'))
     if request.user.role == 'technician':
-        on_floor = on_floor.filter(technician=request.user)
+        on_floor = on_floor.filter(assignments__user=request.user)
     by_bay = {o.bay_id: o for o in on_floor if o.bay_id}
     queue = [o for o in on_floor if not o.bay_id and o.status != 'ready']
     ready = [o for o in on_floor if not o.bay_id and o.status == 'ready']

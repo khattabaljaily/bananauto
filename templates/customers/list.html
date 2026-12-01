@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "العملاء" %}</h1><div class="sub">{{ customers|length }} {% translate "عميل" %}</div></div><div class="inline"><a class="btn sec" href="{% url 'customers:packages' %}">{% translate "الباقات" %}</a><a class="btn" href="{% url 'customers:create' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "عميل جديد" %}</a></div></div>
-<form method="get" class="card tight"><input name="q" value="{{ q }}" placeholder="{% translate "بحث بالاسم أو الهاتف أو رقم اللوحة" %}"></form>
+<form method="get" class="card tight"><input name="q" value="{{ q }}" placeholder="{% translate "بحث بالاسم أو الهاتف أو الرقم الشخصي أو رقم اللوحة" %}"></form>
 <div class="card"><table class="dt"><thead><tr><th data-m="title">{% translate "الاسم" %}</th><th>{% translate "الهاتف" %}</th><th></th></tr></thead><tbody>
 {% for c in customers %}<tr><td><b>{{ c.name }}</b></td><td dir="ltr" style="text-align:end"><bdi dir="ltr">{{ c.phone }}</bdi></td><td style="text-align:end"><a class="btn sm sec" href="{% url 'customers:detail' c.pk %}">{% translate "فتح" %}</a></td></tr>
 {% empty %}<tr><td colspan="3" class="empty">{% translate "لا يوجد عملاء." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

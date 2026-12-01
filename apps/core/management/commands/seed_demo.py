@@ -18,7 +18,7 @@ from apps.billing.models import Invoice, Payment
 from apps.core.models import PlateStyle
 from apps.customers.models import BookingRequest, Customer, Vehicle
 from apps.inventory.models import Part, move_stock
-from apps.workorders.models import Bay, WorkOrder, WorkOrderItem
+from apps.workorders.models import Bay, OrderTechnician, WorkOrder, WorkOrderItem
 
 CUSTOMERS = [
     'ناصر الهاجري', 'سالم المري', 'محمد الكعبي', 'خالد النعيمي', 'يوسف العبدالله', 'عمر السويدي', 'حمد الكواري',
@@ -109,7 +109,8 @@ class Command(BaseCommand):
             text, zones = random.choice(COMPLAINTS)
             created = now - timedelta(days=days_ago, hours=random.randint(0, 6), minutes=random.randint(0, 59))
             o = WorkOrder.objects.create(workshop=ws, customer=v.customer, vehicle=v, status=status, complaint=text, zones=zones,
-                                         odometer=random.randint(20000, 240000), technician=random.choice(techs))
+                                         odometer=random.randint(20000, 240000))
+            OrderTechnician.objects.create(order=o, user=random.choice(techs))
             WorkOrder.objects.filter(pk=o.pk).update(created_at=created)
             for desc, price in random.sample(LABOR, random.randint(1, 2)):
                 WorkOrderItem.objects.create(order=o, kind='labor', description=desc, quantity=1, unit_price=price)

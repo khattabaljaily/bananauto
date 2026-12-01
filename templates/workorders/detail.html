@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}{% load wa %}{% block title %}{% translate "أمر" %} #{{ order.number }}{% endblock %}{% block content %}
+{% extends "base.html" %}{% load i18n l10n static %}{% load wa %}{% block title %}{% translate "أمر" %} #{{ order.number }}{% endblock %}{% block content %}
 <div class="pagehead ohead"><div class="ohead-id">{% include "_plate.html" with p=order.vehicle.plate s=order.vehicle.plate_style size="lg" %}
 <div class="ohead-t"><h1>{% translate "أمر شغل" %} #{{ order.number }}</h1><div class="sub">{{ order.vehicle.make }} {{ order.vehicle.model }} {{ order.vehicle.year|default:"" }} · <span class="badge {{ order.status }}">{{ order.get_status_display }}</span></div></div></div>
 <div class="inline noprint">{% if user.role != 'technician' %}<a class="btn sec" href="{% url 'customers:vehicle_detail' order.vehicle.pk %}">{% translate "سجل السيارة" %}</a>{% endif %}{% if invoice %}<a class="btn" href="{% url 'invoices:detail' invoice.pk %}"><svg class="ico"><use href="#i-file"/></svg>{% translate "الفاتورة" %} #{{ invoice.number }}</a>
@@ -16,12 +16,18 @@
 <p class="muted" style="margin:0 0 6px">{% translate "قد تكون هذه الزيارة عودة على عمل مضمون، راجع البنود قبل التسعير:" %}</p>
 {% for w, ends in warranties %}<div class="row" style="padding:4px 0"><span>{{ w.description }} <span class="muted">· #{{ w.order.number }}</span></span><b>{% translate "حتى" %} {{ ends|date:"Y-m-d" }}</b></div>{% endfor %}</div>{% endif %}
 <div class="split"><div>
-{# ── AI diagnosis ── #}
-<div class="aipanel noprint"><div class="row"><h2><svg class="ico"><use href="#i-spark"/></svg>{% translate "التشخيص الذكي المبدئي" %}</h2>
-{% if ai_enabled %}<form method="post" action="{% url 'orders:diagnose' order.pk %}">{% csrf_token %}<button class="btn ai sm"><svg class="ico"><use href="#i-spark"/></svg>{% if diagnosis %}{% translate "إعادة التشخيص" %}{% else %}{% translate "شخّص العطل" %}{% endif %}</button></form>{% endif %}</div>
+{# ── AI diagnosis: a short card here, the full result in a window ── #}
+<div class="aipanel aimini noprint"><div class="row"><h2><svg class="ico"><use href="#i-spark"/></svg>{% translate "التشخيص الذكي المبدئي" %}</h2>
+<span class="aiacts">{% if diagnosis %}<button type="button" class="btn sm" data-open-dialog="diagdlg">{% translate "عرض النتيجة" %}</button>{% endif %}
+{% if ai_enabled %}<form method="post" action="{% url 'orders:diagnose' order.pk %}">{% csrf_token %}<button class="btn ai sm"><svg class="ico"><use href="#i-spark"/></svg>{% if diagnosis %}{% translate "إعادة التشخيص" %}{% else %}{% translate "شخّص العطل" %}{% endif %}</button></form>{% endif %}</span></div>
 {% if not ai_enabled %}<p class="muted">{% translate "التشخيص الذكي غير متاح حالياً. تواصل مع بنان لتفعيله." %}</p>{% endif %}
 {% if not diagnosis and ai_enabled %}<p class="muted">{% translate "اضغط «شخّص العطل» ليحلل الذكاء الاصطناعي الشكوى وبيانات السيارة وتاريخها ويقترح الأسباب والفحوصات." %}</p>{% endif %}
-{% if diagnosis %}{% with r=diagnosis.result %}
+{% if diagnosis %}{% with r=diagnosis.result %}<button type="button" class="sev aisum {{ r.severity }}" data-open-dialog="diagdlg"><svg class="ico">{% if r.severity == 'stop_driving' %}<use href="#i-stop"/>{% elif r.severity == 'caution' %}<use href="#i-alert"/>{% else %}<use href="#i-shieldok"/>{% endif %}</svg>
+<span><b>{% if r.severity == 'stop_driving' %}{% translate "لا تقد السيارة" %}{% elif r.severity == 'caution' %}{% translate "يُصلح قريباً" %}{% else %}{% translate "آمن للقيادة" %}{% endif %}{% if r.causes %} · {{ r.causes.0.name }}{% endif %}</b><span class="clip">{{ r.summary }}</span></span></button>{% endwith %}{% endif %}</div>
+
+{% if diagnosis %}{% with r=diagnosis.result %}<dialog class="sheet noprint" id="diagdlg" aria-labelledby="diag-title"{% if open_diagnosis %} data-open-now{% endif %}>
+<div class="sheet-head"><h2 id="diag-title"><svg class="ico"><use href="#i-spark"/></svg>{% translate "التشخيص الذكي المبدئي" %}</h2><button type="button" class="iconx" data-close-dialog aria-label="{% translate "إغلاق" %}">×</button></div>
+<div class="sheet-body aibody">
 <div class="sev {{ r.severity }}"><svg class="ico">{% if r.severity == 'stop_driving' %}<use href="#i-stop"/>{% elif r.severity == 'caution' %}<use href="#i-alert"/>{% else %}<use href="#i-shieldok"/>{% endif %}</svg>
 <div><b>{% if r.severity == 'stop_driving' %}{% translate "لا تقد السيارة" %}{% elif r.severity == 'caution' %}{% translate "يُصلح قريباً" %}{% else %}{% translate "آمن للقيادة" %}{% endif %}</b><span>{{ r.severity_reason }}</span></div></div>
 <p>{{ r.summary }}</p>
@@ -29,19 +35,23 @@
 <h3>{% translate "الأسباب المحتملة" %}</h3>
 {% for c in r.causes %}<div class="cause {{ c.likelihood }}"><div class="row"><b>{{ forloop.counter }}. {{ c.name }}</b><span class="badge">{% if c.likelihood == 'high' %}{% translate "احتمال مرتفع" %}{% elif c.likelihood == 'medium' %}{% translate "احتمال متوسط" %}{% else %}{% translate "احتمال ضعيف" %}{% endif %}</span></div>
 <div class="meter"><i></i></div><div class="muted">{{ c.reasoning }}</div><ul>{% for k in c.checks %}<li>{{ k }}</li>{% endfor %}</ul></div>{% endfor %}
-{% if r.suggested_items and not order.is_locked %}<h3>{% translate "بنود مقترحة للعرض" %}</h3>
-<form method="post" action="{% url 'orders:apply_suggestions' order.pk diagnosis.pk %}">{% csrf_token %}
-{% for s in r.suggested_items %}<div class="inline" style="margin-bottom:8px"><label style="flex:3;font-weight:500;margin:0"><input type="checkbox" name="pick" value="{{ forloop.counter0 }}" checked> {{ s.description }} <span class="kind {{ s.kind }}">{% if s.kind == 'part' %}{% translate "قطعة" %}{% else %}{% translate "أجور" %}{% endif %} × {{ s.quantity }}</span></label>
-<input type="number" step="0.01" min="0" name="price_{{ forloop.counter0 }}" placeholder="{% translate "السعر" %}"></div>{% endfor %}
-<button class="btn sm"><svg class="ico"><use href="#i-plus"/></svg>{% translate "أضف المحدد للعرض" %}</button></form>{% endif %}
+{% if suggestions and not order.is_locked %}<h3>{% translate "بنود مقترحة للعرض" %}</h3>
+<form method="post" action="{% url 'orders:apply_suggestions' order.pk diagnosis.pk %}" data-suggest-form data-none="{% translate "حدد بنداً واحداً على الأقل." %}">{% csrf_token %}
+<p class="muted">{% translate "حدد ما تريده واكتب سعر كل بند. المضاف من قبل لا يتكرر." %}</p>
+{% for s in suggestions %}<div class="sugrow{% if s.quoted %} done{% endif %}">{% if s.quoted %}<span class="sugname">{{ s.description }} <span class="kind {{ s.kind }}">{% if s.kind == 'part' %}{% translate "قطعة" %}{% else %}{% translate "أجور" %}{% endif %} × {{ s.quantity }}</span></span><span class="fdone"><svg class="ico"><use href="#i-check"/></svg>{% translate "مضاف للعرض" %}</span>
+{% else %}<label class="sugname"><input type="checkbox" name="pick" value="{{ s.idx }}"> <span>{{ s.description }} <span class="kind {{ s.kind }}">{% if s.kind == 'part' %}{% translate "قطعة" %}{% else %}{% translate "أجور" %}{% endif %} × {{ s.quantity }}</span>{% if s.part %} <span class="muted">· {% translate "سعر المخزن" %}</span>{% endif %}</span></label>
+<input type="number" step="0.01" min="0" inputmode="decimal" name="price_{{ s.idx }}" {% if s.part %}value="{{ s.part.price|unlocalize }}"{% endif %} placeholder="{% translate "سعر الوحدة" %}" aria-label="{% translate "سعر الوحدة" %}: {{ s.description }}">{% endif %}</div>{% endfor %}
+<div class="sugbar"><label><input type="checkbox" data-pick-all> {% translate "تحديد الكل" %}</label><button class="btn sm"><svg class="ico"><use href="#i-plus"/></svg>{% translate "أضف المحدد للعرض" %}</button></div></form>{% endif %}
 <div style="margin-top:14px"><form method="post" action="{% url 'orders:explain' order.pk %}">{% csrf_token %}<button class="btn sec sm"><svg class="ico"><use href="#i-chat"/></svg>{% translate "اكتب شرحاً للعميل" %}</button></form></div>
 {% if explain %}<div class="wabox">{{ explain.result.text }}</div>{% wa order.customer.phone explain.result.text as wa_explain %}<a class="btn wa sm" href="{{ wa_explain }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "إرسال للعميل على واتساب" %}</a>{% endif %}
 <p class="muted" style="margin:14px 0 0;font-size:.8rem">{% translate "تشخيص مبدئي بالذكاء الاصطناعي — يتطلب فحص الفني قبل الاعتماد." %}</p>
-{% endwith %}{% endif %}</div>
+</div></dialog>{% endwith %}{% endif %}
 
 {# ── quote ── #}
 <div class="card" id="quote"><h2>{% translate "بنود العرض / الأعمال" %}</h2>
-{% for i in items %}<div class="itemrow" {% if i.approval != 'approved' %}style="opacity:.62"{% endif %}><div class="ir-main"><span class="kind {{ i.kind }}">{{ i.get_kind_display }}</span><span class="ir-desc">{{ i.description }}{% if i.approval == 'pending' %} <span class="badge received">{% translate "بانتظار موافقة العميل" %}</span>{% elif i.approval == 'declined' %} <span class="badge cancelled">{% translate "رفضه العميل" %}</span>{% endif %}{% if i.warranty_days %} <span class="muted">· {% translate "ضمان" %} {{ i.warranty_days }} {% translate "يوم" %}</span>{% endif %}{% if i.part %} <span class="muted">({% translate "مخزن)" %}</span>{% endif %}</span></div>
+{% if deletable > 1 %}<form method="post" id="bulkdel" action="{% url 'orders:items_delete' order.pk %}" class="bulkbar noprint" data-danger data-confirm-title="{% translate "حذف البنود المحددة" as t %}{{ t|force_escape }}" data-confirm-ok="{% translate "حذف" as t %}{{ t|force_escape }}" data-confirm="" data-question="{% translate "سيُحذف عدد {n} من البنود." as t %}{{ t|force_escape }}">{% csrf_token %}<label><input type="checkbox" data-check-all="bulkdel"> {% translate "تحديد الكل" %}</label><button class="btn danger sm" data-bulk-button disabled>{% translate "حذف المحدد" %} <span data-bulk-count></span></button></form>{% endif %}
+{% for i in items %}<div class="itemrow" {% if i.approval != 'approved' %}style="opacity:.62"{% endif %}><div class="ir-main">{% if deletable > 1 %}{% if not order.is_locked or i.approval == 'pending' %}<input type="checkbox" class="rowpick noprint" name="item" value="{{ i.pk }}" form="bulkdel" aria-label="{% translate "تحديد" %}: {{ i.description }}">{% endif %}{% endif %}<span class="kind {{ i.kind }}">{{ i.get_kind_display }}</span><span class="ir-desc">{{ i.description }}{% if i.approval == 'pending' %} <span class="badge received">{% translate "بانتظار موافقة العميل" %}</span>{% elif i.approval == 'declined' %} <span class="badge cancelled">{% translate "رفضه العميل" %}</span>{% endif %}{% if i.warranty_days %} <span class="muted">· {% translate "ضمان" %} {{ i.warranty_days }} {% translate "يوم" %}</span>{% endif %}{% if i.part %} <span class="muted">({% translate "مخزن)" %}</span>{% endif %}</span>
+{% if i.kind == 'labor' %}{% if team_open and team|length > 1 %}<form method="post" action="{% url 'orders:item_technician' order.pk i.pk %}" class="whof noprint">{% csrf_token %}<select name="technician" data-autosubmit-select aria-label="{% translate "الفني المنفّذ" %}: {{ i.description }}"><option value="">{% translate "مشترك بين الفنيين" %}</option>{% for a in team %}<option value="{{ a.user_id }}" {% if a.user_id == i.technician_id %}selected{% endif %}>{{ a.user.display_name }}</option>{% endfor %}</select></form>{% elif i.technician %}<span class="muted whoname">· {{ i.technician.display_name }}</span>{% endif %}{% endif %}</div>
 <span class="ir-calc muted" title="{% translate "الكمية × سعر الوحدة" %}"><bdi dir="ltr">{{ i.quantity|floatformat:"-2" }} × {{ i.unit_price|money }}</bdi></span><b class="ir-tot">{{ i.total|money }}</b>
 <span class="ir-act">{% if not order.is_locked or i.approval == 'pending' %}<form method="post" action="{% url 'orders:item_delete' order.pk i.pk %}">{% csrf_token %}<button class="btn danger sm">{% translate "حذف" %}</button></form>{% endif %}</span></div>
 {% empty %}<div class="empty"><svg class="ico"><use href="#i-file"/></svg>{% translate "لا توجد بنود بعد." %}</div>{% endfor %}
@@ -99,10 +109,18 @@
 {% if zone_chips %}<div class="zonechips">{% for label, lv in zone_chips %}<span class="zonechip {{ lv }}">{{ label }}</span>{% endfor %}</div><p class="muted" style="font-size:.76rem;margin:6px 0 0">{% translate "الذهبي: نتيجة التشخيص الذكي (الأغمق" %} = {% translate "الأرجح)" %} · {% translate "الإطار الكحلي: ما حدده المستقبِل" %}</p>{% endif %}
 <button class="btn sec sm block" style="margin-top:10px">{% translate "حفظ المناطق" %}</button></form></div>
 <div class="card"><h2>{% translate "العميل" %}</h2><dl class="kv"><dt>{% translate "الاسم" %}</dt><dd><a href="{% url 'customers:detail' order.customer.pk %}">{{ order.customer.name }}</a></dd><dt>{% translate "الهاتف" %}</dt><dd dir="ltr" style="text-align:end"><bdi dir="ltr">{{ order.customer.phone }}</bdi></dd>
-{% if order.odometer %}<dt>{% translate "العداد" %}</dt><dd>{{ order.odometer }} {% translate "كم" %}</dd>{% endif %}{% if order.technician and user.role == 'technician' or order.technician and order.status == 'delivered' or order.technician and order.status == 'cancelled' %}<dt>{% translate "الفني" %}</dt><dd>{{ order.technician.display_name }}</dd>{% endif %}</dl>
-{% if user.role != 'technician' and order.status != 'delivered' and order.status != 'cancelled' %}<form method="post" action="{% url 'orders:assign' order.pk %}" class="assignf noprint">{% csrf_token %}<label for="asg">{% translate "الفني المسؤول" %}</label>
-{% if technicians %}<span><select name="technician" id="asg"><option value="">{% translate "بدون فني" %}</option>{% for t in technicians %}<option value="{{ t.pk }}" {% if t.pk == order.technician_id %}selected{% endif %}>{{ t.display_name }}</option>{% endfor %}</select><button class="btn sm">{% translate "إسناد" %}</button></span>
-{% else %}<small class="muted">{% translate "لا يوجد فنيون بعد." %}{% if user.role == 'owner' %} <a href="{% url 'payroll:technician_new' %}">{% translate "فني جديد" %}</a>{% endif %}</small>{% endif %}</form>{% endif %}
+{% if order.odometer %}<dt>{% translate "العداد" %}</dt><dd>{{ order.odometer }} {% translate "كم" %}</dd>{% endif %}</dl>
+<div class="team" id="team"><h3>{% translate "الفنيون" %}</h3>
+{% for a in team %}<div class="teamrow"><div><b>{{ a.user.display_name }}</b>{% if a.task %} <span class="badge received">{{ a.task }}</span>{% endif %}{% if a.done_at %} <span class="badge ready">{% translate "أنهى جزءه" %}</span>{% endif %}
+<small class="muted">{% translate "أجوره في هذا الأمر" %}: {{ a.labor|money }}</small></div>
+{% if team_open %}<form method="post" action="{% url 'orders:unassign' order.pk a.user_id %}" class="noprint">{% csrf_token %}<button class="iconx" title="{% translate "إزالة من الأمر" %}" aria-label="{% translate "إزالة من الأمر" %}: {{ a.user.display_name }}">×</button></form>{% endif %}</div>
+{% empty %}<p class="muted" style="margin:0 0 6px">{% translate "بدون فني" %}</p>{% endfor %}
+{% if team_open %}{% if technicians %}<form method="post" action="{% url 'orders:assign' order.pk %}" class="assignf noprint">{% csrf_token %}<label for="asg">{% translate "إضافة فني" %}</label>
+<select name="technician" id="asg" required><option value="">{% translate "اختر الفني" %}</option>{% for t in technicians %}<option value="{{ t.pk }}">{{ t.display_name }}</option>{% endfor %}</select>
+<span><input name="task" maxlength="60" list="tasklist" placeholder="{% translate "الجزء المسؤول عنه (اختياري)" %}" aria-label="{% translate "الجزء المسؤول عنه" %}"><button class="btn sm">{% translate "إسناد" %}</button></span>
+<datalist id="tasklist"><option value="{% translate "ميكانيكا" %}"><option value="{% translate "كهرباء" %}"><option value="{% translate "تكييف" %}"><option value="{% translate "سمكرة ودهان" %}"><option value="{% translate "إطارات وتعليق" %}"></datalist></form>
+{% elif not any_technicians %}<small class="muted">{% translate "لا يوجد فنيون بعد." %}{% if user.role == 'owner' %} <a href="{% url 'payroll:technician_new' %}">{% translate "فني جديد" %}</a>{% endif %}</small>{% endif %}{% endif %}
+{% if team|length > 1 %}<small class="muted noprint">{% translate "أجرة البند المحدد لفني تُحسب له، والمشتركة تُقسم بالتساوي." %}</small>{% endif %}</div>
 <h3>{% translate "الشكوى" %}</h3><p style="margin:0">{{ order.complaint }}</p></div>
 {% if packages and order.status != 'delivered' and not order.is_locked %}<div class="card noprint"><h2>{% translate "باقات العميل" %}</h2>
 {% for p in packages %}<div class="row" style="padding:6px 0"><span>{{ p.package.name }} <span class="muted">· {{ p.remaining }} {% translate "متبقية" %}</span></span>
@@ -111,4 +129,5 @@
 <div class="card noprint"><h2>{% translate "التواصل مع العميل" %}</h2>
 {% wa order.customer.phone wa_status_text as wa_status %}<a class="btn wa block" href="{{ wa_status }}" target="_blank" rel="noopener"><svg class="ico"><use href="#i-send"/></svg>{% translate "إرسال الحالة على واتساب" %}</a>
 <p class="muted" style="font-size:.82rem;margin:12px 0 4px">{% translate "رابط متابعة العميل:" %}</p><a href="{{ track_url }}" style="word-break:break-all;font-size:.85rem">{{ track_url }}</a></div>
-</aside></div>{% endblock %}
+</aside></div>
+<script src="{% static 'js/orderpage.js' %}" defer></script>{% endblock %}

@@ -1,5 +1,5 @@
 import uuid
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 
 from django.conf import settings
 from django.db import models
@@ -40,8 +40,8 @@ class WorkOrder(WorkshopOwned):
     odometer = models.PositiveIntegerField(_('قراءة العداد (كم)'), null=True, blank=True)
     complaint = models.TextField(_('شكوى العميل'))
     status = models.CharField(_('الحالة'), max_length=12, choices=STATUSES, default='received')
-    technician = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
-                                   on_delete=models.SET_NULL, related_name='+', verbose_name=_('الفني'))
+    technicians = models.ManyToManyField(settings.AUTH_USER_MODEL, through='workorders.OrderTechnician', blank=True,
+                                         related_name='+', verbose_name=_('الفنيون'))
     token = models.CharField(max_length=32, unique=True, default=new_token, editable=False)
     stock_deducted = models.BooleanField(default=False, editable=False)
     zones = models.JSONField(_('مناطق العطل'), default=list, blank=True)
@@ -84,6 +84,31 @@ class WorkOrder(WorkshopOwned):
         return [i for i in self.items.all() if i.approval == 'pending']
 
     @property
+    def technician_names(self):
+        return '، '.join(a.user.display_name() for a in self.assignments.all())
+
+    def labor_shares(self):
+        """{technician id: the approved labour credited to them}. A labour line goes to the technician who did it;
+        the lines nobody is named on are shared equally between the order's technicians (spare cents to the first)."""
+        shares, loose = {}, Decimal('0')
+        for i in self.billable_items:
+            if i.kind != 'labor':
+                continue
+            if i.technician_id:
+                shares[i.technician_id] = shares.get(i.technician_id, Decimal('0')) + i.total
+            else:
+                loose += i.total
+        team = [a.user_id for a in self.assignments.all()]
+        if team and loose:
+            cent = Decimal('0.01')
+            loose = loose.quantize(cent)
+            each = (loose / len(team)).quantize(cent, rounding=ROUND_DOWN)
+            spare = int((loose - each * len(team)) / cent)
+            for n, uid in enumerate(team):
+                shares[uid] = shares.get(uid, Decimal('0')) + each + (cent if n < spare else 0)
+        return shares
+
+    @property
     def is_locked(self):
         """Items can't change once the customer approved, the car was delivered or an invoice exists."""
         from apps.billing.models import Invoice
@@ -117,10 +142,32 @@ class WorkOrderItem(models.Model):
     # the check-in inspection point this line was quoted from, so the same fault is not quoted twice
     finding = models.CharField(max_length=40, blank=True, editable=False)
     photo = models.ForeignKey('workorders.OrderPhoto', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    # who did this labour line, when the order has more than one technician
+    technician = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='+', verbose_name=_('الفني المنفّذ'))
 
     @property
     def total(self):
         return self.quantity * self.unit_price
+
+
+class OrderTechnician(models.Model):
+    """One technician on a work order, with the part of the job that is theirs (electrical, mechanical …)."""
+    order = models.ForeignKey(WorkOrder, on_delete=models.CASCADE, related_name='assignments')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='assignments')
+    task = models.CharField(_('الجزء المسؤول عنه'), max_length=60, blank=True)
+    done_at = models.DateTimeField(null=True, blank=True, editable=False)   # their own part is finished
+
+    class Meta:
+        ordering = ['id']
+        unique_together = ('order', 'user')
+
+
+def release_technician(user):
+    """Take a person off every open order, so those jobs are seen and given to someone else. Finished orders keep them."""
+    closed = ('delivered', 'cancelled')
+    WorkOrderItem.objects.filter(technician=user).exclude(order__status__in=closed).update(technician=None)
+    OrderTechnician.objects.filter(user=user).exclude(order__status__in=closed).delete()
 
 
 class Diagnosis(models.Model):

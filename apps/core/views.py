@@ -41,7 +41,7 @@ def dashboard(request):
     ws = request.workshop
     orders = WorkOrder.objects.filter(workshop=ws)
     if request.user.role == 'technician':
-        orders = orders.filter(technician=request.user)
+        orders = orders.filter(assignments__user=request.user)
     today = timezone.localdate()
     now = timezone.now()
     tech = request.user.role == 'technician'
@@ -170,7 +170,7 @@ def search(request):
         cond = Q(vehicle__plate__icontains=q) | Q(customer__name__icontains=q) | Q(customer__phone__icontains=q)
         if q.isdigit():
             cond |= Q(number=int(q))
-        mine = {'technician': request.user} if request.user.role == 'technician' else {}
+        mine = {'assignments__user': request.user} if request.user.role == 'technician' else {}
         orders = (_Order.objects.filter(workshop=ws, **mine).filter(cond).select_related('vehicle', 'customer')
                   .order_by('-created_at')[:6])
         items = [{'title': f'#{o.number} · {o.vehicle.plate}', 'sub': o.get_status_display() if mine else f'{o.customer.name} · {o.get_status_display()}',

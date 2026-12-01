@@ -14,6 +14,11 @@ from apps.customers.models import BookingRequest, Customer, Vehicle
 from apps.roadside.models import ValetRequest
 from apps.workorders.models import InsuranceClaim, Inspection, ServiceRating, Signature, WorkOrder
 from apps.workorders.tests import make_shop
+from apps.workorders.models import OrderTechnician
+
+
+def team(order):
+    return list(order.assignments.values_list('user_id', flat=True))
 
 
 def png_data_url():
@@ -282,8 +287,7 @@ class TechnicianTests(TestCase):
         r = self.client.get(reverse('orders:mine'))
         self.assertContains(r, 'استلم هذا الأمر')
         self.client.post(reverse('orders:take', args=[self.o.pk]), {'next': 'mine'})
-        self.o.refresh_from_db()
-        self.assertEqual(self.o.technician, self.tech)
+        self.assertEqual(team(self.o), [self.tech.pk])
         r = self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': 'وجدت تسريب زيت', 'next': 'mine'})
         self.assertRedirects(r, reverse('orders:mine'))
         self.assertContains(self.client.get(reverse('orders:mine')), 'وجدت تسريب زيت')
@@ -307,29 +311,24 @@ class TechnicianTests(TestCase):
         page = self.client.get(reverse('orders:detail', args=[self.o.pk]))
         self.assertEqual(list(page.context['technicians']), [self.tech])
         self.client.post(url, {'technician': self.tech.pk})
-        self.o.refresh_from_db()
-        self.assertEqual(self.o.technician, self.tech)
+        self.assertEqual(team(self.o), [self.tech.pk])
         self.client.post(url, {'technician': desk.pk})          # only technicians can be assigned
-        self.o.refresh_from_db()
-        self.assertEqual(self.o.technician, self.tech)
-        self.client.post(url, {'technician': ''})
-        self.o.refresh_from_db()
-        self.assertIsNone(self.o.technician)
+        self.assertEqual(team(self.o), [self.tech.pk])
+        self.client.post(reverse('orders:unassign', args=[self.o.pk, self.tech.pk]))
+        self.assertEqual(team(self.o), [])
         self.client.login(username='tech', password='pass123')
         self.assertEqual(self.client.post(url, {'technician': self.tech.pk}).status_code, 403)
 
     def test_empty_note_rejected_and_take_does_not_steal(self):
         self.client.post(reverse('orders:note_add', args=[self.o.pk]), {'text': '   '})
         self.assertEqual(self.o.notes.count(), 0)
-        self.o.technician = self.owner
-        self.o.save()
+        OrderTechnician.objects.create(order=self.o, user=self.owner)
         self.client.post(reverse('orders:take', args=[self.o.pk]))
-        self.o.refresh_from_db()
-        self.assertEqual(self.o.technician, self.owner)
+        self.assertEqual(team(self.o), [self.owner.pk])
 
     def test_photo_from_mine_returns_to_mine(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
-        WorkOrder.objects.filter(pk=self.o.pk).update(technician=self.tech)
+        OrderTechnician.objects.create(order=self.o, user=self.tech)
         b = io.BytesIO()
         Image.new('RGB', (8, 8), 'white').save(b, 'PNG')
         r = self.client.post(reverse('orders:photo_add', args=[self.o.pk]), {'image': SimpleUploadedFile('a.png', b.getvalue(), 'image/png'), 'stage': 'other', 'next': 'mine'})

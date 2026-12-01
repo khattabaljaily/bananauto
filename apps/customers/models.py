@@ -9,6 +9,7 @@ from apps.core import customer_lang
 class Customer(WorkshopOwned):
     name = models.CharField(_('الاسم'), max_length=200)
     phone = models.CharField(_('الهاتف / واتساب'), max_length=30)
+    qid = models.CharField(_('الرقم الشخصي (QID)'), max_length=15, blank=True, db_index=True)
     notes = models.TextField(_('ملاحظات'), blank=True)
     language = models.CharField(_('لغة العميل'), max_length=2, choices=customer_lang.CHOICES, default=customer_lang.DEFAULT,
                                 help_text=_('لغة رسائل الواتساب وصفحات العميل.'))

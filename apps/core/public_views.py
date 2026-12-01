@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.customer_lang import customer_page
 from apps.core.decorators import OWNER, workshop_required
+from apps.customers import matching
 from apps.customers.models import BookingRequest, Customer, Vehicle
 from apps.workorders.models import ServiceRating
 from .models import PublicService, Workshop
@@ -134,7 +135,8 @@ def workshop_page(request, slug):
             extra = f'[{_("من صفحة الورشة")}] {name} · {phone}'
             differs = v is not None and not _same_phone(phone, v.customer.phone)
             if v is None:
-                c = Customer.objects.filter(workshop=ws, phone=phone).first() or Customer.objects.create(
+                known = matching.by_phone(ws, phone)
+                c = known[0] if known else Customer.objects.create(
                     workshop=ws, name=name, phone=phone, language=translation.get_language())
                 v = Vehicle.objects.create(workshop=ws, customer=c, plate=plate)
                 extra = f'[{_("من صفحة الورشة")}]'

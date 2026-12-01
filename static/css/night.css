@@ -1438,3 +1438,54 @@ html.day .alm-menu{background:#fff;box-shadow:0 18px 44px -16px rgba(19,37,57,.3
 @media(max-width:640px){.alm-menu{position:fixed;top:64px;inset-inline:10px;width:auto}}
 /* small phones: the top bar holds eight square buttons, so they shrink a little instead of overlapping */
 @media(max-width:430px){.nb{gap:5px;padding:0 6px}.nb .act{gap:4px}.nb .ib,.nb .go,.nb .search{width:37px;min-width:37px;height:37px;border-radius:12px}.nb .ib .ico,.nb .go .ico,.nb .search .ico{width:17px;height:17px}}
+
+/* ── work order: the diagnosis card and window, bulk delete, the team ── */
+.aimini{padding:16px 20px}
+.aimini>.row{flex-wrap:wrap;gap:8px}.aimini h2{margin:0}.aimini p{margin:8px 0 0}
+.aiacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.aiacts form{margin:0}
+button.aisum{width:100%;margin:10px 0 0;border:0;font:inherit;font-weight:600;text-align:start;cursor:pointer}
+.aisum>span{min-width:0;display:block}
+.aisum .clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.split>div,.aimini{min-width:0}
+dialog.sheet{border:1px solid var(--line2);border-radius:22px;padding:0;background:#0f1a2b;color:var(--ink);width:min(760px,calc(100vw - 20px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden}
+html.day dialog.sheet{background:#fff}
+dialog.sheet[open]{display:flex;flex-direction:column}
+dialog.sheet::backdrop{background:rgba(3,7,13,.68);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+html.sheet-open{overflow:hidden}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.sheet-head h2{margin:0;display:flex;align-items:center;gap:8px}.sheet-head h2 .ico{color:var(--violet)}
+.sheet-head .iconx{font-size:1.6rem;line-height:1;width:40px;height:40px;min-height:40px;flex:none;padding:0;background:transparent;border:1px solid var(--line2);border-radius:12px;color:var(--ink);cursor:pointer}
+.teamrow .iconx{background:transparent;border:1px solid var(--line2);border-radius:10px;color:var(--bad);width:34px;height:34px;min-height:34px;padding:0;flex:none;cursor:pointer;font-size:1.2rem}
+.sheet-body{padding:16px 20px 22px;overflow:auto;overscroll-behavior:contain}
+.aibody ul{margin:6px 0 0;padding-inline-start:20px;color:var(--slate)}
+.sugrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.sugrow .sugname{flex:1;min-width:0;margin:0;font-weight:500;display:flex;gap:10px;align-items:center;color:var(--ink);font-size:.92rem}
+.sugrow input[type=number]{width:120px;flex:none;margin:0}
+.sugrow.done{opacity:.65}
+.sugbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}.sugbar[hidden]{display:none}
+.sugbar label,.bulkbar label{display:flex;gap:8px;align-items:center;margin:0}
+.bulkbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:4px 0 10px;border-bottom:1px solid var(--line);margin:0}
+.bulkbar .btn:disabled{opacity:.4;cursor:default}
+.sugrow input[type=checkbox],.sugbar input[type=checkbox],.bulkbar input[type=checkbox],input.rowpick,.picks input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--amber)}
+.whof{margin:0}
+main.page .whof select{width:210px;max-width:100%;height:34px;min-height:34px;margin:0;padding-block:0;padding-inline:12px 34px;font-size:.8rem}
+.team{margin:14px 0 6px;border-top:1px solid var(--line);padding-top:10px}.team h3{margin:0 0 6px}
+.teamrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.teamrow small{display:block}.teamrow form{margin:0}
+.techteam{margin-top:12px}.techteam .row{padding:6px 0;border-top:1px solid var(--line)}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{display:flex;gap:8px;align-items:center;margin:0;padding:9px 14px;border:1.5px solid var(--line2);border-radius:12px;cursor:pointer;color:var(--ink)}
+@media(max-width:560px){.sugrow{flex-wrap:wrap}.sugrow .sugname{flex-basis:100%}.sugrow input[type=number]{width:100%}}
+/* ── «already registered?» suggestions ── */
+.custlist{margin:8px 0;border:1.5px solid var(--amber);border-radius:14px;overflow:hidden;background:var(--card2);flex-basis:100%;grid-column:1/-1}
+.custlist[hidden]{display:none}
+.custlist-h{padding:7px 12px;font-size:.78rem;font-weight:800;color:var(--amber)}
+.custrow{display:block;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer;text-decoration:none!important}
+.custrow:hover,.custrow:focus-visible{background:var(--paper)}
+.custrow span{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}.custrow small{display:block}
+.custchosen{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.custchosen[hidden]{display:none}
+.custcars{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.custcars[hidden]{display:none}
+.carchip{border:1.5px solid var(--line2);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.84rem;cursor:pointer}
+.carchip:hover{border-color:var(--amber)}
+input[readonly][data-cust]{opacity:.72}
+.twin{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--ink)}.twin[hidden]{display:none}.twin input{width:18px;height:18px;flex:none;margin:0}

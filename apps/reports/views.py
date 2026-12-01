@@ -34,7 +34,8 @@ def overview(request):
     t0, t1 = day_range(start, end)
     # a cancelled job is not revenue (its invoice is reversed in the accounts), whichever month it was invoiced in
     invoices = (Invoice.objects.filter(workshop=ws, issued_at__gte=t0, issued_at__lt=t1).exclude(order__status='cancelled')
-                .select_related('order__technician', 'order__vehicle__plate_style', 'order__customer').prefetch_related('order__items'))
+                .select_related('order__vehicle__plate_style', 'order__customer')
+                .prefetch_related('order__items', 'order__assignments__user'))
 
     revenue = cost = Decimal('0')
     kinds = {'labor': {'revenue': Decimal('0'), 'cost': Decimal('0')}, 'part': {'revenue': Decimal('0'), 'cost': Decimal('0')}}
@@ -49,7 +50,7 @@ def overview(request):
         profit = inv.total - c
         revenue += inv.total
         cost += c
-        t = inv.order.technician.display_name() if inv.order.technician else _('بدون فني')
+        t = inv.order.technician_names or _('بدون فني')
         by_tech[t]['orders'] += 1
         by_tech[t]['revenue'] += inv.total
         by_tech[t]['profit'] += profit

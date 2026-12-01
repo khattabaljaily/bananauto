@@ -3,7 +3,7 @@ from django import forms
 from apps.accounts.models import User
 from apps.customers.models import Vehicle
 from apps.inventory.models import Part
-from .models import OrderPhoto, WorkOrder, WorkOrderItem
+from .models import OrderPhoto, OrderTechnician, WorkOrder, WorkOrderItem
 from .zones import clean_zones
 from django.utils.translation import gettext_lazy as _
 
@@ -11,10 +11,12 @@ from django.utils.translation import gettext_lazy as _
 class WorkOrderForm(forms.ModelForm):
     vehicle = forms.ModelChoiceField(Vehicle.objects.none(), label=_('السيارة'))
     zones = forms.CharField(required=False, widget=forms.HiddenInput(attrs={'id': 'zones_input'}))
+    technicians = forms.ModelMultipleChoiceField(User.objects.none(), required=False, label=_('الفنيون'),
+                                                 widget=forms.CheckboxSelectMultiple)
 
     class Meta:
         model = WorkOrder
-        fields = ('vehicle', 'odometer', 'complaint', 'technician')
+        fields = ('vehicle', 'odometer', 'complaint')
         widgets = {'complaint': forms.Textarea(attrs={'rows': 3, 'data-voice': '1'})}
 
     def clean_zones(self):
@@ -25,17 +27,20 @@ class WorkOrderForm(forms.ModelForm):
         order.zones = self.cleaned_data['zones']
         if commit:
             order.save()
+            self.save_team(order)
         return order
+
+    def save_team(self, order):
+        for user in self.cleaned_data['technicians']:
+            OrderTechnician.objects.get_or_create(order=order, user=user)
 
     def __init__(self, *args, workshop, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['vehicle'].queryset = Vehicle.objects.filter(workshop=workshop).select_related('customer')
         self.fields['vehicle'].label_from_instance = lambda v: f'{v.plate} — {v.customer.name}'
-        self.fields['technician'].queryset = User.objects.filter(workshop=workshop, role='technician', is_active=True)
-        self.fields['technician'].label_from_instance = lambda u: u.display_name()
+        self.fields['technicians'].queryset = User.objects.filter(workshop=workshop, role='technician', is_active=True).order_by('first_name', 'username')
+        self.fields['technicians'].label_from_instance = lambda u: u.display_name()
         self.fields['vehicle'].empty_label = _('اختر السيارة')
-        self.fields['technician'].empty_label = _('بدون فني')
-        self.fields['technician'].required = False
 
 
 class ItemForm(forms.ModelForm):

@@ -29,7 +29,7 @@ def _order(request, pk):
     """The order within this workshop; a technician only reaches the orders assigned to them."""
     qs = WorkOrder.objects.select_related('customer', 'vehicle', 'workshop').filter(workshop=request.workshop)
     if request.user.role == 'technician':
-        qs = qs.filter(technician=request.user)
+        qs = qs.filter(assignments__user=request.user)
     return get_object_or_404(qs, pk=pk)
 
 

@@ -1,7 +1,7 @@
 {% load i18n %}{% with o=r.o %}<article class="card mcard">
 <div class="mh"><a href="{% url 'orders:detail' o.pk %}" style="text-decoration:none">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}</a>
 <span><span class="badge {{ o.status }}">{{ o.get_status_display }}</span>{% if o.bay %} <span class="badge received">{{ o.bay.name }}</span>{% endif %}</span></div>
-<p class="mc">{{ o.vehicle.make }} {{ o.vehicle.model }} · #{{ o.number }}</p><p class="muted" style="margin:2px 0 0">{{ o.complaint|truncatechars:140 }}</p>
+<p class="mc">{{ o.vehicle.make }} {{ o.vehicle.model }} · #{{ o.number }}{% if r.me.task %} · <span class="badge received">{{ r.me.task }}</span>{% endif %}</p><p class="muted" style="margin:2px 0 0">{{ o.complaint|truncatechars:140 }}</p>
 {% if r.last_note %}<p class="lastnote"><b>{{ r.last_note.created_at|date:"H:i" }}</b> · {{ r.last_note.text|truncatechars:120 }}</p>{% endif %}
 {% if mode == 'free' %}<form method="post" action="{% url 'orders:take' o.pk %}" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="next" value="mine"><button class="btn amber sm">{% translate "استلم هذا الأمر" %}</button></form>
 {% else %}
@@ -10,5 +10,6 @@
 <label class="camlbl"><svg class="ico"><use href="#i-camera"/></svg>{% translate "صورة" %}<input type="file" name="image" accept="image/*" capture="environment"></label></form>
 <a class="btn sec" style="min-height:50px;justify-content:center" href="{% url 'orders:inspect' o.pk 'in' %}">{% translate "فحص" %}</a>
 <form method="post" action="{% url 'orders:note_add' o.pk %}" class="wide">{% csrf_token %}<input type="hidden" name="next" value="mine"><textarea name="text" rows="2" maxlength="1000" placeholder="{% translate "اكتب ما وجدته أو ما أنجزته…" %}" data-voice required></textarea><button class="btn block" style="margin-top:8px">{% translate "إضافة الملاحظة" %}</button></form>
-{% if r.next %}<form method="post" action="{% url 'orders:set_status' o.pk %}" class="wide">{% csrf_token %}<input type="hidden" name="next" value="mine"><input type="hidden" name="status" value="{{ r.next.0 }}"><button class="btn amber block" style="padding:14px">{{ r.next.1 }}</button></form>{% endif %}
+{% if r.waiting_others %}<p class="muted wide" style="margin:0;text-align:center">✓ {% translate "أنهيت جزئك. بانتظار بقية الفنيين." %}</p>
+{% elif r.next %}<form method="post" action="{% url 'orders:set_status' o.pk %}" class="wide">{% csrf_token %}<input type="hidden" name="next" value="mine"><input type="hidden" name="status" value="{{ r.next.0 }}"><button class="btn amber block" style="padding:14px">{% if r.shared and r.next.0 == 'ready' %}{% translate "أنهيت جزئي" %}{% else %}{{ r.next.1 }}{% endif %}</button></form>{% endif %}
 </div>{% endif %}</article>{% endwith %}

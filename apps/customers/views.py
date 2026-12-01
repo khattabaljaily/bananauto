@@ -9,7 +9,7 @@ from datetime import date, timedelta
 import qrcode
 import qrcode.image.svg
 from django.contrib import messages
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_POST
 
 from django.urls import reverse
@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.core.exceptions import PermissionDenied
 from apps.core.decorators import OWNER, STAFF, workshop_required
 from apps.core.numbers import number, whole
+from . import matching
 from .forms import CustomerForm, VehicleForm
 from apps.core.templatetags.wa import wa_url
 from apps.core.wamsg import booking_text, reminder_text
@@ -38,8 +39,18 @@ def customer_list(request):
     customers = Customer.objects.filter(workshop=request.workshop)
     if q:
         customers = customers.filter(
-            Q(name__icontains=q) | Q(phone__icontains=q) | Q(vehicles__plate__icontains=q)).distinct()
+            Q(name__icontains=q) | Q(phone__icontains=q) | Q(qid__icontains=q) | Q(vehicles__plate__icontains=q)).distinct()
     return render(request, 'customers/list.html', {'customers': customers, 'q': q})
+
+
+@workshop_required(roles=STAFF)
+def customer_suggest(request):
+    """Registered customers matching the name, phone or QID being typed, with their cars."""
+    rows = matching.suggest(request.workshop, request.GET.get('q', ''))
+    return JsonResponse({'results': [{
+        'id': c.pk, 'name': c.name, 'phone': c.phone, 'qid': c.qid, 'language': c.language,
+        'url': reverse('customers:detail', args=[c.pk]),
+        'vehicles': [{'plate': v.plate, 'car': f'{v.make} {v.model}'.strip()} for v in c.vehicles.all()]} for c in rows]})
 
 
 @workshop_required(roles=STAFF)
@@ -50,7 +61,7 @@ def customer_create(request):
         c.workshop = request.workshop
         c.save()
         return redirect('customers:detail', pk=c.pk)
-    return render(request, 'form.html', {'form': form, 'title': _('عميل جديد')})
+    return render(request, 'form.html', {'form': form, 'title': _('عميل جديد'), 'suggest_url': reverse('customers:suggest')})
 
 
 @workshop_required(roles=STAFF)
@@ -109,8 +120,8 @@ def customer_edit(request, pk):
 def vehicle_detail(request, pk):
     """Internal service history of one car: every visit with its parts, spend, mileage and the next service due."""
     v = get_object_or_404(Vehicle.objects.select_related('customer', 'plate_style'), pk=pk, workshop=request.workshop)
-    orders = list(v.orders.exclude(status='cancelled').select_related('technician')
-                  .prefetch_related('items__part', 'invoice__payments'))
+    orders = list(v.orders.exclude(status='cancelled')
+                  .prefetch_related('items__part', 'invoice__payments', 'assignments__user'))
     spent = sum((o.invoice.total for o in orders if hasattr(o, 'invoice')), Decimal('0'))
     odos = [o.odometer for o in orders if o.odometer]
     parts = {}

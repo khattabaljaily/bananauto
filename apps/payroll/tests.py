@@ -16,9 +16,14 @@ from apps.workorders.models import WorkOrderItem
 from . import services
 from .models import Advance, Employee, Incentive, Payslip
 from .services import PayrollError
+from apps.workorders.models import OrderTechnician
 
 D = Decimal
 D1, D30 = date(2026, 10, 1), date(2026, 10, 31)   # a finished month: nothing is dated in the future
+
+
+def team(order):
+    return list(order.assignments.values_list('user_id', flat=True))
 
 
 def balance(emp):
@@ -196,7 +201,8 @@ class TechnicianTests(PayCase):
         self.emp.save()
 
     def invoice(self, labor=300, part=200, discount=0, paid=True, tech=None, days_ago=0):
-        o = order(self.ws, self.c, self.v, status='delivered', technician=tech or self.tech)
+        o = order(self.ws, self.c, self.v, status='delivered')
+        OrderTechnician.objects.create(order=o, user=tech or self.tech)
         WorkOrderItem.objects.create(order=o, kind='labor', description='Job', quantity=1, unit_price=labor)
         WorkOrderItem.objects.create(order=o, kind='part', description='Part', quantity=1, unit_price=part)
         inv = Invoice.objects.create(workshop=self.ws, order=o, discount=discount)
@@ -262,7 +268,8 @@ class TechnicianPageTests(PayCase):
         idle = User.objects.create_user('idle', password='pass123', workshop=self.ws, role='technician')
         t = timezone.now()
         for hours, stars in ((1, 5), (3, 3)):
-            o = order(self.ws, self.c, self.v, status='delivered', technician=tech, estimated_minutes=120)
+            o = order(self.ws, self.c, self.v, status='delivered', estimated_minutes=120)
+            OrderTechnician.objects.create(order=o, user=tech)
             WorkOrderItem.objects.create(order=o, kind='labor', description='Job', quantity=1, unit_price=200)
             WorkOrderItem.objects.create(order=o, kind='part', description='Part', quantity=1, unit_price=999)
             type(o).objects.filter(pk=o.pk).update(started_at=t - timedelta(hours=hours), ready_at=t, delivered_at=t)
@@ -406,7 +413,8 @@ class EmployeeWithLoginTests(TestCase):
         self.client.post(reverse('payroll:technician_new'), dict(self.base, name='ورشة', username='saeed', password='Strong-pass-77'))
         office, tech = Employee.objects.get(name='مكتب'), Employee.objects.get(name='ورشة')
         desk, saeed = office.user, tech.user
-        o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', technician=saeed, status='delivered')
+        o = WorkOrder.objects.create(workshop=self.ws, customer=self.c, vehicle=self.v, complaint='x', status='delivered')
+        OrderTechnician.objects.create(order=o, user=saeed)
         self.assertEqual(self.client.get(reverse('payroll:account_delete', args=[desk.pk])).status_code, 405)
         self.assertRedirects(self.client.post(reverse('payroll:account_delete', args=[desk.pk])),
                              reverse('payroll:employee_edit', args=[office.pk]))
@@ -414,7 +422,7 @@ class EmployeeWithLoginTests(TestCase):
         office.refresh_from_db(); tech.refresh_from_db(); o.refresh_from_db()
         self.assertIsNone(office.user)
         self.assertIsNotNone(tech.deleted_at)
-        self.assertEqual((o.technician, o.technician.display_name()), (saeed, 'ورشة'))
+        self.assertEqual((team(o), o.technician_names), ([saeed.pk], 'ورشة'))
         self.assertEqual(self.client.get(reverse('payroll:technicians')).context['rows'], [])
         page = self.client.get(reverse('payroll:home'))
         self.assertEqual([r[0] for r in page.context['rows']], [office])

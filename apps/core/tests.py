@@ -13,6 +13,7 @@ from apps.inventory.models import Part, StockMovement
 from apps.workorders.models import Bay, WorkOrder, WorkOrderItem
 from apps.workorders.tests import make_shop
 from apps.workorders.test_creative import png
+from apps.workorders.models import OrderTechnician
 
 
 class PlatformTests(TestCase):
@@ -322,7 +323,7 @@ class MoneyAndSearchTests(TestCase):
         tech = User.objects.create_user('tech', password='pass123', workshop=ws, role='technician')
         self.client.login(username='tech', password='pass123')
         self.assertEqual(self.client.get(reverse('search'), {'q': c.name}).json()['groups'], [])   # nothing is assigned to them
-        WorkOrder.objects.filter(pk=o.pk).update(technician=tech)
+        OrderTechnician.objects.create(order=o, user=tech)
         j = self.client.get(reverse('search'), {'q': c.name}).json()
         self.assertEqual([g['label'] for g in j['groups']], ['أوامر الشغل'])   # technicians do not get customer records
         self.client.logout()

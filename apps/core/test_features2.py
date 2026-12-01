@@ -27,6 +27,7 @@ from apps.roadside.triage import triage
 from apps.workorders.models import OrderPhoto, ServiceRating, WorkOrder, WorkOrderItem
 from apps.workorders.test_creative import png
 from apps.workorders.warranty import active_warranties
+from apps.workorders.models import OrderTechnician
 
 
 class Base(TestCase):
@@ -1372,8 +1373,7 @@ class AlertTests(Base):
         from apps.accounts.models import User
         self.tech = User.objects.create_user('tech', password='pass123', workshop=self.ws, role='technician', first_name='Mustafa')
         self.o = order(self.ws, self.c, self.v, status='approved')
-        self.o.technician = self.tech
-        self.o.save()
+        OrderTechnician.objects.create(order=self.o, user=self.tech)
 
     def test_technician_note_alerts_the_office_and_opening_the_order_reads_it(self):
         from apps.core.models import Alert
