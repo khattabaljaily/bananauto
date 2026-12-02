@@ -11,3 +11,6 @@ backups/
 .env*/
 var/
 logs/
+
+# local-only handoff notes: they describe server internals, never commit them
+docs/HANDOFF-KHATTAB-TEST-REMAINING.md
