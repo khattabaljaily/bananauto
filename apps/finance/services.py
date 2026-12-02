@@ -16,6 +16,7 @@ from django.utils.translation import gettext
 from apps.core.errors import BusinessError, enforcing
 
 from .models import Cashbox, Entry
+from apps.core.templatetags.money import money
 
 current_user = ContextVar('finance_current_user', default=None)
 suppressed = ContextVar('finance_suppressed', default=False)
@@ -44,6 +45,14 @@ def _day(dt):
 def default_cashbox(ws_id, kind='cash'):
     box = Cashbox.objects.filter(workshop_id=ws_id, kind=kind, is_active=True).first()
     return box or Cashbox.objects.create(workshop_id=ws_id, kind=kind)
+
+
+def prior_expense_corrections(workshop, start, end):
+    """Entries booked in [start, end) that undo an expense of an EARLIER month (a deleted expense). The correction is
+    dated today so a month that was read never changes, but it is not a negative expense of this month: the accounts
+    screen and the report show it on its own line (owner decision 2026-12-02)."""
+    return Entry.objects.filter(workshop=workshop, kind='expense', date__gte=start, date__lt=end,
+                                reverses__isnull=False, reverses__date__lt=start)
 
 
 def ensure_cashboxes(ws_id):
@@ -92,7 +101,7 @@ def check_cash(box_ids_changes):
         if balance < 0:
             box = Cashbox.objects.get(pk=box_id)
             raise BusinessError(gettext('رصيد «%(box)s» لا يكفي: المتاح %(have)s والمطلوب %(need)s. سجّل الإيداع أو التحصيل أولاً.')
-                                % {'box': box, 'have': (balance - change).quantize(CENT), 'need': (-change).quantize(CENT)})
+                                % {'box': box, 'have': money((balance - change).quantize(CENT)), 'need': money((-change).quantize(CENT))})
 
 
 def _check_balances(reversed_entries, new_specs):

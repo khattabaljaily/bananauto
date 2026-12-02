@@ -15,7 +15,7 @@
 <div class="custcars" data-cust-cars hidden></div>
 {% if twin_name %}<label class="twin" data-cust-twin><input type="checkbox" name="new_customer" value="1"> {% translate "هو شخص آخر بنفس الاسم، سجّله عميلاً جديداً" %}</label>{% endif %}
 <div id="history" class="muted" style="font-size:.84rem;margin-top:8px"></div></div>
-<div class="card"><h2><span class="qn">3</span> {% translate "الشكوى" %}</h2><textarea name="complaint" rows="4" data-voice="1" placeholder="{% translate "تكلم أو اكتب: وش المشكلة؟" %}">{{ post.complaint }}</textarea></div>
+<div class="card"><h2><span class="qn">3</span> {% translate "الشكوى" %}</h2><textarea name="complaint" rows="4" data-voice="1" placeholder="{% translate "تكلم أو اكتب: ما المشكلة؟" %}">{{ post.complaint }}</textarea></div>
 </div>
 <div><div class="card"><h2><span class="qn">4</span> {% translate "أين العطل؟" %}</h2>{% include "_carmap.html" with selected="" interactive=True field_id="zones_quick" %}</div>
 <div class="card"><label style="display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink)"><input type="checkbox" name="diagnose" value="1" {% if ai_enabled %}checked{% else %}disabled{% endif %}> {% translate "شخّص العطل بالذكاء الاصطناعي فوراً" %}</label>

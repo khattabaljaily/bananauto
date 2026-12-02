@@ -249,7 +249,7 @@ def workshop_detail(request, pk):
         'tickets': w.tickets.all()[:10] if request.user.has_platform_perm('support') else None,
         'log': AdminLog.objects.filter(workshop=w).select_related('user')[:15], 'actions': ACTIONS,
         'login_form': LoginAsForm() if request.user.has_platform_perm('login_as') else None,
-        'delete_form': DeleteWorkshopForm() if request.user.is_superuser else None})
+        'delete_form': DeleteWorkshopForm(auto_id='del_%s') if request.user.is_superuser else None})
 
 
 @platform_required(perm='workshops')

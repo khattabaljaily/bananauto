@@ -71,3 +71,9 @@ document.querySelectorAll('.drop-zone').forEach(function(z){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&b.classList.contains('menu'))set(false)});
 })();
 </script>
+<script>/* a visible label beside its field (not wrapping it) is linked to it, so screen readers and taps on the label work */
+document.addEventListener('DOMContentLoaded',function(){var n=0;document.querySelectorAll('label:not([for])').forEach(function(l){
+  if(l.querySelector('input,select,textarea'))return;var f=l.nextElementSibling;
+  while(f&&!f.matches('input:not([type=hidden]),select,textarea')){var inner=f.querySelector&&f.querySelector('input:not([type=hidden]),select,textarea');if(inner){f=inner;break}f=f.nextElementSibling}
+  if(!f)return;if(!f.id)f.id='lbl-f'+(++n);l.htmlFor=f.id;});});
+</script>

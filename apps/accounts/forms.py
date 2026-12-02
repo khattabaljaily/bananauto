@@ -6,6 +6,7 @@ from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, Set
 from django.db.models import Q
 
 from apps.core.models import Workshop
+from apps.core.net import client_ip   # only a header our own proxy writes is trusted
 from .models import User
 from django.utils.translation import gettext_lazy as _
 
@@ -23,7 +24,7 @@ class RegisterForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['username'].help_text = _('بالإنجليزية، بدون مسافات.')
-        self.fields['password1'].help_text = _('6 أحرف على الأقل.')
+        self.fields['password1'].help_text = _('8 أحرف على الأقل، وليست أرقاماً فقط ولا كلمة شائعة.')
         self.fields['password2'].help_text = ''
 
     def save(self, commit=True):
@@ -46,12 +47,7 @@ MAX_RESET_MAILS = 3      # per account in LOCK_MINUTES, so nobody can flood an o
 RESET_MARK = 'reset-mail'   # LoginFailure rows with this «address» count mails sent; no sign-in comes from it
 MAX_PER_ACCOUNT = 5      # wrong passwords for one username from one address
 MAX_PER_ADDRESS = 30     # wrong passwords from one address, whatever the username (a workshop shares one address)
-
-
-def client_ip(request):
-    # behind nginx / Cloudflare the last address in the chain was added by our own proxy
-    forwarded = request.META.get('HTTP_CF_CONNECTING_IP') or request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[-1].strip()
-    return (forwarded or request.META.get('REMOTE_ADDR', ''))[:64]
+MAX_PER_ACCOUNT_ANYWHERE = 20   # wrong passwords for one username from all addresses together (guessing from many machines)
 
 
 class SignInForm(AuthenticationForm):
@@ -60,7 +56,10 @@ class SignInForm(AuthenticationForm):
         username = (self.cleaned_data.get('username') or '').strip().lower()[:150]
         ip = client_ip(self.request)
         recent = LoginFailure.objects.filter(at__gte=timezone.now() - timedelta(minutes=LOCK_MINUTES), ip=ip)
-        if recent.filter(username=username).count() >= MAX_PER_ACCOUNT or recent.count() >= MAX_PER_ADDRESS:
+        anywhere = LoginFailure.objects.filter(at__gte=timezone.now() - timedelta(minutes=LOCK_MINUTES), username=username)
+        anywhere = anywhere.exclude(ip=RESET_MARK)
+        if (recent.filter(username=username).count() >= MAX_PER_ACCOUNT or recent.count() >= MAX_PER_ADDRESS
+                or anywhere.count() >= MAX_PER_ACCOUNT_ANYWHERE):
             raise forms.ValidationError(_('محاولات خاطئة كثيرة. انتظر %(m)s دقيقة ثم حاول، أو استعد كلمة المرور.') % {'m': LOCK_MINUTES})
         try:
             data = super().clean()

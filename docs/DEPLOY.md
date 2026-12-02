@@ -83,6 +83,7 @@ sudo cp deploy/bananauto.service /etc/systemd/system/ && sudo systemctl daemon-r
 sudo systemctl enable --now bananauto && systemctl is-active bananauto
 curl -sI http://127.0.0.1:8120/login/ -H "Host: bananauto.online" -H "X-Forwarded-Proto: https" | head -1      # 200
 
+sudo cp deploy/nginx-bananauto-proxy.conf /etc/nginx/snippets/bananauto-proxy.conf
 sudo cp deploy/nginx-bananauto.conf /etc/nginx/sites-available/bananauto
 sudo ln -s /etc/nginx/sites-available/bananauto /etc/nginx/sites-enabled/bananauto
 sudo nginx -t && sudo systemctl reload nginx
@@ -91,10 +92,31 @@ sudo certbot --nginx --redirect -d bananauto.online -d www.bananauto.online     
 ```
 `www-data` must be able to read `staticfiles/` and `media/` (the unit runs as `khattab:www-data`; if nginx answers 403 on `/static/`, fix the folder group, do not open the whole home folder).
 
+### Security settings in `secrets.json` (Khattab Test 2026-12-01)
+
+| key | value on the server | why |
+|---|---|---|
+| `CLIENT_IP_HEADER` | `"HTTP_X_REAL_IP"` | sign-in and public-form limits use the address nginx writes, never one the visitor sends |
+| `ADMIN_URL` | a private path ending in `/`, e.g. `"ops-7f3k2/"` | the Django admin does not answer at `/admin/` |
+| `ADMINS` | `[["Banan", "<alert mailbox>"]]` | every 500 is e-mailed; it is also written to `logs/errors.log` and the journal |
+| `BACKUP_COPY_TO` | an rsync target or a folder on another disk | the nightly backup leaves the server (see Phase 6) |
+| `USE_REVERSE_PROXY_SSL_HEADER` | `true` | also turns on HTTPS redirect and HSTS (one year, **including every sub-domain**: before the first deploy make sure no sub-domain of the site is served over plain HTTP; `"SECURE_HSTS_INCLUDE_SUBDOMAINS": false` turns that part off; there is no preload) |
+| `SESSION_HOURS` | `12` (default) | how long a sign-in lasts before the password is asked again |
+
+If the site is behind **Cloudflare**, fill the `set_real_ip_from` lines at the top of the nginx file with Cloudflare's ranges and
+`real_ip_header CF-Connecting-IP;`, and allow ports 80/443 only from those ranges in the firewall. The snippet removes any
+`CF-Connecting-IP` a visitor sends before it reaches the app.
+
 ## Phase 6: crons (add to the `khattab` crontab, do not replace it)
 
 `deploy/crontab.txt`: nightly `backup --keep 14` and weekly `audit_books`. **Copy `backups/` off the server regularly** (it holds customer data and the database);
 a backup that lives only on the same disk is not a backup.
+
+**Decision 2026-12-02: there is no second server yet; one will be bought later.** Until then `BACKUP_COPY_TO` stays empty and every
+backup run prints a warning that nothing leaves the server. This is an accepted risk, not a solved one: if the server disk is lost,
+the data and its backups are lost together. Until the second server exists, the cheapest protection is a manual copy of `backups/`
+to an external disk or the owner's PC after any big day (only on the owner's order: it needs SSH to the server). When the server
+exists: set `BACKUP_COPY_TO` to `user@host:/path/` (key-based rsync) and test one restore from the copy (`manage.py restore`).
 
 ## Phase 7: verify from outside
 
@@ -122,10 +144,12 @@ It pulls, installs, runs `check --deploy`, takes a backup **before** migrating, 
 
 ## Things that are deliberately open
 
-- The Django admin (`/admin/`) is reachable by superusers only; keep the superuser list short.
+- The Django admin answers at `ADMIN_URL` only (superusers); keep the superuser list short.
 - Uploaded files in `/media/` are served by nginx without a login (their addresses are not listed anywhere, but they are not secret): customers' car photos and ticket screenshots. Do not upload anything sensitive.
 - Map tiles come from OpenStreetMap's public servers: fine for a start; if emergency use grows, move to a tile provider with a key.
-- HSTS is not enabled (Cloudflare / nginx level, decided per site).
+- HSTS is sent by Django for the host and all its sub-domains (`SECURE_HSTS_SECONDS`, one year; owner decision 2026-12-02), without preload.
+- Uploaded pictures are re-encoded on upload (no GPS or other metadata, nothing appended), and `/media/` is served with
+  `nosniff` and a sandbox policy.
 
 ## الصلاحيات وملفات الرفع (أول نشر بعد إضافتها)
 

@@ -86,7 +86,10 @@ def overview(request):
 
     def total_of(kinds_, field):
         return booked.filter(kind__in=kinds_).aggregate(s=Sum(field))['s'] or Decimal('0')
-    expenses = -total_of(('expense',), 'cash')
+    from apps.finance.services import prior_expense_corrections
+    corrections = prior_expense_corrections(ws, start, end).aggregate(s=Sum('cash'))['s'] or Decimal('0')
+    expenses = -(total_of(('expense',), 'cash') - corrections)       # this month's own expenses; a deleted expense of an
+                                                                      # earlier month is on its own line, not a negative expense
     revenue = total_of(('invoice',), 'customer_amount')
     packages_sold = total_of(('package',), 'cash')
     # cost of what was billed: the lines of this month's invoices, less those of jobs cancelled this month
@@ -109,7 +112,7 @@ def overview(request):
     return render(request, 'reports/overview.html', {
         'kinds': [(k, v['revenue'], v['cost'], v['revenue'] - v['cost']) for k, v in kinds.items()], 'timing': timing, 'faults': faults,
         'rating_avg': round(r_stats['a'], 1) if r_stats['a'] else None, 'rating_n': r_stats['n'], 'recent_ratings': ratings.select_related('order__customer')[:5],
-        'expenses': expenses, 'payroll': payroll, 'packages_sold': packages_sold, 'losses': losses, 'net': revenue - cost + packages_sold - expenses - payroll - losses,
+        'expenses': expenses, 'payroll': payroll, 'packages_sold': packages_sold, 'losses': losses, 'corrections': corrections, 'net': revenue - cost + packages_sold - expenses + corrections - payroll - losses,
         'month': start, 'revenue': revenue, 'cost': cost, 'profit': revenue - cost, 'collected': collected,
         'by_tech': sorted(by_tech.items(), key=lambda kv: -kv[1]['profit']), 'rows': rows,
         'top_parts': top_parts, 'ai_used': ai.used_this_month(ws), 'ai_limit': ws.ai_monthly_limit})

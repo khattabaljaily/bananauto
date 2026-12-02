@@ -1,14 +1,15 @@
 {% extends "base.html" %}{% load i18n %}{% block content %}
-<div class="pagehead"><div><h1>{% translate "التقارير" %}</h1><div class="sub">{{ month|date:"Y-m" }}</div></div><form method="get" class="inline" style="max-width:280px"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><button class="btn sec" style="flex:0">{% translate "عرض" %}</button></form></div>
+<div class="pagehead"><div><h1>{% translate "التقارير" %}</h1><div class="sub">{{ month|date:"Y-m" }}</div></div><form method="get" class="inline" style="max-width:280px"><input type="month" name="month" value="{{ month|date:'Y-m' }}" aria-label="{% translate "الشهر" %}"><button class="btn sec" style="flex:none">{% translate "عرض" %}</button></form></div>
 <div class="kpis">
 <div class="kpi" style="--c:var(--info)"><div class="ic"><svg class="ico"><use href="#i-file"/></svg></div><b>{{ revenue|money }}</b><span>{% translate "إجمالي الفواتير" %}</span></div>
 <div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ cost|money }}</b><span>{% translate "تكلفة القطع" %}</span></div>
 <div class="kpi" style="--c:var(--ok)"><div class="ic"><svg class="ico"><use href="#i-chart"/></svg></div><b>{{ profit|money }}</b><span>{% translate "الربح" %}</span></div>
 <div class="kpi" style="--c:var(--brand)"><div class="ic"><svg class="ico"><use href="#i-coin"/></svg></div><b>{{ collected|money }}</b><span>{% translate "المحصّل فعلياً" %}</span></div>
-<div class="kpi" style="--c:var(--violet)"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b>{{ ai_used }}/{{ ai_limit }}</b><span>{% translate "استخدام الذكاء الاصطناعي" %}</span></div></div>
+<div class="kpi" style="--c:var(--violet)"><div class="ic"><svg class="ico"><use href="#i-spark"/></svg></div><b class="frac">{{ ai_used }}/{{ ai_limit }}</b><span>{% translate "استخدام الذكاء الاصطناعي" %}</span></div></div>
 <div class="kpis" style="margin-top:0">
 <div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-coin"/></svg></div><b>{{ expenses|money }}</b><span>{% translate "المصروفات" %} · <a {% if can.expenses_view %}href="{% url 'expenses' %}?month={{ month|date:'Y-m' }}"{% endif %}>{% translate "تفاصيل" %}</a></span></div>
-<div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ payroll|money }}</b><span>{% translate "الرواتب والحوافز" %} · <a {% if can.labor_report_view %}href="{% url 'payroll:report' %}?month={{ month|date:'Y-m' }}"{% endif %}>{% translate "تفاصيل" %}</a></span></div>
+{% if corrections %}<div class="kpi" style="--c:var(--ok)"><div class="ic"><svg class="ico"><use href="#i-coin"/></svg></div><b>{{ corrections|money }}</b><span>{% translate "تصحيحات أشهر سابقة" %}</span></div>
+{% endif %}<div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ payroll|money }}</b><span>{% translate "الرواتب والحوافز" %} · <a {% if can.labor_report_view %}href="{% url 'payroll:report' %}?month={{ month|date:'Y-m' }}"{% endif %}>{% translate "تفاصيل" %}</a></span></div>
 <div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-alert"/></svg></div><b>{{ losses|money }}</b><span>{% translate "تالف وفروقات الجرد" %}</span></div>
 <div class="kpi" style="--c:var(--brand)"><div class="ic"><svg class="ico"><use href="#i-box"/></svg></div><b>{{ packages_sold|money }}</b><span>{% translate "مبيعات الباقات (تُحسب يوم البيع)" %}</span></div>
 <div class="kpi" style="--c:var(--ok)"><div class="ic"><svg class="ico"><use href="#i-chart"/></svg></div><b>{{ net|money }}</b><span>{% translate "صافي الربح" %}</span></div>

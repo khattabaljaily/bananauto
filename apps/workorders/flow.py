@@ -12,6 +12,7 @@ from django.utils.translation import gettext as _
 
 from apps.accounts.perms import has
 from apps.core.errors import BusinessError
+from apps.core.templatetags.money import money
 
 MOVES = {
     'received': ('quoted', 'approved', 'cancelled'),
@@ -73,7 +74,7 @@ def check(order, new, user, reason=''):
     if new == 'cancelled':
         inv = invoice_of(order)
         if inv and inv.paid:
-            raise BusinessError(_('على فاتورة هذا الأمر مبلغ مدفوع (%(p)s). رُدّه للعميل من صفحة الفاتورة أولاً ثم ألغِ الأمر.') % {'p': inv.paid})
+            raise BusinessError(_('على فاتورة هذا الأمر مبلغ مدفوع (%(p)s). رُدّه للعميل من صفحة الفاتورة أولاً ثم ألغِ الأمر.') % {'p': money(inv.paid)})
         if (inv or order.delivered_at) and len(reason.strip()) < 3:
             raise BusinessError(_('اكتب سبب إلغاء الأمر.'))
 

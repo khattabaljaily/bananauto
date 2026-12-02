@@ -6,7 +6,7 @@
 <option value="" {% if not status %}selected{% endif %}>{% translate "الكل" %} ({{ total }})</option>{% for code, label, n in tabs %}<option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label }} ({{ n }})</option>{% endfor %}</select></div>
 <form method="get" class="card tight inline ordersearch" role="search">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
 <input name="q" type="search" value="{{ q }}" maxlength="80" placeholder="{% if user.role == 'technician' %}{% translate "بحث برقم الأمر أو اللوحة" %}{% else %}{% translate "بحث برقم الأمر أو اللوحة أو العميل" %}{% endif %}" aria-label="{% translate "بحث" %}">
-<button class="btn sec" style="flex:0">{% translate "بحث" %}</button></form>
+<button class="btn sec" style="flex:none">{% translate "بحث" %}</button></form>
 <div class="ogrid">{% for o in orders %}<a class="ocard" {% if can.orders_view %}href="{% url 'orders:detail' o.pk %}"{% endif %} style="padding:16px">
 <div class="row">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
 <div class="nm">{{ o.customer.name }} <span class="muted">· #{{ o.number }}</span></div><div class="car">{{ o.vehicle.make }} {{ o.vehicle.model }}</div>

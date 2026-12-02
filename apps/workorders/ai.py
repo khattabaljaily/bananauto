@@ -8,12 +8,15 @@ Prices are never produced by the model — the workshop fills them in.
 """
 import json
 import logging
+import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import anthropic
 from django.conf import settings
+from django.core.cache import cache
 
 from apps.core import customer_lang
 from django.utils import translation
@@ -107,6 +110,35 @@ def check_quota(workshop):
         raise DiagnosisError(_('استنفدت حد استخدامات الذكاء الاصطناعي لهذا الشهر.'))
 
 
+# Each AI call holds a server worker while it waits for the provider. Without a limit, a slow provider (or one user
+# pressing the button again and again) took every worker and the whole platform stopped answering (Khattab Test KT-02).
+AI_TIMEOUT = 40.0       # seconds for one provider call
+AI_SLOTS = 2            # AI calls in flight at the same time for the whole platform
+_SLOT_TTL = int(AI_TIMEOUT * 3)   # a crashed request frees its slot by itself after this
+
+
+@contextmanager
+def slot(workshop):
+    """Quota + one AI call at a time per workshop + at most AI_SLOTS for the platform. Raises DiagnosisError."""
+    check_quota(workshop)
+    mine = f'ai-busy:{workshop.pk}'
+    if not cache.add(mine, 1, _SLOT_TTL):
+        raise DiagnosisError(_('طلب ذكاء اصطناعي آخر لورشتك قيد التنفيذ. انتظر انتهاءه ثم أعد المحاولة.'))
+    taken = None
+    for i in range(AI_SLOTS):
+        if cache.add(f'ai-slot:{i}', workshop.pk, _SLOT_TTL):
+            taken = f'ai-slot:{i}'
+            break
+    if taken is None:
+        cache.delete(mine)
+        raise DiagnosisError(_('الخدمة مشغولة حالياً، حاول بعد دقيقة.'))
+    try:
+        yield
+    finally:
+        cache.delete(taken)
+        cache.delete(mine)
+
+
 def _history_text(order, limit=5):
     from .models import WorkOrder
     prev = (WorkOrder.objects.filter(workshop=order.workshop, vehicle=order.vehicle)
@@ -147,7 +179,7 @@ def build_user_message(order):
 
 
 def get_client():
-    return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, max_retries=2, timeout=120.0)
+    return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, max_retries=1, timeout=AI_TIMEOUT)
 
 
 def _usage(response_usage):
@@ -263,7 +295,7 @@ def _conform(v, s, path='$'):
     return v
 
 
-def _post_json(url, body, api_key, timeout=120.0):
+def _post_json(url, body, api_key, timeout=AI_TIMEOUT):
     """POST JSON with the standard library; returns (status, parsed body or None). Network failures raise OSError."""
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST',
                                  headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {api_key}'})
@@ -283,13 +315,17 @@ def _ask_deepseek(content, system, schema, max_tokens):
     messages = [{'role': 'system', 'content': system + (_schema_hint(schema) if schema else '')},
                 {'role': 'user', 'content': content}]
     tin = tout = 0
+    deadline = time.monotonic() + AI_TIMEOUT          # the retry shares the time of one call, it does not double it
     for _attempt in range(2):
+        left = deadline - time.monotonic()
+        if left < 5:
+            raise DiagnosisError(_('الخدمة بطيئة حالياً، حاول بعد قليل.'))
         body = {'model': settings.DEEPSEEK_MODEL, 'messages': messages, 'max_tokens': min(max_tokens, 8000),
                 'temperature': 0.3, 'stream': False}
         if schema:
             body['response_format'] = {'type': 'json_object'}
         try:
-            status, data = _post_json(url, body, settings.DEEPSEEK_API_KEY)
+            status, data = _post_json(url, body, settings.DEEPSEEK_API_KEY, timeout=left)
         except OSError:      # no route, DNS, timeout, TLS
             raise DiagnosisError(_('تعذر الاتصال بخدمة الذكاء الاصطناعي، تحقق من الإنترنت.'))
         if status in (401, 402, 403):

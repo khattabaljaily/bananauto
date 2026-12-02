@@ -4,7 +4,13 @@ from qa import *
 from apps.accounts.models import LoginFailure
 LoginFailure.objects.all().delete()
 ws = Workshop.objects.get(name='ورشة المراجعة'); fresh(); v = Vehicle.objects.filter(workshop=ws, plate='12345').first()
-boss = Web().login('boss','Strong-pass-77'); desk = Web().login('desk3','Strong-pass-77'); tech = Web().login('tech','Strong-pass-77'); tid = User.objects.get(username='tech').pk
+boss = Web().login('boss','Strong-pass-77')
+from apps.accounts import perms as _perms
+if not User.objects.filter(username='desk3').exists():
+    boss.post('/staff/employees/new/', {'name':'مكتب3','pay_type':'monthly','rate':'3000','is_active':'on','access':'advisor','username':'desk3','password':'Strong-pass-77'})
+fresh(); _d = User.objects.get(username='desk3'); boss.post('/users/permissions/', {'u': _d.pk, 'perm': list(_perms.OFFICE_DEFAULT)})
+fresh(); _d.refresh_from_db(); assert set(_d.workshop_perms) == set(_perms.OFFICE_DEFAULT), 'desk3 perms'
+desk = Web().login('desk3','Strong-pass-77'); tech = Web().login('tech','Strong-pass-77'); tid = User.objects.get(username='tech').pk
 ALL = ('received','quoted','approved','in_progress','ready','delivered','cancelled')
 OPEN = {'received':'quoted approved cancelled','quoted':'received approved cancelled','approved':'received quoted in_progress ready delivered cancelled',
         'in_progress':'received quoted approved ready delivered cancelled','ready':'received quoted in_progress delivered cancelled','delivered':'cancelled','cancelled':'received'}
@@ -21,6 +27,7 @@ def make(frm, role, invoiced):
     d = {'vehicle': v.pk, 'complaint': f'state {frm} {role} {invoiced}'}
     if role == 'tech': d['technician'] = tid
     boss.post('/orders/new/', d); fresh(); o = WorkOrder.objects.filter(workshop=ws).order_by('-pk')[0]
+    if role == 'tech': boss.post(f'/orders/{o.pk}/technician/', {'technician': tid})
     boss.post(f'/orders/{o.pk}/items/add/', {'kind':'labor','description':'s','quantity':'1','unit_price':'10','part':''})
     for s in PATH[frm]: boss.post(f'/orders/{o.pk}/status/', {'status': s})
     if invoiced: boss.post(f'/invoices/from-order/{o.pk}/')

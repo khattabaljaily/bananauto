@@ -116,6 +116,9 @@ def customer_edit(request, pk):
                                          'delete_url': reverse('customers:customer_delete', args=[c.pk]) if has(request.user, 'customers.delete') else ''})
 
 
+HISTORY_SHOWN = 20
+
+
 @workshop_required
 def vehicle_detail(request, pk):
     """Internal service history of one car: every visit with its parts, spend, mileage and the next service due."""
@@ -132,6 +135,8 @@ def vehicle_detail(request, pk):
     score, label, reasons = vehicle_health(v)
     return render(request, 'customers/vehicle.html', {
         'v': v, 'orders': orders, 'spent': spent, 'visits': len(orders), 'last_km': max(odos) if odos else None,
+        # the newest visits only, unless asked (a car with years of visits made a page tens of thousands of pixels long)
+        'shown': orders if request.GET.get('all') else orders[:HISTORY_SHOWN],
         'top_parts': sorted(parts.items(), key=lambda kv: -kv[1])[:6], 'score': score, 'label': label,
         'reasons': reasons, 'today': timezone.localdate()})
 

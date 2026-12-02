@@ -4,7 +4,8 @@ from . import views
 from .forms import NewPasswordForm, ResetRequestForm, SignInForm
 
 urlpatterns = [
-    path('login/', auth_views.LoginView.as_view(template_name='login.html', authentication_form=SignInForm), name='login'),
+    path('login/', auth_views.LoginView.as_view(template_name='login.html', authentication_form=SignInForm,
+                                                       redirect_authenticated_user=True), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('register/', views.register, name='register'),
     path('users/permissions/', views.permissions, name='permissions'),

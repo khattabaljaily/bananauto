@@ -54,8 +54,20 @@ CSRF_TRUSTED_ORIGINS = get_secret(
     _build_default_csrf_trusted_origins(ALLOWED_HOSTS),
 )
 
-if get_secret('USE_REVERSE_PROXY_SSL_HEADER', False):
+BEHIND_PROXY = bool(get_secret('USE_REVERSE_PROXY_SSL_HEADER', False))
+if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    # HTTPS only (nginx also redirects); HSTS for this host only, not its subdomains
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = int(get_secret('SECURE_HSTS_SECONDS', 31536000))
+    # owner decision 2026-12-02: the rule covers the sub-domains too, so every sub-domain of the site must serve HTTPS.
+    # (No "preload": that list cannot be undone quickly.)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = bool(get_secret('SECURE_HSTS_INCLUDE_SUBDOMAINS', True))
+
+# The visitor's address, for sign-in limits and public-form limits. Only a header that OUR nginx writes may be trusted
+# (production: "HTTP_X_REAL_IP", which nginx sets from $remote_addr after resolving Cloudflare with real_ip). Headers the
+# client can send itself (CF-Connecting-IP, X-Forwarded-For) are never read directly. Empty = REMOTE_ADDR.
+CLIENT_IP_HEADER = get_secret('CLIENT_IP_HEADER', '')
 
 # Production is HTTPS-only, so never send the session or CSRF cookie over plain HTTP.
 if not DEBUG:
@@ -99,6 +111,7 @@ MIDDLEWARE = [
     'apps.core.middleware.WorkshopMiddleware',
     'apps.console.middleware.PlatformRulesMiddleware',
     'apps.finance.middleware.CurrentUserMiddleware',
+    'apps.core.security.SecurityHeadersMiddleware',
     'apps.core.guard.WriteGuardMiddleware',   # last: it wraps the view itself
 ]
 
@@ -142,12 +155,17 @@ else:
         'HOST': DATABASE_CONFIG.get('HOST', 'localhost'),
         'PORT': DATABASE_CONFIG.get('PORT', '3306'),
         'OPTIONS': {'charset': 'utf8mb4'} if 'mysql' in DATABASE_CONFIG['ENGINE'] else {},
+        # keep a connection for a minute and check it before reuse (a dropped one is reopened, not a 500)
+        'CONN_MAX_AGE': 60,
+        'CONN_HEALTH_CHECKS': True,
     }}
 
 AUTH_USER_MODEL = 'accounts.User'
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-     'OPTIONS': {'min_length': 6}},
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
 LANGUAGE_CODE = get_secret('LANGUAGE_CODE', 'ar')
@@ -173,7 +191,55 @@ LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/login/'
 SESSION_COOKIE_NAME = 'bananauto_session'
-SESSION_COOKIE_AGE = 86400 * 30
+# A sign-in lasts one working day (owner decision 2026-12-02), then asks again; a lost phone or a shared PC stops being
+# a month-long open door. secrets.json "SESSION_HOURS" changes it.
+SESSION_COOKIE_AGE = int(get_secret('SESSION_HOURS', 12)) * 3600
+CSRF_FAILURE_VIEW = 'apps.core.error_pages.csrf_failure'
+
+# One cache for every worker process (sign-in and public-form limits, one AI request at a time per workshop).
+# The default in-memory cache is per process, so with 3 gunicorn workers every limit was three times looser.
+CACHES = {'default': {'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+                      'LOCATION': get_secret('CACHE_DIR', str(BASE_DIR / 'var' / 'cache'))}}
+if 'test' in sys.argv:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+
+# Security headers the app adds to every response (apps/core/security.py). Inline <script> blocks are still used by the
+# templates, hence 'unsafe-inline'; everything else is limited to this site and the map tiles.
+CONTENT_SECURITY_POLICY = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                           "img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; "
+                           "connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; "
+                           "base-uri 'self'; form-action 'self'; object-src 'none'")
+PERMISSIONS_POLICY = 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), interest-cohort=()'
+
+# The Django admin answers at a private address in production (secrets.json "ADMIN_URL"), not the /admin/ bots try.
+ADMIN_URL = get_secret('ADMIN_URL', 'admin/')
+
+# Where the nightly backup is copied OFF this server (rsync target or a folder on another disk); see manage.py backup.
+BACKUP_COPY_TO = get_secret('BACKUP_COPY_TO', '')
+
+# Errors are written to a file and the console (journal); without this a 500 in production left no trace at all.
+LOG_DIR = Path(get_secret('LOG_DIR', str(BASE_DIR / 'logs')))
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+ADMINS = [tuple(a) for a in get_secret('ADMINS', [])]
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'plain': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'}},
+    'handlers': {
+        'errors': {'class': 'logging.handlers.RotatingFileHandler', 'filename': str(LOG_DIR / 'errors.log'),
+                   'maxBytes': 5 * 1024 * 1024, 'backupCount': 5, 'level': 'WARNING', 'formatter': 'plain',
+                   'encoding': 'utf-8'},
+        'console': {'class': 'logging.StreamHandler', 'level': 'WARNING', 'formatter': 'plain'},
+        'mail_admins': {'class': 'django.utils.log.AdminEmailHandler', 'level': 'ERROR'},
+    },
+    'loggers': {
+        'django.request': {'handlers': ['errors', 'console', 'mail_admins'], 'level': 'ERROR', 'propagate': False},
+        'django.security': {'handlers': ['errors', 'console'], 'level': 'WARNING', 'propagate': False},
+        'apps': {'handlers': ['errors', 'console'], 'level': 'WARNING', 'propagate': False},
+    },
+}
+if 'test' in sys.argv:      # tests trigger errors on purpose: keep them out of the real log file and mailbox
+    LOGGING['handlers']['errors'] = LOGGING['handlers']['mail_admins'] = {'class': 'logging.NullHandler'}
 
 # ── Email (same layout as Banan Platform: one SMTP account per sender) ──
 _email_cfg = get_secret('EMAIL', {})

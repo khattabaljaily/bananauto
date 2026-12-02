@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 
 from apps.core.customer_lang import customer_page
 from apps.core.decorators import workshop_required
+from apps.core.net import client_ip as _client_ip   # never a header the visitor can send
 from apps.customers import matching
 from apps.customers.models import BookingRequest, Customer, Vehicle
 from apps.workorders.models import ServiceRating
@@ -96,8 +97,6 @@ def _norm_plate(raw):
     return ''.join(ch for ch in (raw or '').upper() if ch.isalnum())[:20]
 
 
-def _client_ip(request):
-    return (request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or request.META.get('REMOTE_ADDR', ''))
 
 
 def _same_phone(a, b):

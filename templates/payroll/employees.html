@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n l10n %}{% block title %}{% translate "الموظفون" %}{% endblock %}{% block content %}
 <div class="pagehead"><div><h1>{% translate "الموظفون" %}</h1><div class="sub">{% translate "الرواتب والسلف والحوافز" %} · {{ month|date:"Y-m" }}</div></div>
-<div class="inline noprint" style="flex:0">{% if can.payslips_create %}<a class="btn sec" href="{% url 'payroll:payslip_new' %}">{% translate "كشف راتب جديد" %}</a>{% endif %}{% if can.staff_edit %}<a class="btn" href="{% url 'payroll:employee_new' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "موظف جديد" %}</a>{% endif %}</div></div>
+<div class="inline noprint" style="flex:none">{% if can.payslips_create %}<a class="btn sec" href="{% url 'payroll:payslip_new' %}">{% translate "كشف راتب جديد" %}</a>{% endif %}{% if can.staff_edit %}<a class="btn" href="{% url 'payroll:employee_new' %}"><svg class="ico"><use href="#i-plus"/></svg>{% translate "موظف جديد" %}</a>{% endif %}</div></div>
 <div class="kpis">
 <div class="kpi" style="--c:var(--info)"><div class="ic"><svg class="ico"><use href="#i-users"/></svg></div><b>{{ active }}</b><span>{% translate "موظف يعمل حالياً" %}</span></div>
 {% if can.labor_report_view %}<div class="kpi" style="--c:var(--bad)"><div class="ic"><svg class="ico"><use href="#i-coin"/></svg></div><b>{{ cost|money }}</b><span>{% translate "تكلفة العمالة هذا الشهر" %} · <a {% if can.labor_report_view %}href="{% url 'payroll:report' %}?month={{ month|date:'Y-m' }}"{% endif %}>{% translate "تقرير" %}</a></span></div>{% endif %}

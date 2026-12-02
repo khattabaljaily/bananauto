@@ -7,9 +7,14 @@ User=khattab
 Group=www-data
 WorkingDirectory=/home/banan/projects/bananauto
 Environment="PATH=/home/banan/projects/bananauto/.env312/bin"
-# 150 s: an AI diagnosis can take up to ~120 s (its own timeout); nginx waits 160 s.
-ExecStart=/home/banan/projects/bananauto/.env312/bin/gunicorn --workers 3 --bind 127.0.0.1:8120 --timeout 150 --access-logfile - PROJECT.wsgi:application
+# 3 processes x 4 threads: a slow page (an AI call waits up to 40 s, and at most 2 run at once for the whole platform)
+# never leaves the other users without a worker. 90 s > the AI timeout; nginx waits 100 s.
+ExecStart=/home/banan/projects/bananauto/.env312/bin/gunicorn --workers 3 --worker-class gthread --threads 4 --bind 127.0.0.1:8120 --timeout 90 --access-logfile - PROJECT.wsgi:application
 Restart=always
+# hardening: no privilege gain, private /tmp, /usr /boot /etc read-only for the app
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
 
 [Install]
 WantedBy=multi-user.target

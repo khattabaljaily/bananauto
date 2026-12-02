@@ -40,6 +40,7 @@ from .zones import ZONE_LABELS, clean_zones
 
 from .zones import ZONES as ZONES_LIST
 from django.utils.translation import gettext as _
+from apps.core.templatetags.money import money
 
 
 def _order(request, pk):
@@ -436,7 +437,7 @@ def track(request, token):
             else:
                 _apply_status(o, 'received', request, by=CUSTOMER_LINK)
                 why = request.POST.get('why', '').strip()[:300]
-                OrderNote.objects.create(order=o, user=None, text=_('العميل رفض عرض السعر (%(t)s). %(why)s') % {'t': f'{o.total:.2f}', 'why': why})
+                OrderNote.objects.create(order=o, user=None, text=_('العميل رفض عرض السعر (%(t)s). %(why)s') % {'t': money(o.total), 'why': why})
                 _customer_log(o, 'customer_rejected', why or f'{o.total:.2f}')
                 messages.success(request, _('وصل ردك إلى الورشة، وستتواصل معك.'))
         elif action in ('approve_extra', 'decline_extra'):
@@ -475,8 +476,8 @@ def _record(workshop, kind, order, result, usage, query='', photo=None):
 def diagnose(request, pk):
     o = _order(request, pk)
     try:
-        ai.check_quota(request.workshop)
-        result, usage = ai.diagnose(o)
+        with ai.slot(request.workshop):
+            result, usage = ai.diagnose(o)
     except ai.DiagnosisError as e:
         messages.error(request, str(e))
         return redirect('orders:detail', pk=o.pk)
@@ -496,8 +497,8 @@ def explain(request, pk):
         messages.error(request, _('شخّص العطل أولاً ثم اطلب الشرح للعميل.'))
         return redirect('orders:detail', pk=o.pk)
     try:
-        ai.check_quota(request.workshop)
-        text, usage = ai.explain_for_customer(o, d.result)
+        with ai.slot(request.workshop):
+            text, usage = ai.explain_for_customer(o, d.result)
     except ai.DiagnosisError as e:
         messages.error(request, str(e))
         return redirect('orders:detail', pk=o.pk)
@@ -601,12 +602,12 @@ def photo_analyze(request, pk, photo_pk):
     o = _order(request, pk)
     photo = get_object_or_404(OrderPhoto, pk=photo_pk, order=o)
     try:
-        ai.check_quota(request.workshop)
-        with photo.image.open('rb') as fh:
-            data = fh.read()
-        media_type = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp',
-                      'gif': 'image/gif'}.get(photo.image.name.rsplit('.', 1)[-1].lower(), '')
-        result, usage = ai.analyze_photo(o, data, media_type, photo.note)
+        with ai.slot(request.workshop):
+            with photo.image.open('rb') as fh:
+                data = fh.read()
+            media_type = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp',
+                          'gif': 'image/gif'}.get(photo.image.name.rsplit('.', 1)[-1].lower(), '')
+            result, usage = ai.analyze_photo(o, data, media_type, photo.note)
     except ai.DiagnosisError as e:
         messages.error(request, str(e))
         return redirect('orders:detail', pk=o.pk)
@@ -623,8 +624,8 @@ def obd_lookup(request):
     if request.method == 'POST' and code:
         vehicle = vehicles.filter(pk=request.POST.get('vehicle') or 0).first()
         try:
-            ai.check_quota(request.workshop)
-            result, usage = ai.lookup_obd(code, vehicle)
+            with ai.slot(request.workshop):
+                result, usage = ai.lookup_obd(code, vehicle)
             _record(request.workshop, 'obd', None, result, usage, query=code)
         except ai.DiagnosisError as e:
             messages.error(request, str(e))
@@ -675,8 +676,8 @@ def quick_plate(request):
     if not f:
         return JsonResponse({'error': _('لم تصل صورة.')}, status=400)
     try:
-        ai.check_quota(request.workshop)
-        result, usage = ai.identify_plate(f.read(), f.content_type)
+        with ai.slot(request.workshop):
+            result, usage = ai.identify_plate(f.read(), f.content_type)
     except ai.DiagnosisError as e:
         return JsonResponse({'error': str(e)}, status=400)
     _record(request.workshop, 'plate', None, result, usage)
@@ -755,14 +756,17 @@ def quick_reception(request):
                                              odometer=odo, complaint=complaint, zones=clean_zones(p.get('zones', '')))
         if p.get('diagnose') and ai.is_enabled():
             try:
-                ai.check_quota(request.workshop)
-                result, usage = ai.diagnose(order)
+                with ai.slot(request.workshop):
+                    result, usage = ai.diagnose(order)
                 Diagnosis.objects.create(order=order, result=result, model=usage.model, provider=usage.provider,
                                          input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
             except ai.DiagnosisError as e:
                 messages.error(request, _('تم فتح الأمر، لكن التشخيص تعذّر: %(e)s') % {'e': e})
         return redirect('orders:detail', pk=order.pk)
     return render(request, 'workorders/quick.html', _quick_context({}))
+
+
+QUEUE_SHOWN = 40     # the waiting column shows this many; the rest are one click away in the orders list
 
 
 # ── Live bay board ──────────────────────────────────────────────────
@@ -785,7 +789,9 @@ def bays_board(request):
             used = (now - o.started_at).total_seconds() / 60
             o.pct = int(min(100, used * 100 / o.estimated_minutes))
             o.level = 'late' if used > o.estimated_minutes else 'warn' if used > o.estimated_minutes * .8 else 'ok'
-    return render(request, 'workorders/bays.html', {'bays': bays, 'queue': queue, 'ready': ready, 'bays_free': sum(1 for b in bays if not b.order)})
+    return render(request, 'workorders/bays.html', {
+        'bays': bays, 'queue': queue[:QUEUE_SHOWN], 'queue_total': len(queue), 'ready': ready,
+        'bays_free': sum(1 for b in bays if not b.order)})
 
 
 @workshop_required

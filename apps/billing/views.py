@@ -24,6 +24,7 @@ from apps.core.customer_lang import customer_page
 from django.utils import translation
 from django.utils.html import format_html
 from django.utils.translation import gettext as _, gettext_noop
+from apps.core.templatetags.money import money
 
 # printed-invoice captions; msgids are Arabic. Spelled ``gettext_noop`` (not an alias) so makemessages extracts them.
 INVOICE_LABELS = {
@@ -256,13 +257,13 @@ def refund_add(request, pk):
     amount = number(request.POST.get('amount'), allow_zero=False)
     box = Cashbox.objects.filter(pk=whole(request.POST.get('cashbox')) or 0, workshop=request.workshop, is_active=True).first()
     if amount is None or amount > inv.paid:
-        messages.error(request, _('المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المدفوع (%(p)s).') % {'p': inv.paid})
+        messages.error(request, _('المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المدفوع (%(p)s).') % {'p': money(inv.paid)})
     elif box is None:
         messages.error(request, _('اختر الخزينة التي يخرج منها المبلغ.'))
     else:
         Payment.objects.create(invoice=inv, amount=-amount, method='cash' if box.kind == 'cash' else 'transfer', cashbox=box)
         audit(request, 'refund_add', f'#{inv.number}', f'{amount} · {box}')
-        messages.success(request, _('سُجّل رد %(a)s للعميل من «%(box)s».') % {'a': amount, 'box': box})
+        messages.success(request, _('سُجّل رد %(a)s للعميل من «%(box)s».') % {'a': money(amount), 'box': box})
     return redirect('invoices:detail', pk=inv.pk)
 
 
@@ -276,7 +277,7 @@ def payment_cancel(request, pk, payment_pk):
         messages.error(request, _('ألغِ «رد المبلغ» أولاً: لا يمكن أن يكون المردود أكبر من المدفوع.'))
         return redirect('invoices:detail', pk=inv.pk)
     if p.amount < 0 and inv.paid - p.amount > inv.total:
-        messages.error(request, _('لا يمكن إلغاء رد المبلغ: يصير المدفوع أكبر من قيمة الفاتورة (%(t)s). عدّل الفاتورة أولاً إن كانت قيمتها خطأ.') % {'t': f'{inv.total:.2f}'})
+        messages.error(request, _('لا يمكن إلغاء رد المبلغ: يصير المدفوع أكبر من قيمة الفاتورة (%(t)s). عدّل الفاتورة أولاً إن كانت قيمتها خطأ.') % {'t': money(inv.total)})
         return redirect('invoices:detail', pk=inv.pk)
     if p.amount < 0 and inv.order.status == 'cancelled':
         messages.error(request, _('الأمر ملغي: لا يمكن إلغاء رد المبلغ.'))

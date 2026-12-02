@@ -15,6 +15,8 @@ from .models import User
 
 def register(request):
     from apps.console.models import PlatformSettings
+    if request.user.is_authenticated:
+        return redirect('dashboard')        # already signed in: registering again from here makes no sense
     if not PlatformSettings.get().signup_open:
         return render(request, 'register.html', {'closed': True})
     form = RegisterForm(request.POST or None)

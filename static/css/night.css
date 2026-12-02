@@ -296,6 +296,10 @@ th{color:var(--slate)}
 input[type=tel],input[type=email],input[type=number],input[type=url],input[name*=phone],input[name=email],input[name=username],input[name*=vin],input[name=code]{direction:ltr;text-align:right}
 input[type=tel]::placeholder,input[name*=phone]::placeholder,input[type=email]::placeholder{direction:rtl}
 bdi[dir=ltr]{unicode-bidi:isolate}
+/* a field marked dir=ltr (links, phones, e-mail) keeps its direction: the generic input rule forced RTL on it (KT-11) */
+input[dir=ltr],textarea[dir=ltr]{direction:ltr}
+/* «3 / 3» style values never break inside an Arabic card (KT-10) */
+.frac{unicode-bidi:isolate;direction:ltr;white-space:nowrap}
 
 /* ───────── public / sign-in pages ───────── */
 .pub{position:relative;overflow:hidden;isolation:isolate}
@@ -1489,3 +1493,13 @@ main.page .whof select{width:210px;max-width:100%;height:34px;min-height:34px;ma
 .carchip:hover{border-color:var(--amber)}
 input[readonly][data-cust]{opacity:.72}
 .twin{display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--ink)}.twin[hidden]{display:none}.twin input{width:18px;height:18px;flex:none;margin:0}
+/* day mode: small status badges sit on --paper; these shades keep the text at 4.5:1 or more (KT-20) */
+html.day .badge.ready,html.day .badge.delivered,html.day .badge.st-active,html.day .badge.t-answered{color:#0f6e3c}
+html.day .badge.received,html.day .badge.quoted,html.day .badge.st-grace,html.day .badge.t-open{color:#875000}
+html.day .badge.approved,html.day .badge.in_progress,html.day .badge.st-trial{color:#1a5fb4}
+html.day .badge.cancelled,html.day .badge.st-locked,html.day .badge.st-suspended{color:#b42a20}
+/* a row inside a row (a filter form next to buttons) is never narrower than its own content; the outer row wraps instead (KT-17) */
+.inline>.inline{min-width:fit-content}
+/* 761–991px (portrait tablet): the "button fills the row" rule is for phones only; here the row does not wrap, so a
+   full-width button overflowed onto its neighbours (KT-17, accounts and labour-cost headers) */
+@media(min-width:761px){main.page .pagehead>.inline>form .btn{width:auto}}

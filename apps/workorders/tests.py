@@ -64,7 +64,7 @@ class FlowTests(TestCase):
     def test_register_creates_workshop(self):
         self.client.logout()
         r = self.client.post(reverse('register'), {'workshop_name': 'ورشة النور', 'username': 'noor',
-                                                   'password1': 'secret123', 'password2': 'secret123'})
+                                                   'password1': 'Garage-key-2026', 'password2': 'Garage-key-2026'})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(User.objects.get(username='noor').workshop.name, 'ورشة النور')
 

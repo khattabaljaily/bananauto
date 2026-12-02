@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{% translate "الحسابات" %}{% endblock %}{% block content %}
 {% with cur=request.workshop.currency %}
 <div class="pagehead"><div><h1>{% translate "الحسابات" %}</h1><div class="sub">{{ month|date:"Y-m" }}</div></div>
-<div class="inline noprint" style="max-width:560px"><form method="get" class="inline"><input type="month" name="month" value="{{ month|date:'Y-m' }}"><button class="btn sec" style="flex:0">{% translate "عرض" %}</button></form>
-{% if can.finance_view %}<a class="btn sec" href="{% url 'finance:entries' %}" style="flex:0">{% translate "كل الحركات" %}</a>{% endif %}{% if can.finance_cashboxes %}<a class="btn sec" href="{% url 'finance:cashboxes' %}" style="flex:0">{% translate "الخزائن" %}</a>{% endif %}</div></div>
+<div class="inline noprint" style="max-width:560px"><form method="get" class="inline"><input type="month" name="month" value="{{ month|date:'Y-m' }}" aria-label="{% translate "الشهر" %}"><button class="btn sec" style="flex:none">{% translate "عرض" %}</button></form>
+{% if can.finance_view %}<a class="btn sec" href="{% url 'finance:entries' %}" style="flex:none">{% translate "كل الحركات" %}</a>{% endif %}{% if can.finance_cashboxes %}<a class="btn sec" href="{% url 'finance:cashboxes' %}" style="flex:none">{% translate "الخزائن" %}</a>{% endif %}</div></div>
 
 <div class="kpis">
 {% for b in boxes %}{% if b.is_active %}<a class="kpi" style="--c:{% if b.kind == 'cash' %}var(--ok){% else %}var(--info){% endif %}" {% if can.finance_view %}href="{% url 'finance:cashbox' b.pk %}"{% endif %}><div class="ic"><svg class="ico"><use href="#i-{% if b.kind == 'cash' %}coin{% else %}store{% endif %}"/></svg></div><b>{{ b.bal|money }}</b><span>{{ b }} · {% translate "كشف" %}</span></a>{% endif %}{% endfor %}

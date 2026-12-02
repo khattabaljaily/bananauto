@@ -6632,7 +6632,7 @@ msgstr "Snap the plate"
 
 #: templates/workorders/quick.html:9
 msgid "أو اكتب الرقم"
-msgstr "or type the number"
+msgstr "Plate number"
 
 #: templates/workorders/quick.html:11
 msgid "السنة"
@@ -6647,7 +6647,7 @@ msgid "العداد (كم)"
 msgstr "Odometer (km)"
 
 #: templates/workorders/quick.html:15
-msgid "تكلم أو اكتب: وش المشكلة؟"
+msgid "تكلم أو اكتب: ما المشكلة؟"
 msgstr "Speak or type: what is the problem?"
 
 #: templates/workorders/quick.html:18
@@ -8698,3 +8698,40 @@ msgstr "Added"
 
 msgid "أُزيل"
 msgstr "Removed"
+
+msgid "حركة جديدة"
+msgstr "New movement"
+
+msgid "8 أحرف على الأقل، وليست أرقاماً فقط ولا كلمة شائعة."
+msgstr "At least 8 characters, not only digits and not a common word."
+
+msgid "طلب ذكاء اصطناعي آخر لورشتك قيد التنفيذ. انتظر انتهاءه ثم أعد المحاولة."
+msgstr "Another AI request of your workshop is still running. Wait for it to finish, then try again."
+
+msgid "الخدمة بطيئة حالياً، حاول بعد قليل."
+msgstr "The service is slow right now, try again shortly."
+
+msgid "عرض كل الزيارات"
+msgstr "Show all visits"
+
+msgid "من تاريخ"
+msgstr "From date"
+
+msgid "إلى تاريخ"
+msgstr "To date"
+
+#, python-format
+msgid "كل الأوامر المنتظرة (%(n)s)"
+msgstr "All waiting orders (%(n)s)"
+
+#, python-format
+msgid "%(n)s قطعة"
+msgid_plural "%(n)s قطعة"
+msgstr[0] "%(n)s part"
+msgstr[1] "%(n)s parts"
+
+msgid "تصحيح مصروف شهر سابق"
+msgstr "Correction of an earlier month's expense"
+
+msgid "تصحيحات أشهر سابقة"
+msgstr "Corrections of earlier months"

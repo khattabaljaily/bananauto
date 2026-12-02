@@ -10,6 +10,7 @@ git pull --ff-only
 .env312/bin/pip install -q -r requirements.txt
 .env312/bin/python manage.py check --deploy --fail-level ERROR
 .env312/bin/python manage.py migrate --noinput
+.env312/bin/python manage.py secure_uploads --apply   # old uploads to random names / private folder (safe to repeat)
 .env312/bin/python manage.py collectstatic --noinput | tail -1
 sudo -n systemctl restart bananauto
 sleep 3

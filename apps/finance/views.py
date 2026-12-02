@@ -18,7 +18,8 @@ from apps.customers.models import Customer, Vehicle
 from apps.inventory.models import Supplier
 
 from .models import Cashbox, Entry, Voucher
-from .services import ensure_cashboxes
+from .services import ensure_cashboxes, prior_expense_corrections
+from apps.core.templatetags.money import money
 
 ZERO = Value(Decimal('0'), output_field=DecimalField(max_digits=12, decimal_places=2))
 CASH_IN = ('payment', 'package', 'income', 'owner_in', 'supplier_refund')
@@ -67,14 +68,19 @@ def home(request):
     start, end = _month(request)
     boxes = Cashbox.objects.filter(workshop=ws).annotate(bal=Coalesce(Sum('entries__cash'), ZERO))
     month = Entry.objects.filter(workshop=ws, date__gte=start, date__lt=end)
+    corrections = prior_expense_corrections(ws, start, end)
+    corrected = corrections.aggregate(s=Sum('cash'))['s'] or 0
     flow = dict(month.exclude(cash=0).values_list('kind').annotate(s=Sum('cash')))
+    flow['expense'] = flow.get('expense', 0) - corrected          # this month's own expenses only
     labels = dict(Entry.KINDS)
     cash_in = [(labels[k], flow.get(k, 0)) for k in CASH_IN]
+    if corrected:
+        cash_in.append((_('تصحيح مصروف شهر سابق'), corrected))      # money that came back: a deleted expense of an earlier month
     cash_out = [(labels[k], -flow.get(k, 0)) for k in CASH_OUT]
     total_in, total_out = sum(v for _l, v in cash_in), sum(v for _l, v in cash_out)
     cats = dict(Expense.CATEGORIES)
     by_cat = [(cats.get(r['extra'], r['extra']), -r['s']) for r in
-              month.filter(kind='expense').values('extra').annotate(s=Sum('cash')).exclude(s=0).order_by('s')]
+              month.filter(kind='expense').exclude(pk__in=corrections.values('pk')).values('extra').annotate(s=Sum('cash')).exclude(s=0).order_by('s')]
     all_e = Entry.objects.filter(workshop=ws)
     owed = sorted(_balances(all_e, 'customer', 'customer_amount'), key=lambda r: -r['b'])
     names = dict(Customer.objects.filter(pk__in=[r['customer'] for r in owed]).values_list('pk', 'name'))
@@ -241,7 +247,7 @@ def cashboxes(request):
             elif used and opening != old.opening_balance:
                 error = _('الرصيد الافتتاحي لا يُعدَّل بعد تسجيل حركات. استخدم سند إيداع أو سحب.')
             elif not active and old.is_active and old.balance:
-                error = _('لا تُعطَّل خزينة فيها رصيد (%(b)s). حوّله أولاً.') % {'b': old.balance}
+                error = _('لا تُعطَّل خزينة فيها رصيد (%(b)s). حوّله أولاً.') % {'b': money(old.balance)}
         if error:
             messages.error(request, error)
             return redirect('finance:cashboxes')

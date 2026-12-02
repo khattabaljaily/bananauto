@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
 
@@ -18,7 +19,7 @@ urlpatterns = [
     path('c/<str:token>/', views_extra.claim_public, name='claim_public'),
     path('sig/<int:pk>/', views_files.signature_image, name='signature_image'),
     path('w/<slug:slug>/', public_views.workshop_page, name='workshop_page'),
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),   # a private address in production (secrets.json)
     path('i18n/', include('django.conf.urls.i18n')),
     path('', include('apps.accounts.urls')),
     path('', include('apps.core.urls')),
@@ -38,7 +39,6 @@ urlpatterns = [
     path('staff/', include('apps.payroll.urls')),
 ]
 
-from django.conf import settings
 from django.conf.urls.static import static
 
 if settings.DEBUG:

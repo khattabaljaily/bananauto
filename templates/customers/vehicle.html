@@ -10,10 +10,10 @@
 <div class="kpi"><b>{{ score }}</b><span>{% translate "صحة السيارة" %} · {{ label }}</span></div></section>
 
 <div class="grid2"><div class="card"><h2>{% translate "سجل الصيانة" %}</h2>
-{% for o in orders %}<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row"><a {% if can.orders_view %}href="{% url 'orders:detail' o.pk %}"{% endif %}><b>#{{ o.number }}</b> · {{ o.created_at|date:"Y-m-d" }}{% if o.odometer %} · <bdi dir="ltr">{{ o.odometer }} km</bdi>{% endif %}</a><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
+{% for o in shown %}<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row"><a {% if can.orders_view %}href="{% url 'orders:detail' o.pk %}"{% endif %}><b>#{{ o.number }}</b> · {{ o.created_at|date:"Y-m-d" }}{% if o.odometer %} · <bdi dir="ltr">{{ o.odometer }} km</bdi>{% endif %}</a><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
 <div class="muted" style="margin:4px 0">{{ o.complaint|truncatechars:120 }}</div>
 {% for i in o.billable_items %}<div class="itemrow vline"><div class="ir-main"><span class="kind {{ i.kind }}">{{ i.get_kind_display }}</span><span class="ir-desc">{{ i.description }}</span></div>{% if can.invoices_view %}<span class="muted ir-calc"><bdi dir="ltr">{{ i.quantity|floatformat:"-2" }} × {{ i.unit_price|money }}</bdi></span><b class="ir-tot">{{ i.total|money }}</b>{% endif %}</div>{% endfor %}</div>
-{% empty %}<div class="empty"><svg class="ico"><use href="#i-tool"/></svg>{% translate "لا توجد زيارات بعد." %}</div>{% endfor %}</div>
+{% empty %}<div class="empty"><svg class="ico"><use href="#i-tool"/></svg>{% translate "لا توجد زيارات بعد." %}</div>{% endfor %}{% if shown|length < orders|length %}<a class="btn sec block" style="margin-top:12px" href="?all=1">{% translate "عرض كل الزيارات" %} ({{ orders|length }})</a>{% endif %}</div>
 <div><div class="card"><h2>{% translate "الصيانة القادمة" %}</h2>
 <p>{% if v.next_service_date %}<b>{{ v.next_service_date|date:"Y-m-d" }}</b>{% if v.next_service_date < today %} <span class="badge cancelled">{% translate "متأخرة" %}</span>{% endif %}{% else %}<span class="muted">{% translate "لم تُحدد بعد — تُحسب عند أول تسليم." %}</span>{% endif %}</p>
 {% if v.next_service_km %}<p class="muted">{% translate "عند العداد" %} <bdi dir="ltr">{{ v.next_service_km }}</bdi> km</p>{% endif %}

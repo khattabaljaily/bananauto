@@ -246,12 +246,12 @@ class SupportTests(Base):
     def test_signup_can_be_closed(self):
         PlatformSettings.objects.update_or_create(pk=1, defaults={'signup_open': False})
         self.assertContains(self.client.get(reverse('register')), 'التسجيل مغلق')
-        self.client.post(reverse('register'), {'workshop_name': 'New', 'username': 'newbie', 'password1': 'secret123', 'password2': 'secret123'})
+        self.client.post(reverse('register'), {'workshop_name': 'New', 'username': 'newbie', 'password1': 'Garage-key-2026', 'password2': 'Garage-key-2026'})
         self.assertFalse(User.objects.filter(username='newbie').exists())
 
     def test_trial_length_follows_settings(self):
         PlatformSettings.objects.update_or_create(pk=1, defaults={'trial_days': 30})
-        self.client.post(reverse('register'), {'workshop_name': 'New', 'username': 'newbie', 'password1': 'secret123', 'password2': 'secret123'})
+        self.client.post(reverse('register'), {'workshop_name': 'New', 'username': 'newbie', 'password1': 'Garage-key-2026', 'password2': 'Garage-key-2026'})
         self.assertEqual(User.objects.get(username='newbie').workshop.subscription_ends, today() + timedelta(days=30))
 
 
@@ -454,7 +454,7 @@ class DeleteWorkshopTests(Base):
 
 
 class SignupApprovalTests(Base):
-    REG = {'workshop_name': 'New Co', 'username': 'newbie', 'password1': 'secret123', 'password2': 'secret123', 'phone': '555'}
+    REG = {'workshop_name': 'New Co', 'username': 'newbie', 'password1': 'Garage-key-2026', 'password2': 'Garage-key-2026', 'phone': '555'}
 
     def register(self):
         self.client.post(reverse('register'), self.REG)
@@ -480,7 +480,7 @@ class SignupApprovalTests(Base):
         w.refresh_from_db()
         self.assertEqual((w.approved, w.subscription_ends), (True, today() + timedelta(days=21)))
         self.assertTrue(AdminLog.objects.filter(action='workshop_approve', workshop=w).exists())
-        self.client.login(username='newbie', password='secret123')
+        self.client.login(username='newbie', password='Garage-key-2026')
         self.assertEqual(self.client.get(reverse('orders:list')).status_code, 200)
         self.client.login(username='root', password='pass123')
         self.assertEqual(self.client.post(reverse('platform:workshop_approve', args=[w.pk])).status_code, 404)  # already approved
@@ -506,7 +506,7 @@ class SignupApprovalTests(Base):
         self.staff('billing')
         self.client.login(username='helper', password='pass123')
         self.assertEqual(self.client.post(reverse('platform:workshop_approve', args=[w.pk])).status_code, 403)
-        self.client.login(username='newbie', password='secret123')
+        self.client.login(username='newbie', password='Garage-key-2026')
         self.assertEqual(self.client.post(reverse('platform:workshop_approve', args=[w.pk])).status_code, 403)
         w.refresh_from_db()
         self.assertFalse(w.approved)
@@ -550,7 +550,7 @@ class OverviewChartsTests(Base):
 
 class WorkshopMailTests(Base):
     """E-mails to the new subscriber: received, activated, rejected, payment, suspension; never a broken page without an address."""
-    REG = {'workshop_name': 'New Co', 'username': 'newbie', 'password1': 'secret123', 'password2': 'secret123',
+    REG = {'workshop_name': 'New Co', 'username': 'newbie', 'password1': 'Garage-key-2026', 'password2': 'Garage-key-2026',
            'phone': '555', 'email': 'new@example.com'}
 
     def register(self, **extra):

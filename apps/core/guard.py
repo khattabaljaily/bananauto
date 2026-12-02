@@ -7,6 +7,7 @@
 """
 import hashlib
 
+from django.conf import settings
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseRedirect
@@ -17,7 +18,7 @@ from .errors import BusinessError, enforcing
 
 UNSAFE = ('POST', 'PUT', 'PATCH', 'DELETE')
 # no data of a workshop changes here, and locking every sign-in behind one row would queue them
-OPEN_PATHS = ('/login/', '/logout/', '/password/', '/i18n/', '/admin/')
+OPEN_PATHS = ('/login/', '/logout/', '/password/', '/i18n/', '/' + settings.ADMIN_URL.lstrip('/'))
 ONCE_FIELD = '_once'
 
 

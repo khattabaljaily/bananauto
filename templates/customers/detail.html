@@ -10,6 +10,6 @@
 </article>
 {% empty %}<div class="empty"><svg class="ico"><use href="#i-car"/></svg>{% translate "أضف سيارة للعميل أولاً." %}</div>{% endfor %}</div>
 <div class="custside">
-{% if customer.packages.all %}<div class="card"><h2>{% translate "باقات العميل" %}</h2>{% for p in customer.packages.all %}<div class="orow"><span><b>{{ p.package.name }}</b></span><span class="muted">{{ p.remaining }}/{{ p.package.sessions }} · {{ p.expires_on|date:"Y-m-d" }}</span></div>{% endfor %}</div>{% endif %}
+{% if customer.packages.all %}<div class="card"><h2>{% translate "باقات العميل" %}</h2>{% for p in customer.packages.all %}<div class="orow"><span><b>{{ p.package.name }}</b></span><span class="muted"><span class="frac">{{ p.remaining }}/{{ p.package.sessions }}</span> · {{ p.expires_on|date:"Y-m-d" }}</span></div>{% endfor %}</div>{% endif %}
 {% if can.orders_view %}<div class="card"><h2>{% translate "آخر الأوامر" %}</h2>{% for o in orders %}<a class="orow link" {% if can.orders_view %}href="{% url 'orders:detail' o.pk %}"{% endif %}><span class="on"><b>#{{ o.number }}</b><span class="muted">{{ o.vehicle.plate }} · {{ o.created_at|date:"Y-m-d" }}</span></span><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></a>
 {% empty %}<div class="empty">{% translate "لا توجد أوامر." %}</div>{% endfor %}</div>{% endif %}</div></div>{% endblock %}

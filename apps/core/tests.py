@@ -67,7 +67,7 @@ class PlatformTests(TestCase):
 
     def test_register_starts_14_day_trial(self):
         self.client.post(reverse('register'), {'workshop_name': 'جديدة', 'username': 'newbie',
-                                               'password1': 'secret123', 'password2': 'secret123'})
+                                               'password1': 'Garage-key-2026', 'password2': 'Garage-key-2026'})
         w = User.objects.get(username='newbie').workshop
         self.assertEqual(w.subscription_ends, timezone.localdate() + timedelta(days=14))
 

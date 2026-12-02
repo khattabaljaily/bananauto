@@ -9,3 +9,5 @@ media_private/
 .env
 backups/
 .env*/
+var/
+logs/

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load i18n %}{% block title %}{% translate "لوحة الورشة" %}{% endblock %}
 {% block content %}<div class="pagehead"><div><h1>{% translate "لوحة الورشة الحية" %}</h1><div class="sub">{{ bays|length }} {% translate "منصة" %} · {{ bays_free }} {% translate "فارغة" %} · {% translate "اسحب السيارة إلى المنصة لتبدأ العدّاد" %}</div></div>
-{% if user.role != 'technician' %}{% if can.bays_manage %}<form method="post" action="{% url 'orders:bay_create' %}" class="inline wrapf noprint">{% csrf_token %}<input name="name" placeholder="{% translate "اسم منصة جديدة (مثال: منصة 4)" %}" required><button class="btn sec" style="flex:0">{% translate "إضافة" %}</button></form>{% endif %}{% endif %}</div>
+{% if user.role != 'technician' %}{% if can.bays_manage %}<form method="post" action="{% url 'orders:bay_create' %}" class="inline wrapf noprint">{% csrf_token %}<input name="name" placeholder="{% translate "اسم منصة جديدة (مثال: منصة 4)" %}" required><button class="btn sec" style="flex:none">{% translate "إضافة" %}</button></form>{% endif %}{% endif %}</div>
 <div class="floor">
 <div class="bays">{% for b in bays %}<div class="bay {% if b.order %}busy{% endif %}" data-bay="{{ b.id }}">
 <div class="bayhead"><b>{{ b.name }}</b>{% if not b.order and user.role != 'technician' %}{% if can.bays_manage %}<form method="post" action="{% url 'orders:bay_delete' b.id %}">{% csrf_token %}<button class="iconx" title="{% translate "حذف المنصة" %}">×</button></form>{% endif %}{% endif %}</div>
@@ -13,12 +13,12 @@
 {% else %}<div class="bfree"><svg class="ico" style="width:2em;height:2em"><use href="#i-tool"/></svg><div>{% translate "فارغة" %}</div></div>{% endif %}</div>
 {% empty %}<div class="card empty" style="grid-column:1/-1">{% translate "أضف منصات الورشة من الأعلى." %}</div>{% endfor %}</div>
 <aside class="queue" data-bay="">
-<h3 style="margin-top:0">{% translate "بالانتظار" %} ({{ queue|length }})</h3>
+<h3 style="margin-top:0">{% translate "بالانتظار" %} ({{ queue_total }})</h3>
 {% for o in queue %}<div class="qcard" draggable="{% if user.role != 'technician' %}true{% else %}false{% endif %}" data-order="{{ o.pk }}">
 <div class="row">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="badge {{ o.status }}">{{ o.get_status_display }}</span></div>
 <div class="nm"><a {% if can.orders_view %}href="{% url 'orders:detail' o.pk %}"{% endif %}>{% if user.role != 'technician' %}{{ o.customer.name }} · #{{ o.number }}{% else %}#{{ o.number }}{% endif %}</a></div><div class="muted" style="font-size:.8rem">{{ o.complaint|truncatechars:50 }}</div>
-{% if user.role != 'technician' and bays %}{% if can.bays_manage %}<form method="post" action="{% url 'orders:bay_assign' %}" class="inline" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="order" value="{{ o.pk }}"><select name="bay" style="padding:3px 6px">{% for b in bays %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select><button class="btn sm sec" style="flex:0">{% translate "نقل" %}</button></form>{% endif %}{% endif %}</div>
-{% empty %}<div class="empty">{% translate "لا سيارات بالانتظار." %}</div>{% endfor %}
+{% if user.role != 'technician' and bays %}{% if can.bays_manage %}<form method="post" action="{% url 'orders:bay_assign' %}" class="inline" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="order" value="{{ o.pk }}"><select name="bay" style="padding:3px 6px">{% for b in bays %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select><button class="btn sm sec" style="flex:none">{% translate "نقل" %}</button></form>{% endif %}{% endif %}</div>
+{% empty %}<div class="empty">{% translate "لا سيارات بالانتظار." %}</div>{% endfor %}{% if queue_total > queue|length and can.orders_view %}<a class="btn sec block sm" style="margin-top:8px" href="{% url 'orders:list' %}">{% blocktranslate with n=queue_total|add:0 %}كل الأوامر المنتظرة ({{ n }}){% endblocktranslate %}</a>{% endif %}
 {% if ready %}<h3>{% translate "جاهزة للتسليم" %} ({{ ready|length }})</h3>{% for o in ready %}<div class="qcard"><div class="row">{% include "_plate.html" with p=o.vehicle.plate s=o.vehicle.plate_style size="" %}<span class="badge ready">{% translate "جاهزة" %}</span></div><div class="nm"><a {% if can.orders_view %}href="{% url 'orders:detail' o.pk %}"{% endif %}>{% if user.role != 'technician' %}{{ o.customer.name }}{% else %}#{{ o.number }}{% endif %}</a></div></div>{% endfor %}{% endif %}
 </aside></div>
 <div id="toast" class="msg error" style="display:none;position:fixed;bottom:20px;inset-inline-start:20px;z-index:50"></div>

@@ -7,7 +7,7 @@
 <td>{{ r.owner.display_name|default:"—" }}<div class="muted" style="font-size:.78rem"><bdi dir="ltr">{{ w.phone }}</bdi></div></td>
 <td><span class="badge st-{{ r.state }}">{{ r.state_label }}</span></td>
 <td data-order="{{ w.subscription_ends|date:'Y-m-d' }}">{% if w.subscription_ends %}<bdi dir="ltr">{{ w.subscription_ends|date:"Y-m-d" }}</bdi>{% else %}<span class="muted">{% translate "بلا نهاية" %}</span>{% endif %}</td>
-<td>{{ w.n_users }}</td><td data-order="{{ r.orders_month }}">{{ r.orders_month }} <span class="muted">/ {{ r.orders }}</span></td>
+<td>{{ w.n_users }}</td><td data-order="{{ r.orders_month }}"><span class="frac">{{ r.orders_month }} <span class="muted">/ {{ r.orders }}</span></span></td>
 <td data-order="{{ w.last_login|date:'Y-m-d H:i' }}">{% if w.last_login %}<bdi dir="ltr">{{ w.last_login|date:"Y-m-d" }}</bdi>{% else %}<span class="muted">—</span>{% endif %}</td>
 <td><a class="btn sm sec" href="{% url 'platform:workshop' w.pk %}">{% translate "إدارة" %}</a></td></tr>{% endwith %}
 {% empty %}<tr><td colspan="8" class="empty">{% translate "لا توجد ورش." %}</td></tr>{% endfor %}</tbody></table></div>{% endblock %}
